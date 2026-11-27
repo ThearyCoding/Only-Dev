@@ -194,6 +194,7 @@ export class SeedService {
         const lessons = sData.lessons.map((les) => ({
           _id: new mongoose.Types.ObjectId(),
           title: les.title,
+          description: les.description ?? '',
           type: les.type,
           order: lessonOrder++,
           isFreePreview: les.isFreePreview,

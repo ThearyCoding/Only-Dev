@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sliding_up_panel/sliding_up_panel.dart';
-import 'package:tab_indicator_styler/tab_indicator_styler.dart';
 
 import 'package:only_dev_app/core/providers/app_providers.dart';
 import 'package:only_dev_app/features/courses/widgets/course_curriculum_tab_widget.dart';
@@ -90,9 +89,9 @@ class _CourseContentScreenState extends ConsumerState<CourseContentScreen>
           splashRadius: 20,
           tooltip: localization.back,
           icon: Icon(
-            size: 16,
-            Icons.arrow_back_ios,
-            color: isDark ? Colors.white : Colors.black,
+            Icons.arrow_back_ios_new_rounded,
+            size: 18,
+            color: isDark ? Colors.white : Colors.black87,
           ),
           onPressed: () {
             if (context.canPop()) {
@@ -107,6 +106,7 @@ class _CourseContentScreenState extends ConsumerState<CourseContentScreen>
         controller: _panelController,
         minHeight: 0,
         maxHeight: 600,
+        color: Theme.of(context).scaffoldBackgroundColor,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
         onPanelClosed: () {
           ref.read(courseContentNotifierProvider(_params).notifier).setPanelOpen(false);
@@ -129,22 +129,79 @@ class _CourseContentScreenState extends ConsumerState<CourseContentScreen>
                 _panelController.open();
               },
             ),
-            TabBar(
-              splashFactory: NoSplash.splashFactory,
-              overlayColor: WidgetStateProperty.resolveWith<Color?>(
-                  (Set<WidgetState> states) {
-                return states.contains(WidgetState.focused)
-                    ? null
-                    : Colors.transparent;
-              }),
-              controller: _tabController,
-              indicator: RectangularIndicator(
-                color: Colors.blueAccent.shade400.withValues(alpha: 0.3),
+            Container(
+              height: 44,
+              margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: isDark
+                    ? const Color(0xFF1E293B)
+                    : const Color(0xFFF1F5F9),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: isDark ? Colors.white10 : Colors.grey.shade200,
+                ),
               ),
-              tabs: const [
-                Tab(text: 'Video'),
-                Tab(text: 'Practice'),
-              ],
+              child: TabBar(
+                controller: _tabController,
+                dividerColor: Colors.transparent,
+                indicatorSize: TabBarIndicatorSize.tab,
+                splashFactory: NoSplash.splashFactory,
+                overlayColor: WidgetStateProperty.all(Colors.transparent),
+                labelColor: isDark
+                    ? Colors.white
+                    : Theme.of(context).colorScheme.primary,
+                unselectedLabelColor:
+                    isDark ? Colors.white60 : Colors.grey.shade600,
+                labelStyle: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
+                unselectedLabelStyle: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                ),
+                indicator: BoxDecoration(
+                  color: isDark
+                      ? Theme.of(context)
+                          .colorScheme
+                          .primary
+                          .withValues(alpha: 0.28)
+                      : Colors.white,
+                  borderRadius: BorderRadius.circular(9),
+                  boxShadow: isDark
+                      ? null
+                      : [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.06),
+                            blurRadius: 6,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                ),
+                tabs: const [
+                  Tab(
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.play_lesson_outlined, size: 16),
+                        SizedBox(width: 6),
+                        Text('Video'),
+                      ],
+                    ),
+                  ),
+                  Tab(
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.quiz_outlined, size: 16),
+                        SizedBox(width: 6),
+                        Text('Practice'),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
             Expanded(
               child: PageStorage(

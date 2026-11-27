@@ -48,27 +48,30 @@ class CourseCurriculumTabWidget extends ConsumerWidget {
     }
 
     return ListView.builder(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      key: PageStorageKey('curriculum-list-${params.courseId}'),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       itemCount: state.sections.length,
       itemBuilder: (context, sectionIndex) {
         final section = state.sections[sectionIndex];
         final isCurrentSection = state.selectedSectionIndex == sectionIndex;
 
         return Card(
-          margin: const EdgeInsets.only(bottom: 8),
+          margin: const EdgeInsets.only(bottom: 10),
           elevation: 0,
+          clipBehavior: Clip.antiAlias,
           color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(12),
             side: BorderSide(
               color: isCurrentSection
-                  ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.5)
+                  ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.45)
                   : (isDark ? Colors.white10 : Colors.grey.shade200),
             ),
           ),
           child: Theme(
             data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
             child: ExpansionTile(
+              key: PageStorageKey('section-${params.courseId}-$sectionIndex'),
               initiallyExpanded: isCurrentSection || sectionIndex == 0,
               title: Text(
                 section.title,
@@ -152,11 +155,13 @@ class CourseCurriculumTabWidget extends ConsumerWidget {
                 ),
               )
             : null,
-        onTap: () {
-          ref
-              .read(courseContentNotifierProvider(params).notifier)
-              .playLecture(lecture, section);
-        },
+        onTap: isSelected
+            ? null
+            : () {
+                ref
+                    .read(courseContentNotifierProvider(params).notifier)
+                    .playLecture(lecture, section);
+              },
       ),
     );
   }

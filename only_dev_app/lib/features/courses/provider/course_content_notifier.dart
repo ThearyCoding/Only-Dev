@@ -201,6 +201,11 @@ class CourseContentNotifier extends StateNotifier<CourseContentState> {
     Section section, {
     bool autoPlay = true,
   }) async {
+    if (state.selectedLectureId == lecture.id &&
+        state.betterPlayerController != null) {
+      return;
+    }
+
     if (lecture.videoUrl.trim().isEmpty) {
       AppToastUtils.warning('This lecture has no streaming video.');
       return;

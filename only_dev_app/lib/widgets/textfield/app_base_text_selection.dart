@@ -17,9 +17,9 @@ import 'package:flutter/services.dart';
 ///
 /// On iOS (and desktop) every gesture is passed through to Flutter unchanged.
 /// The logic mirrors Flutter 3.38 `widgets/text_selection.dart`.
-class IosStyleTextSelectionGestureDetectorBuilder
+class AppBaseTextSelectionGestureDetectorBuilder
     extends TextSelectionGestureDetectorBuilder {
-  IosStyleTextSelectionGestureDetectorBuilder({required super.delegate});
+  AppBaseTextSelectionGestureDetectorBuilder({required super.delegate});
 
   /// Whether iOS behaviour has to be emulated on the current platform.
   @visibleForTesting

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:only_dev_app/widgets/app_widgets/app_textfield_widget.dart';
-import 'package:only_dev_app/widgets/textfield/ios_style_text_form_field.dart';
+import 'package:only_dev_app/widgets/textfield/app_base_text_form_field.dart';
 
 void main() {
   group('AppTextField Widget Tests', () {
@@ -45,7 +45,7 @@ void main() {
         ),
       );
 
-      await tester.enterText(find.byType(IosStyleTextFormField), 'test@onlydev.com');
+      await tester.enterText(find.byType(AppBaseTextFormField), 'test@onlydev.com');
       await tester.pump();
 
       expect(controller.text, equals('test@onlydev.com'));
@@ -110,7 +110,7 @@ void main() {
       expect(find.text('0/100'), findsOneWidget);
 
       await tester.enterText(
-          find.byType(IosStyleTextFormField), 'Hello world from Only Dev!');
+          find.byType(AppBaseTextFormField), 'Hello world from Only Dev!');
       await tester.pump();
 
       expect(find.text('26/100'), findsOneWidget);

@@ -14,6 +14,7 @@
 
 export interface SeedVideoLesson {
   title: string;
+  description?: string;
   type: 'video' | 'article' | 'quiz' | 'resource';
   isFreePreview: boolean;
   videoUrl: string;
@@ -85,7 +86,7 @@ export const SEED_CATEGORIES = [
   {
     title: 'Artificial Intelligence',
     slug: 'artificial-intelligence',
-    imageUrl: 'https://images.unsplash.com/photo-1677442136019-21780efad99a?auto=format&fit=crop&w=600&q=80',
+    imageUrl: 'https://images.unsplash.com/photo-1620712943543-bcc4688e7485?auto=format&fit=crop&w=600&q=80',
     blurHash: 'LB8qj^%M00_300%MxuWB00WBofWB',
     order: 5,
   },
@@ -255,6 +256,12 @@ Key Highlights:
         lessons: [
           {
             title: '1.1 Course Welcome & Setting Up Flutter 3.24',
+            description: `## Welcome to Flutter 3.24 Mastery
+In this opening lesson, we bootstrap our **Only Dev** workspace and configure Flutter 3.24 for multi-environment builds.
+
+- Verify SDK & Dart toolchain with \`flutter doctor\`
+- Configure **Dev**, **UAT**, and **Prod** entrypoints (\`main_dev.dart\`)
+- Docs: [Flutter Setup Guide](https://docs.flutter.dev/get-started/install)`,
             type: 'video',
             isFreePreview: true,
             videoUrl: REAL_VIDEOS.oceans.rawUrl,
@@ -263,6 +270,12 @@ Key Highlights:
           },
           {
             title: '1.2 Why Riverpod 2.6? Goodbye setState Forever!',
+            description: `<p>Learn why <b>Riverpod 2.6</b> replaces legacy <code>Provider</code> and scattered <code>setState</code> calls with compile-safe reactive state.</p>
+<ul>
+<li>Feature-scoped <code>.autoDispose</code> providers</li>
+<li>Clean separation between UI views and business logic</li>
+<li>Reference: <a href="https://riverpod.dev">Riverpod Documentation</a></li>
+</ul>`,
             type: 'video',
             isFreePreview: true,
             videoUrl: REAL_VIDEOS.surf720p.rawUrl,
@@ -271,6 +284,12 @@ Key Highlights:
           },
           {
             title: '1.3 Configuring Dio Client with Interceptors & JWT Auth',
+            description: `### Networking & Auth Interceptors
+Build a centralized \`DioClient\` with automatic **JWT Bearer** injection and unified error handling.
+
+- Attach \`Authorization: Bearer <token>\` in \`AuthInterceptor\`
+- Map backend \`snake_case\` responses cleanly in Dart models
+- Official package: https://pub.dev/packages/dio`,
             type: 'video',
             isFreePreview: false,
             videoUrl: REAL_VIDEOS.sintel.rawUrl,
@@ -285,6 +304,11 @@ Key Highlights:
         lessons: [
           {
             title: '2.1 StateNotifier vs AsyncNotifier: When and How to Use Each',
+            description: `<p>Compare <b>StateNotifier</b> and <i>AsyncNotifier</i> patterns for loading, error, and data states.</p>
+<ul>
+<li>Use <code>ref.watch</code> in <code>ConsumerWidget</code></li>
+<li>Trigger mutations via <code>ref.read(...notifier)</code></li>
+</ul>`,
             type: 'video',
             isFreePreview: false,
             videoUrl: REAL_VIDEOS.surf576p.rawUrl,
@@ -293,6 +317,11 @@ Key Highlights:
           },
           {
             title: '2.2 Declarative Forms without Controllers Leaks',
+            description: `## Clean Form Architecture
+Use \`AppTextField\` with **iOS-style magnifying loupe** support and proper controller disposal.
+
+- Validate inputs declaratively with \`Form\` + \`GlobalKey<FormState>\`
+- Avoid memory leaks by disposing \`TextEditingController\` and \`FocusNode\``,
             type: 'video',
             isFreePreview: false,
             videoUrl: REAL_VIDEOS.friday.rawUrl,
@@ -307,6 +336,12 @@ Key Highlights:
         lessons: [
           {
             title: '3.1 BetterPlayer Configuration & Custom Overlay Controls',
+            description: `<p>Configure adaptive <b>HLS (.m3u8)</b> and MP4 playback with custom YouTube-style gestures.</p>
+<ul>
+<li>Double-tap left/right to seek <code>±10s</code></li>
+<li>Long-press hold for <b>2x playback speed</b></li>
+<li>Live duration scrubbing preview</li>
+</ul>`,
             type: 'video',
             isFreePreview: false,
             videoUrl: REAL_VIDEOS.muxHls.rawUrl,
@@ -316,6 +351,11 @@ Key Highlights:
           },
           {
             title: '3.2 Uploading Videos & Images to Cloudflare R2 Presigned URLs',
+            description: `### Direct Binary Uploads to Cloudflare R2
+Request a presigned \`PUT\` URL from \`POST /api/v1/storage/presign\` and stream files directly from Flutter via Dio.
+
+- Zero backend bandwidth egress
+- Learn more: [Cloudflare R2 Docs](https://developers.cloudflare.com/r2/)`,
             type: 'video',
             isFreePreview: false,
             videoUrl: REAL_VIDEOS.oceans.rawUrl,
@@ -359,6 +399,12 @@ Topics Covered:
         lessons: [
           {
             title: '1.1 Deep Dive: NestJS Modules & Providers',
+            description: `## NestJS Dependency Injection
+Understand how **Modules**, **Controllers**, and **Injectable Services** wire together in NestJS.
+
+- Feature-first module boundaries under \`src/features/\`
+- Global \`TransformInterceptor\` enforcing \`snake_case\` JSON
+- Docs: [NestJS Overview](https://docs.nestjs.com)`,
             type: 'video',
             isFreePreview: true,
             videoUrl: REAL_VIDEOS.sintel.rawUrl,
@@ -367,6 +413,11 @@ Topics Covered:
           },
           {
             title: '1.2 Dynamic RBAC: Custom Roles & Redis Permission Cache',
+            description: `<p>Enforce granular permissions at runtime with <code>@Roles(...)</code>, <code>@RequirePermissions(...)</code>, and <b>Redis</b> permission caching.</p>
+<ul>
+<li>Single unified <code>User</code> collection (no separate admin table)</li>
+<li>Per-user <code>custom_permissions</code> overrides</li>
+</ul>`,
             type: 'video',
             isFreePreview: false,
             videoUrl: REAL_VIDEOS.oceans.rawUrl,
@@ -381,6 +432,11 @@ Topics Covered:
         lessons: [
           {
             title: '2.1 Mongoose Schema Design with Unified Tables',
+            description: `### MongoDB Compound Indexes & Schemas
+Design performant Mongoose schemas with compound unique indexes like \`{ userId: 1, courseId: 1 }\`.
+
+- Avoid N+1 queries using \`populate\` and projections
+- Reference: [Mongoose Schemas](https://mongoosejs.com/docs/guide.html)`,
             type: 'video',
             isFreePreview: false,
             videoUrl: REAL_VIDEOS.surf720p.rawUrl,
@@ -389,6 +445,11 @@ Topics Covered:
           },
           {
             title: '2.2 Building Screen-Aggregated Composite Endpoints',
+            description: `<p>Apply the <b>BFF (Backend-for-Frontend)</b> pattern so mobile screens load in a single HTTP request.</p>
+<ul>
+<li>Aggregate banners, categories, and courses in <code>GET /api/v1/home</code></li>
+<li>Cache hot payloads in Redis with a 300s TTL</li>
+</ul>`,
             type: 'video',
             isFreePreview: false,
             videoUrl: REAL_VIDEOS.flower.rawUrl,
@@ -431,6 +492,12 @@ Key Skills:
         lessons: [
           {
             title: '1.1 Multi-Stage Production Dockerfiles',
+            description: `## Slimmer, Faster Docker Images
+Use multi-stage builds (\`builder\` + \`runner\`) to shrink NestJS images and exclude dev dependencies.
+
+- Non-root user security hardening
+- Optimal layer caching for \`package-lock.json\`
+- Docs: [Docker Multi-Stage Builds](https://docs.docker.com/build/building/multi-stage/)`,
             type: 'video',
             isFreePreview: true,
             videoUrl: REAL_VIDEOS.surf720p.rawUrl,
@@ -439,6 +506,11 @@ Key Skills:
           },
           {
             title: '1.2 Orchestrating Local Microservices with Docker Compose',
+            description: `<p>Spin up <b>MongoDB</b>, <b>Redis</b>, and the <b>NestJS API</b> together with a single <code>docker compose up</code> command.</p>
+<ul>
+<li>Healthchecks and persistent named volumes</li>
+<li>Isolated environment variables per service</li>
+</ul>`,
             type: 'video',
             isFreePreview: false,
             videoUrl: REAL_VIDEOS.friday.rawUrl,
@@ -453,6 +525,11 @@ Key Skills:
         lessons: [
           {
             title: '2.1 Deployments, ReplicaSets & Rolling Updates',
+            description: `### Zero-Downtime Kubernetes Rollouts
+Configure \`readinessProbe\`, \`livenessProbe\`, and \`RollingUpdate\` strategies so users never see dropped connections.
+
+- Scale pods horizontally with \`HPA\`
+- Docs: [Kubernetes Deployments](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/)`,
             type: 'video',
             isFreePreview: false,
             videoUrl: REAL_VIDEOS.oceans.rawUrl,
@@ -489,6 +566,11 @@ Learn how to build reusable component libraries, auto-layout grids, interactive 
         lessons: [
           {
             title: '1.1 Typography Hierarchy & WCAG Contrast Rules',
+            description: `<p>Build accessible light &amp; dark UI palettes with <b>WCAG AA</b> contrast ratios and clear type scales.</p>
+<ul>
+<li>Pair display headings with readable body line-height (<code>1.5</code>)</li>
+<li>Contrast checker: <a href="https://webaim.org/resources/contrastchecker/">WebAIM Contrast Checker</a></li>
+</ul>`,
             type: 'video',
             isFreePreview: true,
             videoUrl: REAL_VIDEOS.sintel.rawUrl,
@@ -497,6 +579,11 @@ Learn how to build reusable component libraries, auto-layout grids, interactive 
           },
           {
             title: '1.2 Advanced Auto-Layout & Fluid Component Variants',
+            description: `## Responsive Figma Components
+Use **Auto-Layout**, *Component Properties*, and variable tokens that map 1:1 to Flutter's \`ThemeData\`.
+
+- Build reusable button, card, and segmented tab variants
+- Export design tokens cleanly for developer handoff`,
             type: 'video',
             isFreePreview: false,
             videoUrl: REAL_VIDEOS.flower.rawUrl,
@@ -513,7 +600,7 @@ Learn how to build reusable component libraries, auto-layout grids, interactive 
     shortDescription: 'Build production-grade AI agents, RAG systems, and function-calling pipelines.',
     description: `Learn how to integrate LLMs, vector databases, and multi-agent workflows into real-world applications.
 Hands-on projects with LangChain, LlamaIndex, embeddings, and semantic search.`,
-    thumbnailUrl: 'https://images.unsplash.com/photo-1677442136019-21780efad99a?auto=format&fit=crop&w=800&q=80',
+    thumbnailUrl: 'https://images.unsplash.com/photo-1620712943543-bcc4688e7485?auto=format&fit=crop&w=800&q=80',
     blurHash: 'LB8qj^%M00_300%MxuWB00WBofWB',
     level: 'intermediate',
     categorySlug: 'artificial-intelligence',
@@ -533,6 +620,29 @@ Hands-on projects with LangChain, LlamaIndex, embeddings, and semantic search.`,
         lessons: [
           {
             title: '1.1 Autonomous Agents & Function Calling Patterns',
+            description: `## Function Calling & Tool Loops
+Learn how modern LLMs decide *when* and *how* to invoke external tools with structured JSON schemas.
+
+<table>
+  <tr>
+    <th>Pattern</th>
+    <th>Latency</th>
+    <th>Best Use Case</th>
+  </tr>
+  <tr>
+    <td><b>Single-Turn Tool</b></td>
+    <td>Low</td>
+    <td>Weather, DB lookup, REST calls</td>
+  </tr>
+  <tr>
+    <td><b>ReAct Loop</b></td>
+    <td>Medium</td>
+    <td>Multi-step reasoning &amp; search</td>
+  </tr>
+</table>
+
+- Define strict tool parameter schemas and validation
+- Reference: [OpenAI Function Calling Guide](https://platform.openai.com/docs/guides/function-calling)`,
             type: 'video',
             isFreePreview: true,
             videoUrl: REAL_VIDEOS.surf720p.rawUrl,
@@ -541,6 +651,17 @@ Hands-on projects with LangChain, LlamaIndex, embeddings, and semantic search.`,
           },
           {
             title: '1.2 Production RAG: Chunking, Embeddings & Vector Search',
+            description: `<p>Design high-recall <b>Retrieval-Augmented Generation (RAG)</b> pipelines for real-world knowledge bases.</p>
+
+| Strategy | Chunk Size | Recall |
+| :--- | :--- | :--- |
+| Fixed Window | 512 tokens | Baseline |
+| Semantic Split | Dynamic | High |
+
+<ul>
+<li>Hybrid vector + BM25 keyword search with re-ranking</li>
+<li>Explore <a href="https://python.langchain.com">LangChain Docs</a> for production patterns</li>
+</ul>`,
             type: 'video',
             isFreePreview: false,
             videoUrl: REAL_VIDEOS.oceans.rawUrl,

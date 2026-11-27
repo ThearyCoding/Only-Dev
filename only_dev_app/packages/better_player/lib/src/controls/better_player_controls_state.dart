@@ -126,7 +126,7 @@ abstract class BetterPlayerControlsState<T extends StatefulWidget>
             const SizedBox(width: 8),
             Icon(
               icon,
-              color: betterPlayerControlsConfiguration.overflowMenuIconsColor,
+              color: _overflowMenuIconsColor,
             ),
             const SizedBox(width: 16),
             Text(
@@ -170,8 +170,7 @@ abstract class BetterPlayerControlsState<T extends StatefulWidget>
                 visible: isSelected,
                 child: Icon(
                   Icons.check_outlined,
-                  color:
-                      betterPlayerControlsConfiguration.overflowModalTextColor,
+                  color: _overflowModalTextColor,
                 )),
             const SizedBox(width: 16),
             Text(
@@ -247,8 +246,7 @@ abstract class BetterPlayerControlsState<T extends StatefulWidget>
                 visible: isSelected,
                 child: Icon(
                   Icons.check_outlined,
-                  color:
-                      betterPlayerControlsConfiguration.overflowModalTextColor,
+                  color: _overflowModalTextColor,
                 )),
             const SizedBox(width: 16),
             Text(
@@ -330,8 +328,7 @@ abstract class BetterPlayerControlsState<T extends StatefulWidget>
                 visible: isSelected,
                 child: Icon(
                   Icons.check_outlined,
-                  color:
-                      betterPlayerControlsConfiguration.overflowModalTextColor,
+                  color: _overflowModalTextColor,
                 )),
             const SizedBox(width: 16),
             Text(
@@ -361,8 +358,7 @@ abstract class BetterPlayerControlsState<T extends StatefulWidget>
                 visible: isSelected,
                 child: Icon(
                   Icons.check_outlined,
-                  color:
-                      betterPlayerControlsConfiguration.overflowModalTextColor,
+                  color: _overflowModalTextColor,
                 )),
             const SizedBox(width: 16),
             Text(
@@ -420,8 +416,7 @@ abstract class BetterPlayerControlsState<T extends StatefulWidget>
                 visible: isSelected,
                 child: Icon(
                   Icons.check_outlined,
-                  color:
-                      betterPlayerControlsConfiguration.overflowModalTextColor,
+                  color: _overflowModalTextColor,
                 )),
             const SizedBox(width: 16),
             Text(
@@ -434,13 +429,38 @@ abstract class BetterPlayerControlsState<T extends StatefulWidget>
     );
   }
 
+  bool get _isDarkMode => Theme.of(context).brightness == Brightness.dark;
+
+  Color get _overflowModalColor {
+    final configured = betterPlayerControlsConfiguration.overflowModalColor;
+    if (_isDarkMode && configured == Colors.white) {
+      return const Color(0xFF1E293B);
+    }
+    return configured;
+  }
+
+  Color get _overflowModalTextColor {
+    final configured = betterPlayerControlsConfiguration.overflowModalTextColor;
+    if (_isDarkMode && configured == Colors.black) {
+      return Colors.white;
+    }
+    return configured;
+  }
+
+  Color get _overflowMenuIconsColor {
+    final configured = betterPlayerControlsConfiguration.overflowMenuIconsColor;
+    if (_isDarkMode && configured == Colors.black) {
+      return Colors.white;
+    }
+    return configured;
+  }
+
   TextStyle _getOverflowMenuElementTextStyle(bool isSelected) {
     return TextStyle(
       fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
       color: isSelected
-          ? betterPlayerControlsConfiguration.overflowModalTextColor
-          : betterPlayerControlsConfiguration.overflowModalTextColor
-              .withOpacity(0.7),
+          ? _overflowModalTextColor
+          : _overflowModalTextColor.withValues(alpha: 0.7),
     );
   }
 
@@ -465,7 +485,7 @@ abstract class BetterPlayerControlsState<T extends StatefulWidget>
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
               decoration: BoxDecoration(
-                color: betterPlayerControlsConfiguration.overflowModalColor,
+                color: _overflowModalColor,
                 /*shape: RoundedRectangleBorder(side: Bor,borderRadius: 24,)*/
                 borderRadius: const BorderRadius.only(
                     topLeft: Radius.circular(24.0),
@@ -496,7 +516,7 @@ abstract class BetterPlayerControlsState<T extends StatefulWidget>
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
               decoration: BoxDecoration(
-                color: betterPlayerControlsConfiguration.overflowModalColor,
+                color: _overflowModalColor,
                 borderRadius: const BorderRadius.only(
                     topLeft: Radius.circular(24.0),
                     topRight: Radius.circular(24.0)),

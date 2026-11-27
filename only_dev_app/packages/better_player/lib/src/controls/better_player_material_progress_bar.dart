@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:better_player/better_player.dart';
+import 'package:better_player/src/controls/better_player_progress_preview.dart';
 import 'package:better_player/src/video_player/video_player.dart';
 import 'package:better_player/src/video_player/video_player_platform_interface.dart';
 import 'package:flutter/material.dart';
@@ -48,8 +49,11 @@ class _VideoProgressBarState
       widget.betterPlayerController;
 
   bool shouldPlayAfterDragEnd = false;
+  bool _isDragging = false;
   Duration? lastSeek;
   Timer? _updateBlockTimer;
+  final BetterPlayerProgressPreviewOverlay _previewOverlay =
+      BetterPlayerProgressPreviewOverlay();
 
   @override
   void initState() {
@@ -61,6 +65,7 @@ class _VideoProgressBarState
   void deactivate() {
     controller!.removeListener(listener);
     _cancelUpdateBlockTimer();
+    _previewOverlay.remove();
     super.deactivate();
   }
 
@@ -75,10 +80,13 @@ class _VideoProgressBarState
           return;
         }
 
+        _cancelUpdateBlockTimer();
+        _isDragging = true;
         _controllerWasPlaying = controller!.value.isPlaying;
         if (_controllerWasPlaying) {
           controller!.pause();
         }
+        _updateDragPreview(details.globalPosition);
 
         if (widget.onDragStart != null) {
           widget.onDragStart!();
@@ -89,17 +97,22 @@ class _VideoProgressBarState
           return;
         }
 
-        seekToRelativePosition(details.globalPosition);
+        _updateDragPreview(details.globalPosition);
 
         if (widget.onDragUpdate != null) {
           widget.onDragUpdate!();
         }
       },
-      onHorizontalDragEnd: (DragEndDetails details) {
+      onHorizontalDragEnd: (DragEndDetails details) async {
         if (!enableProgressBarDrag) {
           return;
         }
 
+        _isDragging = false;
+        _previewOverlay.remove();
+        if (lastSeek != null) {
+          await betterPlayerController!.seekTo(lastSeek!);
+        }
         if (_controllerWasPlaying) {
           betterPlayerController?.play();
           shouldPlayAfterDragEnd = true;
@@ -109,6 +122,16 @@ class _VideoProgressBarState
         if (widget.onDragEnd != null) {
           widget.onDragEnd!();
         }
+      },
+      onHorizontalDragCancel: () {
+        if (!_isDragging) return;
+        _isDragging = false;
+        _previewOverlay.remove();
+        lastSeek = null;
+        if (_controllerWasPlaying) {
+          betterPlayerController?.play();
+        }
+        setState(() {});
       },
       onTapDown: (TapDownDetails details) {
         if (!controller!.value.initialized || !enableProgressBarDrag) {
@@ -129,11 +152,35 @@ class _VideoProgressBarState
             painter: _ProgressBarPainter(
               _getValue(),
               widget.colors,
+              isDragging: _isDragging,
             ),
           ),
         ),
       ),
     );
+  }
+
+  void _updateDragPreview(Offset globalPosition) {
+    final RenderObject? renderObject = context.findRenderObject();
+    final Duration? totalDuration = controller?.value.duration;
+    if (renderObject is! RenderBox ||
+        renderObject.size.width <= 0 ||
+        totalDuration == null ||
+        totalDuration.inMilliseconds <= 0) {
+      return;
+    }
+    final Offset tapPos = renderObject.globalToLocal(globalPosition);
+    final double relative =
+        (tapPos.dx / renderObject.size.width).clamp(0.0, 1.0);
+    final Duration position = totalDuration * relative;
+    lastSeek = position;
+    _previewOverlay.showOrUpdate(
+      context: context,
+      globalPosition: globalPosition,
+      current: position,
+      total: totalDuration,
+    );
+    setState(() {});
   }
 
   void _setupUpdateBlockTimer() {
@@ -188,10 +235,11 @@ class _VideoProgressBarState
 }
 
 class _ProgressBarPainter extends CustomPainter {
-  _ProgressBarPainter(this.value, this.colors);
+  _ProgressBarPainter(this.value, this.colors, {this.isDragging = false});
 
   VideoPlayerValue value;
   BetterPlayerProgressColors colors;
+  final bool isDragging;
 
   @override
   bool shouldRepaint(CustomPainter painter) {
@@ -271,7 +319,7 @@ class _ProgressBarPainter extends CustomPainter {
     );
     canvas.drawCircle(
       Offset(playedPart, size.height / 2 + height / 2),
-      height * 3,
+      isDragging ? 8.5 : height * 3,
       colors.handlePaint,
     );
   }

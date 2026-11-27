@@ -4,9 +4,9 @@
 //
 // Forked from Flutter 3.38 `packages/flutter/lib/src/material/text_field.dart`.
 // Only Dev changes (search for "Only Dev:"):
-//  * renamed to IosStyleTextField so the app can use it in place of the Material field;
+//  * renamed to AppBaseTextField so the app can use it in place of the Material field;
 //  * iOS text editing on every platform: iOS look (cursor, handles, menu) and
-//    iOS gestures on Android via IosStyleTextSelectionGestureDetectorBuilder;
+//    iOS gestures on Android via AppBaseTextSelectionGestureDetectorBuilder;
 //  * AppTextLoupe is the default magnifier.
 // When upgrading Flutter, re-fork from the new framework file and re-apply.
 
@@ -23,21 +23,21 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
 import 'app_text_loupe.dart';
-import 'ios_style_text_selection.dart';
+import 'app_base_text_selection.dart';
 
 // Examples can assume:
 // late BuildContext context;
 // late FocusNode myFocusNode;
 
 // Only Dev: iOS gestures on every platform.
-class _IosStyleTextFieldSelectionGestureDetectorBuilder
-    extends IosStyleTextSelectionGestureDetectorBuilder {
-  _IosStyleTextFieldSelectionGestureDetectorBuilder(
-      {required _IosStyleTextFieldState state})
+class _AppBaseTextFieldSelectionGestureDetectorBuilder
+    extends AppBaseTextSelectionGestureDetectorBuilder {
+  _AppBaseTextFieldSelectionGestureDetectorBuilder(
+      {required _AppBaseTextFieldState state})
       : _state = state,
         super(delegate: state);
 
-  final _IosStyleTextFieldState _state;
+  final _AppBaseTextFieldState _state;
 
   @override
   bool get onUserTapAlwaysCalled => _state.widget.onTapAlwaysCalled;
@@ -73,7 +73,7 @@ class _IosStyleTextFieldSelectionGestureDetectorBuilder
 /// If [decoration] is non-null (which is the default), the text field requires
 /// one of its ancestors to be a [Material] widget.
 ///
-/// To integrate the [IosStyleTextField] into a [Form] with other [FormField] widgets,
+/// To integrate the [AppBaseTextField] into a [Form] with other [FormField] widgets,
 /// consider using [TextFormField].
 ///
 /// {@template flutter.material.textfield.wantKeepAlive}
@@ -95,7 +95,7 @@ class _IosStyleTextFieldSelectionGestureDetectorBuilder
 /// ## Obscured Input
 ///
 /// {@tool dartpad}
-/// This example shows how to create a [IosStyleTextField] that will obscure input. The
+/// This example shows how to create a [AppBaseTextField] that will obscure input. The
 /// [InputDecoration] surrounds the field in a border using [OutlineInputBorder]
 /// and adds a label.
 ///
@@ -104,12 +104,12 @@ class _IosStyleTextFieldSelectionGestureDetectorBuilder
 ///
 /// ## Reading values
 ///
-/// A common way to read a value from a IosStyleTextField is to use the [onSubmitted]
+/// A common way to read a value from a AppBaseTextField is to use the [onSubmitted]
 /// callback. This callback is applied to the text field's current value when
 /// the user finishes editing.
 ///
 /// {@tool dartpad}
-/// This sample shows how to get a value from a IosStyleTextField via the [onSubmitted]
+/// This sample shows how to get a value from a AppBaseTextField via the [onSubmitted]
 /// callback.
 ///
 /// ** See code in examples/api/lib/material/text_field/text_field.1.dart **
@@ -126,7 +126,7 @@ class _IosStyleTextFieldSelectionGestureDetectorBuilder
 /// require different behavior can override the default [onEditingComplete]
 /// callback.
 ///
-/// Keep in mind you can also always read the current string from a IosStyleTextField's
+/// Keep in mind you can also always read the current string from a AppBaseTextField's
 /// [TextEditingController] using [TextEditingController.text].
 ///
 /// ## Handling emojis and other complex characters
@@ -150,16 +150,16 @@ class _IosStyleTextFieldSelectionGestureDetectorBuilder
 ///
 /// ## Scrolling Considerations
 ///
-/// If this [IosStyleTextField] is not a descendant of [Scaffold] and is being used
+/// If this [AppBaseTextField] is not a descendant of [Scaffold] and is being used
 /// within a [Scrollable] or nested [Scrollable]s, consider placing a
 /// [ScrollNotificationObserver] above the root [Scrollable] that contains this
-/// [IosStyleTextField] to ensure proper scroll coordination for [IosStyleTextField] and its
+/// [AppBaseTextField] to ensure proper scroll coordination for [AppBaseTextField] and its
 /// components like [TextSelectionOverlay].
 ///
 /// {@tool dartpad}
 /// This sample demonstrates how to use the [Shortcuts] and [Actions] widgets
 /// to create a custom `Shift+Enter` keyboard shortcut for inserting a new line
-/// in a [IosStyleTextField].
+/// in a [AppBaseTextField].
 ///
 /// ** See code in examples/api/lib/material/text_field/text_field.3.dart **
 /// {@end-tool}
@@ -170,7 +170,7 @@ class _IosStyleTextFieldSelectionGestureDetectorBuilder
 ///  * [InputDecorator], which shows the labels and other visual elements that
 ///    surround the actual text editing widget.
 ///  * [EditableText], which is the raw text editing control at the heart of a
-///    [IosStyleTextField]. The [EditableText] widget is rarely used directly unless
+///    [AppBaseTextField]. The [EditableText] widget is rarely used directly unless
 ///    you are implementing an entirely different design language, such as
 ///    Cupertino.
 ///  * <https://material.io/design/components/text-fields.html>
@@ -178,7 +178,7 @@ class _IosStyleTextFieldSelectionGestureDetectorBuilder
 ///  * Cookbook: [Handle changes to a text field](https://docs.flutter.dev/cookbook/forms/text-field-changes)
 ///  * Cookbook: [Retrieve the value of a text field](https://docs.flutter.dev/cookbook/forms/retrieve-input)
 ///  * Cookbook: [Focus and text fields](https://docs.flutter.dev/cookbook/forms/focus)
-class IosStyleTextField extends StatefulWidget {
+class AppBaseTextField extends StatefulWidget {
   /// Creates a Material Design text field.
   ///
   /// If [decoration] is non-null (which is the default), the text field requires
@@ -198,7 +198,7 @@ class IosStyleTextField extends StatefulWidget {
   /// field showing how many characters have been entered. If the value is
   /// set to a positive integer it will also display the maximum allowed
   /// number of characters to be entered. If the value is set to
-  /// [IosStyleTextField.noMaxLength] then only the current length is displayed.
+  /// [AppBaseTextField.noMaxLength] then only the current length is displayed.
   ///
   /// After [maxLength] characters have been input, additional input
   /// is ignored, unless [maxLengthEnforcement] is set to
@@ -224,7 +224,7 @@ class IosStyleTextField extends StatefulWidget {
   ///
   ///  * [maxLength], which discusses the precise meaning of "number of
   ///    characters" and how it may differ from the intuitive meaning.
-  const IosStyleTextField({
+  const AppBaseTextField({
     super.key,
     this.groupId = EditableText,
     this.controller,
@@ -323,14 +323,14 @@ class IosStyleTextField extends StatefulWidget {
         assert(!obscureText || maxLines == 1,
             'Obscured fields cannot be multiline.'),
         assert(maxLength == null ||
-            maxLength == IosStyleTextField.noMaxLength ||
+            maxLength == AppBaseTextField.noMaxLength ||
             maxLength > 0),
         // Assert the following instead of setting it directly to avoid surprising the user by silently changing the value they set.
         assert(
           !identical(textInputAction, TextInputAction.newline) ||
               maxLines == 1 ||
               !identical(keyboardType, TextInputType.text),
-          'Use keyboardType TextInputType.multiline when using TextInputAction.newline on a multiline IosStyleTextField.',
+          'Use keyboardType TextInputType.multiline when using TextInputAction.newline on a multiline AppBaseTextField.',
         ),
         keyboardType = keyboardType ??
             (maxLines == 1 ? TextInputType.text : TextInputType.multiline),
@@ -412,7 +412,7 @@ class IosStyleTextField extends StatefulWidget {
   /// {@macro flutter.widgets.editableText.keyboardType}
   final TextInputType keyboardType;
 
-  /// {@template flutter.widgets.IosStyleTextField.textInputAction}
+  /// {@template flutter.widgets.AppBaseTextField.textInputAction}
   /// The type of action button to use for the keyboard.
   ///
   /// Defaults to [TextInputAction.newline] if [keyboardType] is
@@ -529,9 +529,9 @@ class IosStyleTextField extends StatefulWidget {
   /// If set, a character counter will be displayed below the
   /// field showing how many characters have been entered. If set to a number
   /// greater than 0, it will also display the maximum number allowed. If set
-  /// to [IosStyleTextField.noMaxLength] then only the current character count is displayed.
+  /// to [AppBaseTextField.noMaxLength] then only the current character count is displayed.
   /// To remove the counter, set [InputDecoration.counterText] to an empty string or
-  /// return null from [IosStyleTextField.buildCounter] callback.
+  /// return null from [AppBaseTextField.buildCounter] callback.
   ///
   /// After [maxLength] characters have been input, additional input
   /// is ignored, unless [maxLengthEnforcement] is set to
@@ -540,9 +540,9 @@ class IosStyleTextField extends StatefulWidget {
   /// The text field enforces the length with a [LengthLimitingTextInputFormatter],
   /// which is evaluated after the supplied [inputFormatters], if any.
   ///
-  /// This value must be either null, [IosStyleTextField.noMaxLength], or greater than 0.
+  /// This value must be either null, [AppBaseTextField.noMaxLength], or greater than 0.
   /// If null (the default) then there is no limit to the number of characters
-  /// that can be entered. If set to [IosStyleTextField.noMaxLength], then no limit will
+  /// that can be entered. If set to [AppBaseTextField.noMaxLength], then no limit will
   /// be enforced, but the number of characters entered will still be displayed.
   ///
   /// Whitespace characters (e.g. newline, space, tab) are included in the
@@ -603,14 +603,14 @@ class IosStyleTextField extends StatefulWidget {
   /// [readOnly] and [enableInteractiveSelection] instead:
   ///
   /// ```dart
-  /// IosStyleTextField(
+  /// AppBaseTextField(
   ///   enabled: true,
   ///   readOnly: true,
   ///   enableInteractiveSelection: false,
   ///   decoration: InputDecoration(
   ///     suffixIcon: IconButton(
   ///       onPressed: () {
-  ///         // This will work because the IosStyleTextField is enabled
+  ///         // This will work because the AppBaseTextField is enabled
   ///       },
   ///       icon: const Icon(Icons.edit_outlined),
   ///     ),
@@ -725,7 +725,7 @@ class IosStyleTextField extends StatefulWidget {
   ///
   /// {@tool dartpad}
   /// This example shows how to use a `TextFieldTapRegion` to wrap a set of
-  /// "spinner" buttons that increment and decrement a value in the [IosStyleTextField]
+  /// "spinner" buttons that increment and decrement a value in the [AppBaseTextField]
   /// without causing the text field to lose keyboard focus.
   ///
   /// This example includes a generic `SpinnerField<T>` class that you can copy
@@ -755,7 +755,7 @@ class IosStyleTextField extends StatefulWidget {
   ///
   /// If this property is null, [WidgetStateMouseCursor.textable] will be used.
   ///
-  /// The [mouseCursor] is the only property of [IosStyleTextField] that controls the
+  /// The [mouseCursor] is the only property of [AppBaseTextField] that controls the
   /// appearance of the mouse pointer. All other properties related to "cursor"
   /// stand for the text cursor, which is usually a blinking vertical line at
   /// the editing position.
@@ -898,16 +898,16 @@ class IosStyleTextField extends StatefulWidget {
     decorationStyle: TextDecorationStyle.wavy,
   );
 
-  /// Default builder for [IosStyleTextField]'s spell check suggestions toolbar.
+  /// Default builder for [AppBaseTextField]'s spell check suggestions toolbar.
   ///
   /// On Apple platforms, builds an iOS-style toolbar. Everywhere else, builds
   /// an Android-style toolbar.
   ///
   /// See also:
   ///  * [spellCheckConfiguration], where this is typically specified for
-  ///    [IosStyleTextField].
+  ///    [AppBaseTextField].
   ///  * [SpellCheckConfiguration.spellCheckSuggestionsToolbarBuilder], the
-  ///    parameter for which this is the default value for [IosStyleTextField].
+  ///    parameter for which this is the default value for [AppBaseTextField].
   ///  * [CupertinoTextField.defaultSpellCheckSuggestionsToolbarBuilder], which
   ///    is like this but specifies the default for [CupertinoTextField].
   @visibleForTesting
@@ -942,15 +942,15 @@ class IosStyleTextField extends StatefulWidget {
     }
     return configuration.copyWith(
       misspelledTextStyle: configuration.misspelledTextStyle ??
-          IosStyleTextField.materialMisspelledTextStyle,
+          AppBaseTextField.materialMisspelledTextStyle,
       spellCheckSuggestionsToolbarBuilder:
           configuration.spellCheckSuggestionsToolbarBuilder ??
-              IosStyleTextField.defaultSpellCheckSuggestionsToolbarBuilder,
+              AppBaseTextField.defaultSpellCheckSuggestionsToolbarBuilder,
     );
   }
 
   @override
-  State<IosStyleTextField> createState() => _IosStyleTextFieldState();
+  State<AppBaseTextField> createState() => _AppBaseTextFieldState();
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
@@ -1146,7 +1146,7 @@ class IosStyleTextField extends StatefulWidget {
   }
 }
 
-class _IosStyleTextFieldState extends State<IosStyleTextField>
+class _AppBaseTextFieldState extends State<AppBaseTextField>
     with RestorationMixin
     implements TextSelectionGestureDetectorBuilderDelegate, AutofillClient {
   RestorableTextEditingController? _controller;
@@ -1171,7 +1171,7 @@ class _IosStyleTextFieldState extends State<IosStyleTextField>
 
   bool _showSelectionHandles = false;
 
-  late _IosStyleTextFieldSelectionGestureDetectorBuilder
+  late _AppBaseTextFieldSelectionGestureDetectorBuilder
       _selectionGestureDetectorBuilder;
 
   // API for TextSelectionGestureDetectorBuilderDelegate.
@@ -1290,7 +1290,7 @@ class _IosStyleTextFieldState extends State<IosStyleTextField>
   void initState() {
     super.initState();
     _selectionGestureDetectorBuilder =
-        _IosStyleTextFieldSelectionGestureDetectorBuilder(state: this);
+        _AppBaseTextFieldSelectionGestureDetectorBuilder(state: this);
     if (widget.controller == null) {
       _createLocalController();
     }
@@ -1315,7 +1315,7 @@ class _IosStyleTextFieldState extends State<IosStyleTextField>
   }
 
   @override
-  void didUpdateWidget(IosStyleTextField oldWidget) {
+  void didUpdateWidget(AppBaseTextField oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.controller == null && oldWidget.controller != null) {
       _createLocalController(oldWidget.controller!.value);
@@ -1617,7 +1617,7 @@ class _IosStyleTextFieldState extends State<IosStyleTextField>
       case TargetPlatform.linux:
       case TargetPlatform.windows:
         spellCheckConfiguration =
-            IosStyleTextField.inferAndroidSpellCheckConfiguration(
+            AppBaseTextField.inferAndroidSpellCheckConfiguration(
           widget.spellCheckConfiguration,
         );
     }
@@ -1669,7 +1669,7 @@ class _IosStyleTextFieldState extends State<IosStyleTextField>
         cursorOffset = Offset(
             iOSHorizontalOffset / MediaQuery.devicePixelRatioOf(context), 0);
         handleDidGainAccessibilityFocus = () {
-          // Automatically activate the IosStyleTextField when it receives accessibility focus.
+          // Automatically activate the AppBaseTextField when it receives accessibility focus.
           if (!_effectiveFocusNode.hasFocus &&
               _effectiveFocusNode.canRequestFocus) {
             _effectiveFocusNode.requestFocus();
@@ -1706,7 +1706,7 @@ class _IosStyleTextFieldState extends State<IosStyleTextField>
         selectionColor = selectionStyle.selectionColor ??
             theme.colorScheme.primary.withOpacity(0.40);
         handleDidGainAccessibilityFocus = () {
-          // Automatically activate the IosStyleTextField when it receives accessibility focus.
+          // Automatically activate the AppBaseTextField when it receives accessibility focus.
           if (!_effectiveFocusNode.hasFocus &&
               _effectiveFocusNode.canRequestFocus) {
             _effectiveFocusNode.requestFocus();
@@ -1729,7 +1729,7 @@ class _IosStyleTextFieldState extends State<IosStyleTextField>
         selectionColor = selectionStyle.selectionColor ??
             theme.colorScheme.primary.withOpacity(0.40);
         handleDidGainAccessibilityFocus = () {
-          // Automatically activate the IosStyleTextField when it receives accessibility focus.
+          // Automatically activate the AppBaseTextField when it receives accessibility focus.
           if (!_effectiveFocusNode.hasFocus &&
               _effectiveFocusNode.canRequestFocus) {
             _effectiveFocusNode.requestFocus();
@@ -1785,7 +1785,7 @@ class _IosStyleTextFieldState extends State<IosStyleTextField>
           inputFormatters: formatters,
           rendererIgnoresPointer: true,
           mouseCursor:
-              MouseCursor.defer, // IosStyleTextField will handle the cursor
+              MouseCursor.defer, // AppBaseTextField will handle the cursor
           cursorWidth: widget.cursorWidth,
           cursorHeight: widget.cursorHeight,
           cursorRadius: cursorRadius,
@@ -1940,7 +1940,7 @@ TextStyle _m2CounterErrorStyle(BuildContext context) => Theme.of(context)
     .bodySmall!
     .copyWith(color: Theme.of(context).colorScheme.error);
 
-// BEGIN GENERATED TOKEN PROPERTIES - IosStyleTextField
+// BEGIN GENERATED TOKEN PROPERTIES - AppBaseTextField
 
 // Do not edit by hand. The code between the "BEGIN GENERATED" and
 // "END GENERATED" comments are generated from data in the Material
@@ -1970,4 +1970,4 @@ TextStyle _m3CounterErrorStyle(BuildContext context) => Theme.of(context)
     .copyWith(color: Theme.of(context).colorScheme.error);
 // dart format on
 
-// END GENERATED TOKEN PROPERTIES - IosStyleTextField
+// END GENERATED TOKEN PROPERTIES - AppBaseTextField

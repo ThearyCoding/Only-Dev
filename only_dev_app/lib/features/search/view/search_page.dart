@@ -76,13 +76,8 @@ class SearchPageState extends ConsumerState<SearchPage> {
                   controller: textController,
                   focusNode: focusNode,
                   hintText: localization.searchHint,
-                  prefixIcon: const Icon(
-                    Icons.search,
-                    color: Colors.grey,
-                  ),
-                  fillColor: Theme.of(context).colorScheme.secondary,
-                  borderRadius: 8.0,
-                  borderless: true,
+                  prefixIconData: Icons.search_rounded,
+                  borderRadius: 12.0,
                   textInputAction: TextInputAction.search,
                   onFieldSubmitted: (value) {
                     if (value.isNotEmpty) {

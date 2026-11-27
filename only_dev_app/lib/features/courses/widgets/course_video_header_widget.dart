@@ -31,7 +31,8 @@ class CourseVideoHeaderWidget extends ConsumerWidget {
     final formattedDate = TimeUtils.formatTimestamp(lecture.createdAt);
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -40,8 +41,9 @@ class CourseVideoHeaderWidget extends ConsumerWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
+              fontSize: 16.5,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.2,
               color: primaryTextColor,
               height: 1.3,
             ),
@@ -49,28 +51,53 @@ class CourseVideoHeaderWidget extends ConsumerWidget {
           const SizedBox(height: 6),
           Row(
             children: [
+              Icon(
+                Icons.visibility_outlined,
+                size: 14,
+                color: secondaryTextColor,
+              ),
+              const SizedBox(width: 4),
               Text(
                 '$formattedViews Views',
                 style: TextStyle(fontSize: 12, color: secondaryTextColor),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 8),
               Text(
                 '•  $formattedDate',
                 style: TextStyle(fontSize: 12, color: secondaryTextColor),
               ),
-              const SizedBox(width: 8),
+              const Spacer(),
               InkWell(
                 onTap: onMoreTap,
-                borderRadius: BorderRadius.circular(4),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                  child: Text(
-                    '...more',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
+                borderRadius: BorderRadius.circular(16),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context)
+                        .colorScheme
+                        .primary
+                        .withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Details',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        size: 16,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    ],
                   ),
                 ),
               ),

@@ -4,9 +4,9 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:only_dev_app/widgets/textfield/app_text_loupe.dart';
-import 'package:only_dev_app/widgets/textfield/ios_style_text_field.dart';
-import 'package:only_dev_app/widgets/textfield/ios_style_text_form_field.dart';
-import 'package:only_dev_app/widgets/textfield/ios_style_text_selection.dart';
+import 'package:only_dev_app/widgets/textfield/app_base_text_field.dart';
+import 'package:only_dev_app/widgets/textfield/app_base_text_form_field.dart';
+import 'package:only_dev_app/widgets/textfield/app_base_text_selection.dart';
 
 /// Flutter tests run as Android by default, so these prove Android gets iOS
 /// editing.
@@ -19,7 +19,7 @@ void main() {
         child: Center(
           child: SizedBox(
             width: 300,
-            child: IosStyleTextField(controller: controller),
+            child: AppBaseTextField(controller: controller),
           ),
         ),
       ),
@@ -37,9 +37,9 @@ void main() {
 
   test('emulates iOS on Android only', () {
     expect(defaultTargetPlatform, TargetPlatform.android);
-    expect(IosStyleTextSelectionGestureDetectorBuilder.emulatesIos, isTrue);
+    expect(AppBaseTextSelectionGestureDetectorBuilder.emulatesIos, isTrue);
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-    expect(IosStyleTextSelectionGestureDetectorBuilder.emulatesIos, isFalse);
+    expect(AppBaseTextSelectionGestureDetectorBuilder.emulatesIos, isFalse);
     debugDefaultTargetPlatformOverride = null;
   });
 
@@ -98,14 +98,14 @@ void main() {
     expect(controller.selection, const TextSelection.collapsed(offset: 8));
   });
 
-  testWidgets('IosStyleTextFormField validates like TextFormField',
+  testWidgets('AppBaseTextFormField validates like TextFormField',
       (tester) async {
     final key = GlobalKey<FormState>();
     await tester.pumpWidget(MaterialApp(
       home: Material(
         child: Form(
           key: key,
-          child: IosStyleTextFormField(
+          child: AppBaseTextFormField(
             validator: (v) => (v ?? '').isEmpty ? 'Required' : null,
           ),
         ),
@@ -114,6 +114,6 @@ void main() {
     expect(key.currentState!.validate(), isFalse);
     await tester.pump();
     expect(find.text('Required'), findsOneWidget);
-    expect(find.byType(IosStyleTextField), findsOneWidget);
+    expect(find.byType(AppBaseTextField), findsOneWidget);
   });
 }

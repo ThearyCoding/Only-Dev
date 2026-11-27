@@ -4,9 +4,9 @@
 //
 // Forked from Flutter 3.38 `packages/flutter/lib/src/material/text_form_field.dart`.
 // Only Dev changes (search for "Only Dev:"):
-//  * renamed to IosStyleTextFormField so the app can use it in place of the Material field;
+//  * renamed to AppBaseTextFormField so the app can use it in place of the Material field;
 //  * iOS text editing on every platform: iOS look (cursor, handles, menu) and
-//    iOS gestures on Android via IosStyleTextSelectionGestureDetectorBuilder;
+//    iOS gestures on Android via AppBaseTextSelectionGestureDetectorBuilder;
 //  * AppTextLoupe is the default magnifier.
 // When upgrading Flutter, re-fork from the new framework file and re-apply.
 
@@ -19,11 +19,11 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'ios_style_text_field.dart';
+import 'app_base_text_field.dart';
 
-/// A [FormField] that contains a [IosStyleTextField].
+/// A [FormField] that contains a [AppBaseTextField].
 ///
-/// This is a convenience widget that wraps a [IosStyleTextField] widget in a
+/// This is a convenience widget that wraps a [AppBaseTextField] widget in a
 /// [FormField].
 ///
 /// A [Form] ancestor is not required. The [Form] allows one to
@@ -51,18 +51,18 @@ import 'ios_style_text_field.dart';
 /// the current context to the [InputDecoration], see
 /// [InputDecoration.applyDefaults].
 ///
-/// For a documentation about the various parameters, see [IosStyleTextField].
+/// For a documentation about the various parameters, see [AppBaseTextField].
 ///
 /// {@tool snippet}
 ///
-/// Creates a [IosStyleTextFormField] with an [InputDecoration] and validator function.
+/// Creates a [AppBaseTextFormField] with an [InputDecoration] and validator function.
 ///
-/// ![If the user enters valid text, the IosStyleTextField appears normally without any warnings to the user](https://flutter.github.io/assets-for-api-docs/assets/material/text_form_field.png)
+/// ![If the user enters valid text, the AppBaseTextField appears normally without any warnings to the user](https://flutter.github.io/assets-for-api-docs/assets/material/text_form_field.png)
 ///
 /// ![If the user enters invalid text, the error message returned from the validator function is displayed in dark red underneath the input](https://flutter.github.io/assets-for-api-docs/assets/material/text_form_field_error.png)
 ///
 /// ```dart
-/// IosStyleTextFormField(
+/// AppBaseTextFormField(
 ///   decoration: const InputDecoration(
 ///     icon: Icon(Icons.person),
 ///     hintText: 'What do people call you?',
@@ -96,22 +96,22 @@ import 'ios_style_text_field.dart';
 /// See also:
 ///
 ///  * <https://material.io/design/components/text-fields.html>
-///  * [IosStyleTextField], which is the underlying text field without the [Form]
+///  * [AppBaseTextField], which is the underlying text field without the [Form]
 ///    integration.
 ///  * [InputDecorator], which shows the labels and other visual elements that
 ///    surround the actual text editing widget.
 ///  * Learn how to use a [TextEditingController] in one of our [cookbook recipes](https://docs.flutter.dev/cookbook/forms/text-field-changes#2-use-a-texteditingcontroller).
-class IosStyleTextFormField extends FormField<String> {
-  /// Creates a [FormField] that contains a [IosStyleTextField].
+class AppBaseTextFormField extends FormField<String> {
+  /// Creates a [FormField] that contains a [AppBaseTextField].
   ///
   /// When a [controller] is specified, [initialValue] must be null (the
   /// default). If [controller] is null, then a [TextEditingController]
   /// will be constructed automatically and its `text` will be initialized
   /// to [initialValue] or the empty string.
   ///
-  /// For documentation about the various parameters, see the [IosStyleTextField] class
-  /// and [IosStyleTextField.new], the constructor.
-  IosStyleTextFormField({
+  /// For documentation about the various parameters, see the [AppBaseTextField] class
+  /// and [AppBaseTextField.new], the constructor.
+  AppBaseTextFormField({
     super.key,
     this.groupId = EditableText,
     this.controller,
@@ -214,7 +214,7 @@ class IosStyleTextFormField extends FormField<String> {
         assert(!obscureText || maxLines == 1,
             'Obscured fields cannot be multiline.'),
         assert(maxLength == null ||
-            maxLength == IosStyleTextField.noMaxLength ||
+            maxLength == AppBaseTextField.noMaxLength ||
             maxLength > 0),
         super(
           initialValue:
@@ -222,8 +222,8 @@ class IosStyleTextFormField extends FormField<String> {
           enabled: enabled ?? decoration?.enabled ?? true,
           autovalidateMode: autovalidateMode ?? AutovalidateMode.disabled,
           builder: (FormFieldState<String> field) {
-            final _IosStyleTextFormFieldState state =
-                field as _IosStyleTextFormFieldState;
+            final _AppBaseTextFormFieldState state =
+                field as _AppBaseTextFormFieldState;
             InputDecoration effectiveDecoration =
                 (decoration ?? const InputDecoration())
                     .applyDefaults(InputDecorationTheme.of(field.context));
@@ -243,7 +243,7 @@ class IosStyleTextFormField extends FormField<String> {
 
             return UnmanagedRestorationScope(
               bucket: field.bucket,
-              child: IosStyleTextField(
+              child: AppBaseTextField(
                 groupId: groupId,
                 restorationId: restorationId,
                 controller: state._effectiveController,
@@ -337,8 +337,8 @@ class IosStyleTextFormField extends FormField<String> {
   /// {@macro flutter.widgets.editableText.groupId}
   final Object groupId;
 
-  /// {@template flutter.material.IosStyleTextFormField.onChanged}
-  /// Called when the user initiates a change to the IosStyleTextField's
+  /// {@template flutter.material.AppBaseTextFormField.onChanged}
+  /// Called when the user initiates a change to the AppBaseTextField's
   /// value: when they have inserted or deleted text or reset the form.
   /// {@endtemplate}
   final ValueChanged<String>? onChanged;
@@ -356,17 +356,17 @@ class IosStyleTextFormField extends FormField<String> {
   }
 
   @override
-  FormFieldState<String> createState() => _IosStyleTextFormFieldState();
+  FormFieldState<String> createState() => _AppBaseTextFormFieldState();
 }
 
-class _IosStyleTextFormFieldState extends FormFieldState<String> {
+class _AppBaseTextFormFieldState extends FormFieldState<String> {
   RestorableTextEditingController? _controller;
 
   TextEditingController get _effectiveController =>
       _textFormField.controller ?? _controller!.value;
 
-  IosStyleTextFormField get _textFormField =>
-      super.widget as IosStyleTextFormField;
+  AppBaseTextFormField get _textFormField =>
+      super.widget as AppBaseTextFormField;
 
   @override
   void restoreState(RestorationBucket? oldBucket, bool initialRestore) {
@@ -409,7 +409,7 @@ class _IosStyleTextFormFieldState extends FormFieldState<String> {
   }
 
   @override
-  void didUpdateWidget(IosStyleTextFormField oldWidget) {
+  void didUpdateWidget(AppBaseTextFormField oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (_textFormField.controller != oldWidget.controller) {
       oldWidget.controller?.removeListener(_handleControllerChanged);

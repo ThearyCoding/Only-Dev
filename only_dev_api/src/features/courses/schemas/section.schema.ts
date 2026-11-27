@@ -55,6 +55,9 @@ export class Lesson {
   @Prop({ required: true })
   title: string;
 
+  @Prop({ default: '' })
+  description?: string;
+
   @Prop({
     required: true,
     enum: ['video', 'article', 'quiz', 'resource'],

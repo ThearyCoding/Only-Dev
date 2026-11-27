@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:numeral/numeral.dart';
 import 'package:only_dev_app/core/providers/app_providers.dart';
 import 'package:only_dev_app/utils/time_utils.dart';
-import 'package:only_dev_app/widgets/topic-widget/description_topic_widget.dart';
+import 'package:only_dev_app/widgets/app_widgets/app_rich_content_widget.dart';
 
 class CourseDescriptionSheet extends ConsumerWidget {
   final CourseContentParams params;
@@ -31,7 +30,7 @@ class CourseDescriptionSheet extends ConsumerWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
+        color: Theme.of(context).scaffoldBackgroundColor,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
       ),
       child: Column(
@@ -62,14 +61,10 @@ class CourseDescriptionSheet extends ConsumerWidget {
                 ),
                 IconButton(
                   onPressed: onClose,
-                  icon: SvgPicture.asset(
-                    'assets/icons/icons8-cancel.svg',
-                    width: 20,
-                    height: 20,
-                    colorFilter: ColorFilter.mode(
-                      isDark ? Colors.white : Colors.black87,
-                      BlendMode.srcIn,
-                    ),
+                  icon: Icon(
+                    Icons.close_rounded,
+                    size: 22,
+                    color: isDark ? Colors.white : Colors.black87,
                   ),
                 ),
               ],
@@ -110,10 +105,23 @@ class CourseDescriptionSheet extends ConsumerWidget {
                     ],
                   ),
                   const SizedBox(height: 16),
-                  DescriptionWidget(
-                    videoDescription: lecture.description.isNotEmpty
-                        ? lecture.description
-                        : 'No description available for this lecture.',
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? const Color(0xFF1E293B)
+                          : const Color(0xFFF8FAFC),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: isDark ? Colors.white10 : Colors.grey.shade200,
+                      ),
+                    ),
+                    child: AppRichContentWidget(
+                      content: lecture.description.isNotEmpty
+                          ? lecture.description
+                          : 'No description available for this lecture.',
+                    ),
                   ),
                 ],
               ),
@@ -122,5 +130,5 @@ class CourseDescriptionSheet extends ConsumerWidget {
         ],
       ),
     );
-  }
+  } 
 }

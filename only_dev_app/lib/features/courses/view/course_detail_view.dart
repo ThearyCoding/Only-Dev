@@ -12,7 +12,6 @@ import 'package:only_dev_app/features/courses/provider/lecture_provider.dart';
 import 'package:only_dev_app/routes/app_routes.dart';
 import 'package:only_dev_app/utils/app_toast_utils.dart';
 import 'package:only_dev_app/utils/auth_guard_utils.dart';
-import 'package:only_dev_app/utils/show_dialog_infor_utils.dart';
 import 'package:only_dev_app/widgets/buttons/custom_btn_loading_widget.dart';
 import 'package:only_dev_app/widgets/course-widget/build_course_curriculum.dart';
 import 'package:only_dev_app/widgets/loadings-widget/build_course_detail_shimmer.dart';
@@ -735,11 +734,7 @@ class _CourseDetailViewState extends ConsumerState<CourseDetailView> {
                     stopLoading();
 
                     if (success) {
-                      final shouldStart =
-                          await showDialogRegisterSuccess(course.title);
-                      if (shouldStart && context.mounted) {
-                        _navigateToTopicScreen(context, course.title, model);
-                      }
+                      AppToastUtils.success('Successfully enrolled!');
                     }
                   },
                 ),

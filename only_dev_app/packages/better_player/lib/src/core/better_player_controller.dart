@@ -747,7 +747,8 @@ class BetterPlayerController {
 
   ///Send player event to all listeners.
   void _postEvent(BetterPlayerEvent betterPlayerEvent) {
-    for (final Function(BetterPlayerEvent)? eventListener in _eventListeners) {
+    for (final Function(BetterPlayerEvent)? eventListener
+        in List.of(_eventListeners)) {
       if (eventListener != null) {
         eventListener(betterPlayerEvent);
       }

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:only_dev_app/core/app_style.dart';
-import 'package:only_dev_app/widgets/textfield/ios_style_text_form_field.dart';
+import 'package:only_dev_app/widgets/textfield/app_base_text_form_field.dart';
 
 /// Single, unified, highly reusable text field widget for the entire Only Dev application.
 ///
@@ -264,7 +264,7 @@ class _AppTextFieldState extends State<AppTextField> {
           const SizedBox(height: 6),
         ],
         // iOS-style editing on every platform (look, gestures, loupe).
-        IosStyleTextFormField(
+        AppBaseTextFormField(
           controller: widget.controller,
           initialValue: widget.initialValue,
           focusNode: widget.focusNode,
