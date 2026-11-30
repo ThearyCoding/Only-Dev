@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../messaging/local_notification_service.dart';
 import '../service/firebase/auth_service_google.dart';
+import '../service/local/course_cache_service.dart';
 import '../service/shared/shared_preferences_service.dart';
 import 'package:get_it/get_it.dart';
 
@@ -54,9 +55,16 @@ Future<void> setupLocator() async {
   locator.registerLazySingleton<QuizRemoteDataSource>(
       () => QuizRemoteDataSourceImpl(locator<DioClient>()));
 
+  // Local Offline Cache Services
+  locator.registerLazySingleton<CourseCacheService>(
+      () => SqfliteCourseCacheService());
+
   // MVVM Repositories
   locator.registerLazySingleton<CourseRepository>(
-      () => CourseRepositoryImpl(locator<CourseRemoteDataSource>()));
+      () => CourseRepositoryImpl(
+            locator<CourseRemoteDataSource>(),
+            locator<CourseCacheService>(),
+          ));
   locator.registerLazySingleton<EnrollmentRepository>(
       () => EnrollmentRepositoryImpl(locator<EnrollmentRemoteDataSource>()));
   locator.registerLazySingleton<AuthRepository>(

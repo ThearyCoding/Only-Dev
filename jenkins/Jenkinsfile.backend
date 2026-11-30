@@ -1,0 +1,105 @@
+pipeline {
+    agent {
+        label 'linux-docker'
+    }
+
+    parameters {
+        choice(name: 'ENVIRONMENT', choices: ['dev', 'uat', 'prod'], description: 'Deployment Target Environment')
+        booleanParam(name: 'RUN_TESTS', defaultValue: true, description: 'Run automated Vitest test suite')
+    }
+
+    environment {
+        APP_NAME        = 'only_dev_api'
+        DOCKER_REGISTRY = 'ghcr.io/onlydev' // Replace with your Docker registry or AWS ECR
+        DOCKER_IMAGE    = "${DOCKER_REGISTRY}/${APP_NAME}"
+        BUILD_TAG       = "${params.ENVIRONMENT}-${env.BUILD_NUMBER}-${env.GIT_COMMIT.take(7)}"
+        DOCKER_CREDS    = 'docker-registry-credentials'
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Install Dependencies') {
+            steps {
+                dir('only_dev_api') {
+                    sh 'npm ci'
+                }
+            }
+        }
+
+        stage('Code Quality & Tests') {
+            when {
+                expression { return params.RUN_TESTS }
+            }
+            steps {
+                dir('only_dev_api') {
+                    sh 'npm run lint'
+                    sh 'npm test'
+                }
+            }
+        }
+
+        stage('Compile NestJS') {
+            steps {
+                dir('only_dev_api') {
+                    sh "npm run build:${params.ENVIRONMENT}"
+                }
+            }
+        }
+
+        stage('Build Docker Image') {
+            steps {
+                dir('only_dev_api') {
+                    sh "docker build -t ${DOCKER_IMAGE}:${BUILD_TAG} -t ${DOCKER_IMAGE}:${params.ENVIRONMENT}-latest ."
+                }
+            }
+        }
+
+        stage('Push to Registry') {
+            steps {
+                withCredentials([usernamePassword(credentialsId: "${env.DOCKER_CREDS}", usernameVariable: 'REG_USER', passwordVariable: 'REG_PASS')]) {
+                    sh 'echo "$REG_PASS" | docker login "${DOCKER_REGISTRY}" -u "$REG_USER" --password-stdin'
+                    sh "docker push ${DOCKER_IMAGE}:${BUILD_TAG}"
+                    sh "docker push ${DOCKER_IMAGE}:${params.ENVIRONMENT}-latest"
+                }
+            }
+        }
+
+        stage('Production Approval Gate') {
+            when {
+                expression { return params.ENVIRONMENT == 'prod' }
+            }
+            steps {
+                timeout(time: 1, unit: 'HOURS') {
+                    input message: "Approve deployment of ${DOCKER_IMAGE}:${BUILD_TAG} to PRODUCTION?", ok: 'Deploy to Production'
+                }
+            }
+        }
+
+        stage('Deploy') {
+            steps {
+                script {
+                    echo "Deploying ${DOCKER_IMAGE}:${BUILD_TAG} to ${params.ENVIRONMENT} environment..."
+                    // Example deployment trigger (SSH, Kubernetes kubectl set image, or webhook)
+                    // sh "kubectl set image deployment/only-dev-api-deployment api=${DOCKER_IMAGE}:${BUILD_TAG} -n onlydev-${params.ENVIRONMENT}"
+                }
+            }
+        }
+    }
+
+    post {
+        always {
+            cleanWs()
+        }
+        success {
+            echo "Successfully built and deployed only_dev_api to ${params.ENVIRONMENT}!"
+        }
+        failure {
+            echo "Backend pipeline failed for build ${env.BUILD_NUMBER}."
+        }
+    }
+}

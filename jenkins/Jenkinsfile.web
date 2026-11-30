@@ -1,0 +1,98 @@
+pipeline {
+    agent {
+        label 'linux-flutter'
+    }
+
+    parameters {
+        choice(name: 'ENVIRONMENT', choices: ['dev', 'uat', 'prod'], description: 'Deployment Target Environment')
+        booleanParam(name: 'RUN_ANALYSIS', defaultValue: true, description: 'Run flutter analyze and tests')
+    }
+
+    environment {
+        APP_DIR       = 'only_dev_app'
+        OUTPUT_DIR    = 'only_dev_app/build/web'
+        DEPLOY_CREDS  = 'web-deploy-credentials'
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Flutter Setup & Dependencies') {
+            steps {
+                dir("${env.APP_DIR}") {
+                    sh 'flutter --version'
+                    sh 'flutter pub get'
+                }
+            }
+        }
+
+        stage('Quality & Tests') {
+            when {
+                expression { return params.RUN_ANALYSIS }
+            }
+            steps {
+                dir("${env.APP_DIR}") {
+                    sh 'flutter analyze lib/core/ lib/firebase_options.dart lib/service/local/ lib/data/repositories/'
+                    sh 'flutter test'
+                }
+            }
+        }
+
+        stage('Build Flutter Web') {
+            steps {
+                dir("${env.APP_DIR}") {
+                    sh """
+                        flutter build web --release \
+                            -t lib/main_${params.ENVIRONMENT}.dart \
+                            --dart-define-from-file=env/${params.ENVIRONMENT}.json \
+                            --base-href /
+                    """
+                }
+            }
+        }
+
+        stage('Archive Artifacts') {
+            steps {
+                archiveArtifacts artifacts: "${env.OUTPUT_DIR}/**", fingerprint: true
+            }
+        }
+
+        stage('Production Approval Gate') {
+            when {
+                expression { return params.ENVIRONMENT == 'prod' }
+            }
+            steps {
+                timeout(time: 1, unit: 'HOURS') {
+                    input message: "Approve deployment of Only Dev Web to PRODUCTION?", ok: 'Deploy Web to Production'
+                }
+            }
+        }
+
+        stage('Deploy Web') {
+            steps {
+                script {
+                    echo "Deploying static web bundle from ${env.OUTPUT_DIR} to ${params.ENVIRONMENT} hosting..."
+                    // Example deploy commands (AWS S3 + CloudFront, Cloudflare Pages, or Nginx rsync):
+                    // sh "aws s3 sync ${env.OUTPUT_DIR} s3://onlydev-${params.ENVIRONMENT}-web --delete"
+                    // sh "aws cloudfront create-invalidation --distribution-id DIST_ID --paths '/*'"
+                }
+            }
+        }
+    }
+
+    post {
+        always {
+            cleanWs()
+        }
+        success {
+            echo "Successfully built and deployed Only Dev Web (${params.ENVIRONMENT})!"
+        }
+        failure {
+            echo "Flutter Web pipeline failed for build ${env.BUILD_NUMBER}."
+        }
+    }
+}

@@ -1,0 +1,15 @@
+node_modules
+dist
+npm-debug.log
+.mongodb_data
+.env
+.env.*
+!.env.example
+.git
+.gitignore
+test
+coverage
+*.spec.ts
+*.e2e-spec.ts
+.oxlintrc.json
+.prettierrc

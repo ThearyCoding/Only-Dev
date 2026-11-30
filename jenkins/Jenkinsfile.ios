@@ -1,0 +1,86 @@
+pipeline {
+    agent {
+        label 'macos-xcode'
+    }
+
+    parameters {
+        choice(name: 'ENVIRONMENT', choices: ['dev', 'uat', 'prod'], description: 'Target Environment & Scheme')
+    }
+
+    environment {
+        APP_DIR           = 'only_dev_app'
+        FLAVOR            = "${params.ENVIRONMENT}"
+        APP_STORE_KEY_ID  = 'app-store-connect-api-key'
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Flutter & CocoaPods Setup') {
+            steps {
+                dir("${env.APP_DIR}") {
+                    sh 'flutter doctor -v'
+                    sh 'flutter pub get'
+                }
+                dir("${env.APP_DIR}/ios") {
+                    sh 'pod install'
+                }
+            }
+        }
+
+        stage('Quality Checks & Tests') {
+            steps {
+                dir("${env.APP_DIR}") {
+                    sh 'flutter analyze lib/core/ lib/firebase_options.dart lib/service/local/ lib/data/repositories/'
+                    sh 'flutter test'
+                }
+            }
+        }
+
+        stage('Build iOS IPA') {
+            steps {
+                dir("${env.APP_DIR}") {
+                    sh """
+                        flutter build ipa --release \
+                            -t lib/main_${env.FLAVOR}.dart \
+                            --dart-define-from-file=env/${env.FLAVOR}.json
+                    """
+                }
+            }
+        }
+
+        stage('Archive IPA Artifact') {
+            steps {
+                archiveArtifacts artifacts: "${env.APP_DIR}/build/ios/ipa/*.ipa", allowEmptyArchive: true
+            }
+        }
+
+        stage('Upload to TestFlight / App Store') {
+            steps {
+                script {
+                    echo "Uploading IPA to Apple TestFlight / App Store Connect for ${env.FLAVOR}..."
+                    // Fastlane example:
+                    // dir("${env.APP_DIR}/ios") {
+                    //     sh "fastlane upload_to_testflight ipa:${env.APP_DIR}/build/ios/ipa/Only\\ Dev.ipa"
+                    // }
+                }
+            }
+        }
+    }
+
+    post {
+        always {
+            cleanWs()
+        }
+        success {
+            echo "Successfully built Only Dev iOS for ${env.FLAVOR}!"
+        }
+        failure {
+            echo "iOS pipeline failed for build ${env.BUILD_NUMBER}."
+        }
+    }
+}

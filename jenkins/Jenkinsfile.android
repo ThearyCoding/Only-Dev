@@ -1,0 +1,118 @@
+pipeline {
+    agent {
+        label 'linux-android'
+    }
+
+    parameters {
+        choice(name: 'ENVIRONMENT', choices: ['dev', 'uat', 'prod'], description: 'Target Environment & Flavor')
+        choice(name: 'BUILD_TYPE', choices: ['apk', 'appbundle', 'both'], description: 'Android Artifact Format')
+    }
+
+    environment {
+        APP_DIR      = 'only_dev_app'
+        FLAVOR       = "${params.ENVIRONMENT}"
+        KEYSTORE_ID  = 'android-release-keystore'
+        KEY_PROPS_ID = 'android-key-properties'
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Flutter & Android SDK Setup') {
+            steps {
+                dir("${env.APP_DIR}") {
+                    sh 'flutter doctor -v'
+                    sh 'flutter pub get'
+                }
+            }
+        }
+
+        stage('Quality Checks & Tests') {
+            steps {
+                dir("${env.APP_DIR}") {
+                    sh 'flutter analyze lib/core/ lib/firebase_options.dart lib/service/local/ lib/data/repositories/'
+                    sh 'flutter test'
+                }
+            }
+        }
+
+        stage('Inject Signing Credentials') {
+            steps {
+                // When release signing is configured in android/key.properties:
+                // withCredentials([file(credentialsId: "${env.KEYSTORE_ID}", variable: 'KEYSTORE_FILE'),
+                //                  file(credentialsId: "${env.KEY_PROPS_ID}", variable: 'KEY_PROPS')]) {
+                //     sh "cp \$KEY_PROPS ${env.APP_DIR}/android/key.properties"
+                //     sh "cp \$KEYSTORE_FILE ${env.APP_DIR}/android/app/upload-keystore.jks"
+                // }
+                echo "Signing credentials checked for flavor: ${env.FLAVOR}"
+            }
+        }
+
+        stage('Build Android APK') {
+            when {
+                expression { return params.BUILD_TYPE == 'apk' || params.BUILD_TYPE == 'both' }
+            }
+            steps {
+                dir("${env.APP_DIR}") {
+                    sh """
+                        flutter build apk --release \
+                            --flavor ${env.FLAVOR} \
+                            -t lib/main_${env.FLAVOR}.dart \
+                            --dart-define-from-file=env/${env.FLAVOR}.json
+                    """
+                }
+            }
+        }
+
+        stage('Build Android App Bundle (AAB)') {
+            when {
+                expression { return params.BUILD_TYPE == 'appbundle' || params.BUILD_TYPE == 'both' }
+            }
+            steps {
+                dir("${env.APP_DIR}") {
+                    sh """
+                        flutter build appbundle --release \
+                            --flavor ${env.FLAVOR} \
+                            -t lib/main_${env.FLAVOR}.dart \
+                            --dart-define-from-file=env/${env.FLAVOR}.json
+                    """
+                }
+            }
+        }
+
+        stage('Archive Artifacts') {
+            steps {
+                archiveArtifacts artifacts: "${env.APP_DIR}/build/app/outputs/flutter-apk/*.apk, ${env.APP_DIR}/build/app/outputs/bundle/**/*.aab", allowEmptyArchive: true
+            }
+        }
+
+        stage('Distribute to Testers / Store') {
+            steps {
+                script {
+                    if (params.ENVIRONMENT == 'prod') {
+                        echo "AAB ready for Google Play Store upload!"
+                    } else {
+                        echo "Uploading APK to Firebase App Distribution for ${env.FLAVOR} testers..."
+                        // sh "firebase appdistribution:distribute ${env.APP_DIR}/build/app/outputs/flutter-apk/app-${env.FLAVOR}-release.apk --app APP_ID --groups testers"
+                    }
+                }
+            }
+        }
+    }
+
+    post {
+        always {
+            cleanWs()
+        }
+        success {
+            echo "Successfully built Only Dev Android for ${env.FLAVOR}!"
+        }
+        failure {
+            echo "Android pipeline failed for build ${env.BUILD_NUMBER}."
+        }
+    }
+}

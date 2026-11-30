@@ -8,6 +8,7 @@
   "type": "module",
   "scripts": {
     "build": "nest build",
+    "build:dev": "cross-env NODE_ENV=development nest build",
     "build:uat": "cross-env NODE_ENV=uat nest build",
     "build:prod": "cross-env NODE_ENV=production nest build",
     "db:local": "node scripts/start-local-db.js",

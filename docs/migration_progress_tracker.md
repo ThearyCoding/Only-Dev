@@ -339,13 +339,12 @@ This document tracks all completed milestones, current architectural implementat
 
 ## 🎯 Phase 8: Upcoming Strategic Milestones (Next Actions)
 
-1. **Automated Jenkins CI/CD Pipelines**:
-   - Provision Jenkins controller & build agents (Linux Docker & macOS).
-   - Implement multi-environment pipelines for Backend, Flutter Web, Android, and iOS.
-2. **Push Notifications (FCM) End-to-End**:
+1. [x] **Automated Jenkins CI/CD Pipelines**:
+   - Provisioned multi-environment pipelines (`Jenkinsfile`, `jenkins/Jenkinsfile.backend`, `jenkins/Jenkinsfile.web`, `jenkins/Jenkinsfile.android`, `jenkins/Jenkinsfile.ios`) and production multi-stage `only_dev_api/Dockerfile`.
+2. [ ] **Push Notifications (FCM) End-to-End**:
    - Save FCM device tokens to user document (`PATCH /api/v1/users/me` with `fcmToken`).
    - Trigger push notifications from NestJS backend on enrollment confirmation and course updates.
-3. **Offline Caching & Performance**:
-   - Implement offline caching for course lessons and curriculum metadata using Hive or SQLite.
+3. [x] **Offline Caching & Performance**:
+   - Implemented SQLite-backed `SqfliteCourseCacheService` (`lib/service/local/course_cache_service.dart`) integrated into `CourseRepositoryImpl` for offline course catalog and curriculum access.
 
 
