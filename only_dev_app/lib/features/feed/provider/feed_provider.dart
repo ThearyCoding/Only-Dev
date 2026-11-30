@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:better_player/better_player.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -56,6 +58,7 @@ class FeedNotifier extends StateNotifier<FeedState> {
   static const int _lessonsPerCourse = 3;
 
   bool _isVisible = false;
+  StreamSubscription<PlayerFeedItemMetrics>? _metricsSubscription;
   int _lastIndex = 0;
 
   /// Called by the bottom navbar whenever the selected tab changes.
@@ -74,6 +77,7 @@ class FeedNotifier extends StateNotifier<FeedState> {
 
   Future<void> load() async {
     state = state.copyWith(isLoading: true, clearError: true);
+    final loadWatch = Stopwatch()..start();
     try {
       final courses = await _courseRepository.getCourses(limit: _courseLimit);
       final details = await Future.wait(courses.map((c) => _safeDetail(c.id)));
@@ -129,6 +133,10 @@ class FeedNotifier extends StateNotifier<FeedState> {
         ),
       );
       controller.addListener(_onControllerChanged);
+      // Phase 0 (docs/video_fast_start_plan.md): log start-up metrics.
+      debugPrint('FEED_LOAD api=${loadWatch.elapsedMilliseconds}ms '
+          'items=${feed.length}');
+      _metricsSubscription = controller.metricsStream.listen(_logMetrics);
 
       state = state.copyWith(
         isLoading: false,
@@ -148,6 +156,8 @@ class FeedNotifier extends StateNotifier<FeedState> {
   Future<void> refresh() async {
     final old = state.controller;
     old?.removeListener(_onControllerChanged);
+    await _metricsSubscription?.cancel();
+    _metricsSubscription = null;
     state = const FeedState();
     old?.dispose();
     await load();
@@ -182,6 +192,17 @@ class FeedNotifier extends StateNotifier<FeedState> {
     }
   }
 
+  /// Emitted by the feed when the user leaves an item (or it errors).
+  /// `ttff` is measured from the swipe/index change to the first frame.
+  void _logMetrics(PlayerFeedItemMetrics m) {
+    debugPrint('FEED_METRICS #${m.index} '
+        'ttff=${m.timeToFirstFrame?.inMilliseconds ?? -1}ms '
+        'preloaded=${m.wasPreloaded} '
+        'rebuffers=${m.rebufferCount} '
+        'rebufferMs=${m.rebufferDuration.inMilliseconds}'
+        '${m.errorMessage != null ? ' error=${m.errorMessage}' : ''}');
+  }
+
   /// One failing course should not break the whole feed.
   Future<CourseModel?> _safeDetail(String id) async {
     try {
@@ -208,6 +229,7 @@ class FeedNotifier extends StateNotifier<FeedState> {
 
   @override
   void dispose() {
+    _metricsSubscription?.cancel();
     state.controller?.removeListener(_onControllerChanged);
     state.controller?.dispose();
     super.dispose();

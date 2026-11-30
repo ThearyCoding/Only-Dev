@@ -16,7 +16,7 @@ Make lesson videos start (almost) instantly in the Feed tab and on the course pa
 
 | Phase | Effort | Impact | Status |
 | :--- | :---: | :---: | :---: |
-| [0. Measure baseline](#phase-0--measure-baseline) | ½ day | Baseline | ⬜ Not started |
+| [0. Measure baseline](#phase-0--measure-baseline) | ½ day | Baseline | 🟡 Wi-Fi done, LTE pending |
 | [1. Faststart + 720p re-encode](#phase-1--quick-fix-existing-videos) | 1 day | 🔥🔥🔥 | ⬜ Not started |
 | [2. CDN + cache headers](#phase-2--cdn--cache-headers) | ½ day | 🔥🔥 | ⬜ Not started |
 | [3. `GET /api/v1/feed` endpoint](#phase-3--get-apiv1feed-endpoint) | 1–2 days | 🔥🔥 | ⬜ Not started |
@@ -70,10 +70,10 @@ Phases 1 + 2 + 4 (~2 days) deliver most of the improvement; 3 + 5 make it scale.
 
 ## Phase 0 — Measure baseline
 
-- [ ] Log time-to-first-frame in `only_dev_app/lib/features/feed/provider/feed_provider.dart` using `BetterPlayerFeedController.metricsStream` (`PlayerFeedItemMetrics` has `timeToFirstFrame`, `wasPreloaded`, `rebufferCount`, `rebufferDuration`), e.g. `debugPrint('FEED_METRICS #${m.index} ttff=${m.timeToFirstFrame?.inMilliseconds}ms preloaded=${m.wasPreloaded} rebuffers=${m.rebufferCount}')`.
-- [ ] Test on throttled networks: iOS **Network Link Conditioner → LTE**, Android emulator **Network → LTE / 4G**.
-- [ ] Record median TTFF for (a) first video after opening the Feed tab and (b) swipe to next video.
-- [ ] Write the numbers in the **Results** table at the bottom of this file.
+- [x] Log time-to-first-frame in `only_dev_app/lib/features/feed/provider/feed_provider.dart` using `BetterPlayerFeedController.metricsStream` (`PlayerFeedItemMetrics` has `timeToFirstFrame`, `wasPreloaded`, `rebufferCount`, `rebufferDuration`), e.g. `debugPrint('FEED_METRICS #${m.index} ttff=${m.timeToFirstFrame?.inMilliseconds}ms preloaded=${m.wasPreloaded} rebuffers=${m.rebufferCount}')`.
+- [x] Measurement script: `only_dev_app/integration_test/feed_start_time_test.dart` (opens the Feed tab, times the first video, then 8 swipes; prints `BASELINE` lines). Logs `FEED_LOAD` / `FEED_METRICS` in the app too.
+- [x] Record median start times on Wi-Fi (simulator, unthrottled) — see **Results**.
+- [ ] Test on throttled networks: iOS **Network Link Conditioner → LTE** (install via Xcode → *Additional Tools for Xcode*; needs admin), Android emulator **Network → LTE / 4G**. Re-run the script and fill the LTE rows.
 
 **Done when:** baseline numbers are recorded.
 
@@ -266,15 +266,40 @@ Every uploaded video becomes adaptive HLS automatically.
 
 ## 📈 Results
 
+How to read: **first video** = tap the Feed tab → first video playing (includes the API call).
+**Swipe** = fling → next video playing (includes the ~300 ms page animation).
+Measured with `integration_test/feed_start_time_test.dart` on an iPhone 16 Pro simulator (iOS 18.6), local API, Mac on Wi-Fi.
+
 | Measurement | Network | Baseline (Phase 0) | After Phase 1+2+4 | Final (Phase 6) |
 | :--- | :--- | :---: | :---: | :---: |
-| First video TTFF (median) | Wi-Fi | | | |
-| First video TTFF (median) | LTE (throttled) | | | |
-| Swipe → playing (median) | Wi-Fi | | | |
-| Swipe → playing (median) | LTE (throttled) | | | |
-| Rebuffers per 10 videos | LTE (throttled) | | | |
+| First video, tab → playing | Wi-Fi, empty cache | **3438 ms** (feed ready 541 ms + player 2896 ms) | | |
+| First video, tab → playing | Wi-Fi, warm cache | **2267 ms** (feed ready 278 ms + player 1987 ms) | | |
+| Swipe → playing (median of 8) | Wi-Fi, empty cache | **1227 ms** (min 577, max 5095) | | |
+| Swipe → playing (median of 8) | Wi-Fi, warm cache | **853 ms** (min 581, max 12428) | | |
+| Swipes served from preload | Wi-Fi | **2 of 8** | | |
+| Rebuffers per 8 videos | Wi-Fi | 0 | | |
+| First video, tab → playing | LTE (throttled) | *pending* | | |
+| Swipe → playing (median) | LTE (throttled) | *pending* | | |
 
----
+### Baseline details (2026-11-30)
+
+| Swipe | Video | Size | Empty cache | Warm cache |
+| :--- | :--- | :---: | :---: | :---: |
+| 0 → 1 | `sintel/trailer.mp4` (*moov at end*) | 4.4 MB | 577 ms | **12428 ms** |
+| 1 → 2 | `View_From_A_Blue_Moon_Trailer-720p.mp4` | 72.8 MB | **5095 ms** | 581 ms |
+| 2 → 3 | `sintel/trailer.mp4` (*moov at end*) | 4.4 MB | 634 ms | 647 ms |
+| 3 → 4 | `oceans.mp4` (1080p) | 23 MB | 1227 ms | 965 ms |
+| 4 → 5 | `oceans.mp4` (1080p) | 23 MB | 2450 ms | 767 ms |
+| 5 → 6 | `flower.mp4` | 1.1 MB | 1267 ms | 1134 ms |
+| 6 → 7 | `friday.mp4` | 0.5 MB | 916 ms | 853 ms |
+| 7 → 8 | `oceans.mp4` (1080p) | 23 MB | 651 ms | 666 ms |
+
+**Takeaways**
+
+- The API is not the bottleneck (`FEED_LOAD api` 82–116 ms locally); **the player start of the first video (2–3 s) is**.
+- The worst swipes are the files Phase 1 fixes: the 72.8 MB trailer (5.1 s) and the moov-at-end Sintel file (12.4 s once).
+- Preloading rarely helps today: only 2 of 8 swipes landed on a preloaded player (`preloadForward: 1`, `prepared` mode) → Phase 4.
+- Even small files (0.5–1.1 MB from mdn) take ~0.9–1.3 s → host latency and no CDN → Phases 1–2.
 
 ## 📎 References
 
