@@ -1,0 +1,284 @@
+# Video Fast-Start Plan (TikTok-style Feed)
+
+Make lesson videos start (almost) instantly in the Feed tab and on the course page.
+
+**Targets**
+
+| Metric | Target |
+| :--- | :--- |
+| First video, cold start (4G) | First frame **< 1 s** (poster shown immediately) |
+| Swipe to next video | **< 200 ms** (already playing muted in the background) |
+| Rebuffering during playback | Near zero |
+
+---
+
+## 📊 Status Overview
+
+| Phase | Effort | Impact | Status |
+| :--- | :---: | :---: | :---: |
+| [0. Measure baseline](#phase-0--measure-baseline) | ½ day | Baseline | ⬜ Not started |
+| [1. Faststart + 720p re-encode](#phase-1--quick-fix-existing-videos) | 1 day | 🔥🔥🔥 | ⬜ Not started |
+| [2. CDN + cache headers](#phase-2--cdn--cache-headers) | ½ day | 🔥🔥 | ⬜ Not started |
+| [3. `GET /api/v1/feed` endpoint](#phase-3--get-apiv1feed-endpoint) | 1–2 days | 🔥🔥 | ⬜ Not started |
+| [4. App preload + buffering](#phase-4--app-preload--buffering) | ½ day | 🔥🔥🔥 | ⬜ Not started |
+| [5. HLS processing pipeline](#phase-5--automatic-hls-processing-pipeline) | 3–5 days | 🔥🔥🔥 | ⬜ Not started |
+| [6. Re-measure & tune](#phase-6--re-measure--tune) | ½ day | Confirms gains | ⬜ Not started |
+
+**Recommended order:** 0 → 1 → 2 → 4 → 3 → 5 → 6.
+Phases 1 + 2 + 4 (~2 days) deliver most of the improvement; 3 + 5 make it scale.
+
+---
+
+## 🔎 Why it is slow today (measured 2026-11-30)
+
+| Cause | Evidence | Effect |
+| :--- | :--- | :--- |
+| `moov` atom at end of file | `media.w3.org/.../sintel/trailer.mp4` (4.4 MB): atoms `ftyp, free, mdat, …moov` | Player must download the **whole file** before the first frame |
+| Oversized files | `oceans.mp4` 23 MB @ 1080p; `View_From_A_Blue_Moon_Trailer-720p.mp4` 72.8 MB for 3 min | First seconds compete with a heavy stream |
+| Third-party demo hosts | w3.org, plyr.io, zencdn, mdn | No control over latency, caching or format |
+| Two-step feed load | `GET /courses` then `GET /courses/:id` per course | Two sequential round trips before the first video (fine on localhost, slow on mobile) |
+| Shallow preload | Pool preloads 1 ahead / 1 behind, `prepared` (paused) mode | Fast swipes reach a cold player |
+
+---
+
+## 🎞️ Target Video Format
+
+**HLS with fMP4 (CMAF) segments · H.264 + AAC · 2 s segments · 3 renditions.**
+
+| Setting | Value | Why |
+| :--- | :--- | :--- |
+| Container | HLS (`master.m3u8`) + fMP4 segments (`.m4s`) | Native on iOS (AVPlayer) & Android (Media3); less overhead than `.ts`; DASH-compatible later |
+| Video codec | H.264 (AVC), `high` profile, `yuv420p` | Hardware decode on every phone → fast start, low battery |
+| Audio | AAC-LC, 96 kbps, 48 kHz, stereo | Universal |
+| Segment length | 2 s | Tiny first download (~100–300 KB) |
+| GOP / keyframes | Every 2 s, aligned across renditions (`-g 60 -keyint_min 60 -sc_threshold 0` @ 30 fps) | Clean bitrate switching, no stalls |
+| Frame rate | ≤ 30 fps | Lessons don't need 60 fps |
+| Poster | First frame JPEG/WebP, ~640 px | Shown instantly as placeholder |
+
+**Bitrate ladder (landscape lessons):**
+
+| Rendition | Resolution | Video bitrate | Use |
+| :--- | :--- | :--- | :--- |
+| 360p | 640×360 | 500 kbps | Fast start, weak networks |
+| 540p | 960×540 | 1000 kbps | Typical 4G on a phone |
+| 720p | 1280×720 | 2000 kbps | Wi-Fi / fullscreen |
+| 1080p *(optional)* | 1920×1080 | 4000 kbps | Fullscreen course page only, if slide text looks soft |
+
+**Not now:** HEVC (some cheap Androids lack hardware decode — add later as an extra rendition only), AV1 (hardware decode only on recent phones), DASH (no native iOS support).
+
+---
+
+## Phase 0 — Measure baseline
+
+- [ ] Log time-to-first-frame in `only_dev_app/lib/features/feed/provider/feed_provider.dart` using `BetterPlayerFeedController.metricsStream` (`PlayerFeedItemMetrics` has `timeToFirstFrame`, `wasPreloaded`, `rebufferCount`, `rebufferDuration`), e.g. `debugPrint('FEED_METRICS #${m.index} ttff=${m.timeToFirstFrame?.inMilliseconds}ms preloaded=${m.wasPreloaded} rebuffers=${m.rebufferCount}')`.
+- [ ] Test on throttled networks: iOS **Network Link Conditioner → LTE**, Android emulator **Network → LTE / 4G**.
+- [ ] Record median TTFF for (a) first video after opening the Feed tab and (b) swipe to next video.
+- [ ] Write the numbers in the **Results** table at the bottom of this file.
+
+**Done when:** baseline numbers are recorded.
+
+---
+
+## Phase 1 — Quick fix existing videos
+
+Re-encode the current lesson videos so they never need a full download and are phone-sized.
+
+- [ ] For each source video:
+  ```bash
+  ffmpeg -i input.mp4 -c:v libx264 -preset veryfast -crf 23 -vf scale=-2:720 -r 30 \
+    -c:a aac -b:a 96k -movflags +faststart fast.mp4
+  ffmpeg -i input.mp4 -vframes 1 -vf scale=-2:640 -q:v 4 poster.jpg
+  ```
+- [ ] Upload to R2: `videos/<lectureId>/fast.mp4` and `videos/<lectureId>/poster.jpg`.
+- [ ] Update `only_dev_api/src/seed/seed.data.ts`: set `video.rawUrl` to the R2 URLs and `video.thumbnailUrl` to the posters (stop using third-party demo hosts).
+- [ ] Re-seed: `cd only_dev_api && npm run seed`.
+- [ ] Verify each file has `moov` before `mdat` (faststart):
+  ```bash
+  # prints the first top-level atoms; "moov" must appear before "mdat"
+  curl -s -r 0-65535 <url> | xxd | grep -m2 -E "moov|mdat"
+  ```
+
+**Done when:** every lesson video is ≤ 720p, faststart, and hosted on your R2 bucket.
+
+---
+
+## Phase 2 — CDN + cache headers
+
+- [ ] Connect the R2 bucket to a custom domain in Cloudflare (e.g. `media.yourdomain.com`); set `R2_PUBLIC_URL` in `only_dev_api/.env`.
+- [ ] Cloudflare **Cache Rules**:
+  - `*.m4s`, `*.mp4`, `*.jpg`, `*.webp`, `init.mp4` → Edge TTL 1 year, `Cache-Control: public, max-age=31536000, immutable`
+  - `*.m3u8` → Edge TTL 60 s
+- [ ] Confirm byte-range support (must return `206 Partial Content`):
+  ```bash
+  curl -sI -r 0-1 https://media.yourdomain.com/videos/<id>/fast.mp4
+  ```
+- [ ] R2 bucket **CORS**: allow `GET`, `HEAD` from `*` (needed for Flutter Web).
+
+**Done when:** a repeated request shows `cf-cache-status: HIT`.
+
+---
+
+## Phase 3 — `GET /api/v1/feed` endpoint
+
+One aggregated request instead of `1 + N` (follows the Screen Aggregation rule in `CLAUDE.md`).
+
+### Backend (`only_dev_api`)
+
+- [ ] Create `src/features/feed/` with `controller/`, `service/`, `dto/`, `feed.module.ts`; register in `app.module.ts`.
+- [ ] `@Public()` route, but read `@CurrentUser()` when present to compute `is_enrolled`.
+- [ ] Query DTO (`class-validator`): `cursor?: string`, `limit?: number` (default 10, max 30).
+- [ ] Only return lessons with `type: 'video'` **and** (`video.hlsUrl` or `video.rawUrl`); once Phase 5 lands, only `video.status === 'ready'`.
+- [ ] Interleave lessons across courses server-side (round-robin), so consecutive items come from different courses.
+- [ ] Response (snake_case via `TransformInterceptor`):
+  ```json
+  {
+    "items": [{
+      "lecture_id": "…", "title": "…", "section_title": "…",
+      "video_url": "<hlsUrl ?? rawUrl>", "poster_url": "…", "blur_hash": "…",
+      "duration_seconds": 42, "views": 120,
+      "course": {
+        "id": "…", "title": "…", "category_id": "…", "is_enrolled": false,
+        "instructor": { "name": "…", "photo_url": "…" }
+      }
+    }],
+    "next_cursor": "…"
+  }
+  ```
+- [ ] Cache anonymous pages in Redis: key `feed:page:<cursor>:<limit>`, TTL 60 s (compute `is_enrolled` per user after the cache read).
+- [ ] Vitest: pagination/cursor, skips lessons without video, enrolled vs anonymous, cache hit path.
+
+### App (`only_dev_app`)
+
+- [ ] `lib/data/datasources/feed_remote_data_source.dart` + `lib/data/repositories/feed_repository.dart` (use `locator<DioClient>()`; register in `lib/di/dependency_injection.dart`).
+- [ ] `FeedItemModel.fromMap` parsing snake_case with camelCase fallback (per `CLAUDE.md` rule 5).
+- [ ] `FeedNotifier.load()` → single `FeedRepository.getFeed()` call (remove the per-course detail calls).
+- [ ] `FeedNotifier.loadMore()` when `currentIndex >= items.length - 3`; append with `BetterPlayerFeedController.addAll(...)` (no playback reset).
+- [ ] `_FeedPlaceholder` uses `poster_url` + `blur_hash` via `AppImageWidget`.
+- [ ] Update `test/features/feed/feed_notifier_test.dart` (fake `FeedRepository`, pagination test).
+
+**Done when:** one API request before the first frame, and the feed scrolls endlessly.
+
+---
+
+## Phase 4 — App preload + buffering
+
+File: `only_dev_app/lib/features/feed/provider/feed_provider.dart`
+
+- [ ] Pool configuration:
+  ```dart
+  poolConfiguration: const PlayerPoolConfiguration(
+    poolSize: 4,
+    preloadForward: 2,
+    preloadBackward: 1,
+    preloadMode: PlayerPreloadMode.muted, // next video already running silently
+    playerConfiguration: PlayerConfiguration(/* keep current settings */),
+  ),
+  ```
+- [ ] Buffering + cache on each `PlayerDataSource`:
+  ```dart
+  bufferingConfiguration: const BufferingConfiguration(
+    minBufferMs: 2000,
+    maxBufferMs: 10000,
+    bufferForPlaybackMs: 500,
+    bufferForPlaybackAfterRebufferMs: 1500,
+  ),
+  cacheConfiguration: CacheConfiguration(
+    useCache: true,
+    key: url,
+    maxCacheSize: 300 * 1024 * 1024,
+    maxCacheFileSize: 30 * 1024 * 1024,
+    preCacheSize: 2 * 1024 * 1024, // ≈ first 5–10 s of 720p
+  ),
+  ```
+- [ ] On index change, `preCache()` items `+3 … +5` so their first seconds are on disk before the pool reaches them.
+- [ ] Check battery/data on a low-end Android with `muted` preload; if too heavy, fall back to `PlayerPreloadMode.prepared` but keep `preloadForward: 2`.
+
+**Done when:** swiping 3–4 videos quickly never shows a spinner on Wi-Fi or 4G.
+
+---
+
+## Phase 5 — Automatic HLS processing pipeline
+
+Every uploaded video becomes adaptive HLS automatically.
+
+### Schema
+
+- [ ] Extend `VideoSub` in `only_dev_api/src/features/courses/schemas/section.schema.ts`:
+  - `status: 'uploaded' | 'processing' | 'ready' | 'failed'` (default `'uploaded'`)
+  - `processedAt?: Date`, `errorMessage?: string`
+  - (already present: `rawUrl`, `hlsUrl`, `thumbnailUrl`, `durationSeconds`)
+
+### Queue + API
+
+- [ ] `npm i bullmq` (Redis already available via `ioredis`).
+- [ ] `src/features/media/` with `VideoProcessingQueue` (producer) and DTOs.
+- [ ] `POST /api/v1/lessons/:id/video/process` (instructor/admin permission): sets `status = 'processing'`, enqueues `{ lectureId, rawKey }`. The app calls this after the presigned PUT upload completes.
+
+### Worker (separate process / Docker service)
+
+- [ ] Docker image with `ffmpeg` + `ffprobe`; run the BullMQ worker outside the API process (encoding is CPU-heavy).
+- [ ] Job steps:
+  1. Download the original from R2 to a temp dir.
+  2. `ffprobe` → `durationSeconds`.
+  3. Encode HLS:
+     ```bash
+     ffmpeg -i input.mp4 \
+       -filter_complex "[0:v]split=3[a][b][c];[a]scale=-2:360[v0];[b]scale=-2:540[v1];[c]scale=-2:720[v2]" \
+       -map "[v0]" -map 0:a -map "[v1]" -map 0:a -map "[v2]" -map 0:a \
+       -c:v libx264 -preset veryfast -profile:v high -pix_fmt yuv420p -r 30 \
+       -g 60 -keyint_min 60 -sc_threshold 0 \
+       -b:v:0 500k  -maxrate:v:0 550k  -bufsize:v:0 1000k \
+       -b:v:1 1000k -maxrate:v:1 1100k -bufsize:v:1 2000k \
+       -b:v:2 2000k -maxrate:v:2 2200k -bufsize:v:2 4000k \
+       -c:a aac -b:a 96k -ar 48000 -ac 2 \
+       -f hls -hls_time 2 -hls_playlist_type vod \
+       -hls_segment_type fmp4 -hls_fmp4_init_filename init.mp4 \
+       -hls_segment_filename 'v%v/seg_%03d.m4s' \
+       -master_pl_name master.m3u8 \
+       -var_stream_map "v:0,a:0 v:1,a:1 v:2,a:2" 'v%v/index.m3u8'
+     ffmpeg -i input.mp4 -vframes 1 -vf scale=-2:640 -q:v 4 poster.jpg
+     ```
+  4. Upload output to `videos/<lectureId>/hls/` (correct `Content-Type`: `application/vnd.apple.mpegurl` for `.m3u8`, `video/iso.segment` for `.m4s`, `video/mp4` for `init.mp4`).
+  5. Update the lesson: `hlsUrl`, `thumbnailUrl`, `durationSeconds`, `status = 'ready'`, `processedAt`.
+  6. Invalidate Redis keys `feed:page:*`.
+- [ ] Retries: 3 attempts with exponential backoff; on final failure set `status = 'failed'` + `errorMessage`.
+- [ ] Add the worker image to `jenkins/Jenkinsfile.backend`.
+- [ ] Backfill script: enqueue every existing video lesson.
+- [ ] Vitest: FFmpeg argument builder, status transitions (ready / failed), retry behaviour, cache invalidation.
+
+### App
+
+- [ ] Prefer `hlsUrl` over `rawUrl` everywhere (`Lecture.fromMap`, feed model, course page).
+- [ ] Instructor upload UI: show "Processing…" until `status == 'ready'`.
+
+**Done when:** a new upload becomes HLS on its own and appears in the feed once `ready`.
+
+---
+
+## Phase 6 — Re-measure & tune
+
+- [ ] Repeat Phase 0 measurements on the same devices and networks.
+- [ ] If first frame is still slow: lower the bottom rendition to 360p @ 400 kbps.
+- [ ] If slide/code text looks soft in fullscreen: add a 1080p @ 4000 kbps rendition (course page only).
+- [ ] Record final numbers below.
+
+---
+
+## 📈 Results
+
+| Measurement | Network | Baseline (Phase 0) | After Phase 1+2+4 | Final (Phase 6) |
+| :--- | :--- | :---: | :---: | :---: |
+| First video TTFF (median) | Wi-Fi | | | |
+| First video TTFF (median) | LTE (throttled) | | | |
+| Swipe → playing (median) | Wi-Fi | | | |
+| Swipe → playing (median) | LTE (throttled) | | | |
+| Rebuffers per 10 videos | LTE (throttled) | | | |
+
+---
+
+## 📎 References
+
+- Feed code: `only_dev_app/lib/features/feed/` (`BetterPlayerFeed`, `BetterPlayerPool`)
+- Player patches: `only_dev_app/packages/better_player/ONLY_DEV_PATCHES.md`
+- Lesson video schema: `only_dev_api/src/features/courses/schemas/section.schema.ts` (`VideoSub`)
+- Upload flow: `only_dev_api/src/features/storage/` (R2 presigned PUT)
