@@ -13,7 +13,13 @@ import { Enrollment } from '../features/enrollments/schemas/enrollment.schema.js
 import { UserCourseProgress } from '../features/enrollments/schemas/progress.schema.js';
 import { RolesService } from '../features/roles/service/roles.service.js';
 import { RedisService } from '../common/redis/redis.service.js';
-import { REAL_VIDEOS, SEED_COURSES, SEED_CATEGORIES } from './seed.data.js';
+import {
+  REAL_VIDEOS,
+  SEED_COURSES,
+  SEED_CATEGORIES,
+  SEED_VIDEO_KEYS_BY_SOURCE,
+  resolveSeedVideoUrls,
+} from './seed.data.js';
 
 describe('SeedService & SeedData', () => {
   let service: SeedService;
@@ -73,6 +79,48 @@ describe('SeedService & SeedData', () => {
       expect(REAL_VIDEOS.sintel.rawUrl).toMatch(/^https:\/\/.+\.mp4$/);
       expect(REAL_VIDEOS.surf720p.rawUrl).toMatch(/^https:\/\/.+\.mp4$/);
       expect(REAL_VIDEOS.muxHls.hlsUrl).toMatch(/^https:\/\/.+\.m3u8$/);
+    });
+
+    it('resolveSeedVideoUrls keeps demo URLs when no base URL is set', () => {
+      const v = {
+        rawUrl: REAL_VIDEOS.sintel.rawUrl,
+        thumbnailUrl: REAL_VIDEOS.sintel.thumbnailUrl,
+      };
+      expect(resolveSeedVideoUrls(v, undefined)).toEqual(v);
+      expect(resolveSeedVideoUrls(v, '')).toEqual(v);
+    });
+
+    it('resolveSeedVideoUrls points known videos at R2 fast-start copies', () => {
+      const r = resolveSeedVideoUrls(
+        {
+          rawUrl: REAL_VIDEOS.muxHls.rawUrl,
+          hlsUrl: REAL_VIDEOS.muxHls.hlsUrl,
+          thumbnailUrl: REAL_VIDEOS.muxHls.thumbnailUrl,
+        },
+        'https://media.example.com/',
+      );
+      expect(r).toEqual({
+        rawUrl: 'https://media.example.com/videos/oceans/fast.mp4',
+        hlsUrl: undefined,
+        thumbnailUrl: 'https://media.example.com/videos/oceans/poster.jpg',
+      });
+    });
+
+    it('resolveSeedVideoUrls leaves unknown sources untouched', () => {
+      const v = { rawUrl: 'https://example.com/other.mp4' };
+      expect(resolveSeedVideoUrls(v, 'https://media.example.com')).toEqual(v);
+    });
+
+    it('every seed video source has a re-encode key', () => {
+      for (const course of SEED_COURSES) {
+        for (const section of course.sections) {
+          for (const lesson of section.lessons) {
+            if (lesson.videoUrl) {
+              expect(SEED_VIDEO_KEYS_BY_SOURCE[lesson.videoUrl]).toBeDefined();
+            }
+          }
+        }
+      }
     });
 
     it('should have courses with sections and real video lessons', () => {

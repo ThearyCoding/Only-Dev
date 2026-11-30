@@ -17,7 +17,7 @@ Make lesson videos start (almost) instantly in the Feed tab and on the course pa
 | Phase | Effort | Impact | Status |
 | :--- | :---: | :---: | :---: |
 | [0. Measure baseline](#phase-0--measure-baseline) | ½ day | Baseline | 🟡 Wi-Fi done, LTE pending |
-| [1. Faststart + 720p re-encode](#phase-1--quick-fix-existing-videos) | 1 day | 🔥🔥🔥 | ⬜ Not started |
+| [1. Faststart + 720p re-encode](#phase-1--quick-fix-existing-videos) | 1 day | 🔥🔥🔥 | 🟡 Tooling ready — run the script |
 | [2. CDN + cache headers](#phase-2--cdn--cache-headers) | ½ day | 🔥🔥 | ⬜ Not started |
 | [3. `GET /api/v1/feed` endpoint](#phase-3--get-apiv1feed-endpoint) | 1–2 days | 🔥🔥 | ⬜ Not started |
 | [4. App preload + buffering](#phase-4--app-preload--buffering) | ½ day | 🔥🔥🔥 | ⬜ Not started |
@@ -83,24 +83,24 @@ Phases 1 + 2 + 4 (~2 days) deliver most of the improvement; 3 + 5 make it scale.
 
 Re-encode the current lesson videos so they never need a full download and are phone-sized.
 
-- [ ] For each source video:
-  ```bash
-  ffmpeg -i input.mp4 -c:v libx264 -preset veryfast -crf 23 -vf scale=-2:720 -r 30 \
-    -c:a aac -b:a 96k -movflags +faststart fast.mp4
-  ffmpeg -i input.mp4 -vframes 1 -vf scale=-2:640 -q:v 4 poster.jpg
-  ```
-- [ ] Upload to R2: `videos/<lectureId>/fast.mp4` and `videos/<lectureId>/poster.jpg`.
-- [ ] Update `only_dev_api/src/seed/seed.data.ts`: set `video.rawUrl` to the R2 URLs and `video.thumbnailUrl` to the posters (stop using third-party demo hosts).
-- [ ] Re-seed: `cd only_dev_api && npm run seed`.
-- [ ] Verify each file has `moov` before `mdat` (faststart):
-  ```bash
-  # prints the first top-level atoms; "moov" must appear before "mdat"
-  curl -s -r 0-65535 <url> | xxd | grep -m2 -E "moov|mdat"
-  ```
+**Tooling (done):**
 
-**Done when:** every lesson video is ≤ 720p, faststart, and hosted on your R2 bucket.
+- [x] `only_dev_api/scripts/reencode-seed-videos.mjs` (`npm run videos:reencode`): downloads each seed source, encodes H.264 ≤720p (never upscales), ≤30 fps, 2 s GOP, AAC 96k, `-movflags +faststart`, extracts `poster.jpg`, **verifies `moov` comes before `mdat` and height ≤ 720**, then uploads to R2 as `videos/<key>/fast.mp4` + `videos/<key>/poster.jpg` with `Cache-Control: public, max-age=31536000, immutable`.
+  Keys: `oceans`, `sintel`, `surf720p`, `surf576p`, `flower`, `friday` (stable — lecture IDs change on every re-seed).
+- [x] Seed switch: when `SEED_VIDEO_BASE_URL` is set, `resolveSeedVideoUrls()` (`src/seed/seed.data.ts`, used by `seed.service.ts`) points lessons at the R2 copies and drops the external Mux HLS demo. Unset → demo URLs as before. Covered by tests in `seed.service.spec.ts`.
 
----
+**To run (you):**
+
+- [ ] Install ffmpeg: `brew install ffmpeg` (or set `FFMPEG_PATH` / `FFPROBE_PATH`).
+- [ ] Dry run (encode + verify, no upload): `cd only_dev_api && npm run videos:reencode -- --dry-run`
+- [ ] Encode + upload: `npm run videos:reencode` (uses `.env.development`; `NODE_ENV=uat` → `.env.uat`).
+- [ ] Check an uploaded file is publicly readable (expect `200`, `Accept-Ranges: bytes`):
+  ```bash
+  curl -sI "$R2_PUBLIC_URL/videos/sintel/fast.mp4"
+  ```
+  ⚠️ On 2026-11-30 the custom domain answered **403** for a missing object — if the real file also returns 403, enable public access for the bucket's custom domain first (Phase 2).
+- [ ] Add `SEED_VIDEO_BASE_URL=<R2_PUBLIC_URL>` to `only_dev_api/.env.development`, then `npm run seed`.
+- [ ] Re-run `integration_test/feed_start_time_test.dart` and fill the "After Phase 1+2+4" column (or a Phase 1 note).
 
 ## Phase 2 — CDN + cache headers
 

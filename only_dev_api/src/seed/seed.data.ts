@@ -219,6 +219,46 @@ export const REAL_VIDEOS = {
   },
 };
 
+/**
+ * Phase 1 of docs/video_fast_start_plan.md.
+ * Keys of the re-encoded copies uploaded by `npm run videos:reencode`
+ * (R2: videos/<key>/fast.mp4 + videos/<key>/poster.jpg), by source URL.
+ */
+export const SEED_VIDEO_KEYS_BY_SOURCE: Record<string, string> = {
+  [REAL_VIDEOS.oceans.rawUrl]: 'oceans',
+  [REAL_VIDEOS.sintel.rawUrl]: 'sintel',
+  [REAL_VIDEOS.surf720p.rawUrl]: 'surf720p',
+  [REAL_VIDEOS.surf576p.rawUrl]: 'surf576p',
+  [REAL_VIDEOS.flower.rawUrl]: 'flower',
+  [REAL_VIDEOS.friday.rawUrl]: 'friday',
+};
+
+export interface SeedVideoUrls {
+  rawUrl?: string;
+  hlsUrl?: string;
+  thumbnailUrl?: string;
+}
+
+/**
+ * When `baseUrl` (SEED_VIDEO_BASE_URL, i.e. the R2 public URL) is set, point
+ * lessons at the fast-start copies on R2 instead of the third-party demo
+ * hosts. The external Mux HLS demo is dropped (HLS comes back in Phase 5).
+ * Without a base URL, or for an unknown source, the input is returned as-is.
+ */
+export function resolveSeedVideoUrls(
+  video: SeedVideoUrls,
+  baseUrl: string | undefined,
+): SeedVideoUrls {
+  const key = video.rawUrl ? SEED_VIDEO_KEYS_BY_SOURCE[video.rawUrl] : undefined;
+  if (!baseUrl || !key) return video;
+  const base = baseUrl.replace(/\/+$/, '');
+  return {
+    rawUrl: `${base}/videos/${key}/fast.mp4`,
+    hlsUrl: undefined,
+    thumbnailUrl: `${base}/videos/${key}/poster.jpg`,
+  };
+}
+
 // ==========================================
 // 5. Courses with Full Curriculum & Real Videos
 // ==========================================

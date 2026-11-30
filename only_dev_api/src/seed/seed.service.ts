@@ -19,6 +19,7 @@ import {
   SEED_USERS,
   SEED_COURSES,
   SEED_QUIZZES,
+  resolveSeedVideoUrls,
 } from './seed.data.js';
 
 export interface SeedResult {
@@ -191,22 +192,29 @@ export class SeedService {
       let secOrder = 1;
       for (const sData of cData.sections) {
         let lessonOrder = 1;
-        const lessons = sData.lessons.map((les) => ({
-          _id: new mongoose.Types.ObjectId(),
-          title: les.title,
-          description: les.description ?? '',
-          type: les.type,
-          order: lessonOrder++,
-          isFreePreview: les.isFreePreview,
-          video: {
-            source: 'r2',
-            rawUrl: les.videoUrl,
-            hlsUrl: les.hlsUrl,
-            durationSeconds: les.durationSeconds,
-            thumbnailUrl: les.thumbnailUrl,
-          },
-          resources: [],
-        }));
+        const lessons = sData.lessons.map((les) => {
+          // Use the fast-start copies on R2 when SEED_VIDEO_BASE_URL is set.
+          const urls = resolveSeedVideoUrls(
+            { rawUrl: les.videoUrl, hlsUrl: les.hlsUrl, thumbnailUrl: les.thumbnailUrl },
+            process.env.SEED_VIDEO_BASE_URL,
+          );
+          return {
+            _id: new mongoose.Types.ObjectId(),
+            title: les.title,
+            description: les.description ?? '',
+            type: les.type,
+            order: lessonOrder++,
+            isFreePreview: les.isFreePreview,
+            video: {
+              source: 'r2',
+              rawUrl: urls.rawUrl,
+              hlsUrl: urls.hlsUrl,
+              durationSeconds: les.durationSeconds,
+              thumbnailUrl: urls.thumbnailUrl,
+            },
+            resources: [],
+          };
+        });
 
         await this.sectionModel.create({
           courseId,
