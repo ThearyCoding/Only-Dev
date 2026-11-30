@@ -27,7 +27,7 @@ class CustomCheckbox extends StatelessWidget {
       value: isSelected || isCorrectOption,
       onChanged: (_) {},
       fillColor: WidgetStateColor.resolveWith((states) {
-        return fillColor.withOpacity(states.contains(WidgetState.disabled) ? 0.5 : 1.0);
+        return fillColor.withValues(alpha: states.contains(WidgetState.disabled) ? 0.5 : 1.0);
       }),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(4.0),

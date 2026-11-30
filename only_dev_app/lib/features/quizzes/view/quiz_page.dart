@@ -218,7 +218,7 @@ class _QuizPageState extends ConsumerState<QuizPage> {
                                                         },
                                                   splashColor: AppStyle
                                                       .primaryColor
-                                                      .withOpacity(0.15),
+                                                      .withValues(alpha: 0.15),
                                                   child: Container(
                                                     padding:
                                                         const EdgeInsets.all(
@@ -229,8 +229,8 @@ class _QuizPageState extends ConsumerState<QuizPage> {
                                                               .circular(12),
                                                       color: isSelected
                                                           ? AppStyle.primaryColor
-                                                              .withOpacity(
-                                                                  0.08)
+                                                              .withValues(
+                                                                  alpha: 0.08)
                                                           : Colors
                                                               .transparent,
                                                       border: Border.all(

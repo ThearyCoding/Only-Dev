@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:iconly/iconly.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:only_dev_app/core/providers/app_providers.dart';
 import '../../routes/app_routes.dart';
 import '../../utils/app_toast_utils.dart';
@@ -52,7 +52,7 @@ class NotificationItem extends ConsumerWidget {
               color: notificationColor,
             ),
             child: Icon(
-              IconlyBold.notification,
+              CupertinoIcons.bell_fill,
               color: isDarkMode ? Colors.white : Colors.grey.shade200,
             ),
           ),

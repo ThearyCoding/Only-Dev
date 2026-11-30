@@ -1,229 +1,494 @@
 import 'dart:async';
-import 'dart:io';
+import 'dart:convert';
+
 import 'package:better_player/better_player.dart';
-import 'package:better_player/src/configuration/better_player_controller_event.dart';
-import 'package:better_player/src/core/better_player_utils.dart';
-import 'package:better_player/src/subtitles/better_player_subtitle.dart';
-import 'package:better_player/src/subtitles/better_player_subtitles_factory.dart';
-import 'package:better_player/src/video_player/video_player.dart';
-import 'package:better_player/src/video_player/video_player_platform_interface.dart';
+import 'package:better_player/src/configuration/player_controller_event.dart';
+import 'package:better_player/src/core/state/player_playback_state.dart';
+import 'package:better_player/src/core/state/player_track_state.dart';
+import 'package:better_player/src/core/state/player_view_state.dart';
+import 'package:better_player/src/logging/player_logger.dart';
+import 'package:better_player/src/subtitles/player_subtitle.dart';
+import 'package:better_player/src/subtitles/player_subtitles_factory.dart';
+import 'package:better_player/src/utils/player_io_utils.dart';
 import 'package:collection/collection.dart' show IterableExtension;
-import 'package:flutter/material.dart';
-import 'package:path_provider/path_provider.dart';
+import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
 
-///Class used to control overall Better Player behavior. Main class to change
-///state of Better Player.
+part 'extensions/player_cache_extension.dart';
+part 'extensions/player_data_source_extension.dart';
+part 'extensions/player_events_extension.dart';
+part 'extensions/player_playback_extension.dart';
+part 'extensions/player_playlist_extension.dart';
+part 'extensions/player_subtitle_extension.dart';
+part 'extensions/player_track_extension.dart';
+part 'extensions/player_translations_extension.dart';
+part 'extensions/player_view_state_extension.dart';
+
+/// Class used to control overall Better Player behavior. Main class to change
+/// state of Better Player and orchestrate its subsystems (subtitles, caching, analytics, etc).
 class BetterPlayerController {
-  static const String _durationParameter = "duration";
-  static const String _progressParameter = "progress";
-  static const String _bufferedParameter = "buffered";
-  static const String _volumeParameter = "volume";
-  static const String _speedParameter = "speed";
-  static const String _dataSourceParameter = "dataSource";
-  static const String _authorizationHeader = "Authorization";
-
-  ///General configuration used in controller instance.
-  final BetterPlayerConfiguration betterPlayerConfiguration;
-
-  ///Playlist configuration used in controller instance.
-  final BetterPlayerPlaylistConfiguration? betterPlayerPlaylistConfiguration;
-
-  ///List of event listeners, which listen to events.
-  final List<Function(BetterPlayerEvent)?> _eventListeners = [];
-
-  ///List of files to delete once player disposes.
-  final List<File> _tempFiles = [];
-
-  ///Stream controller which emits stream when control visibility changes.
-  final StreamController<bool> _controlsVisibilityStreamController =
-      StreamController.broadcast();
-
-  ///Instance of video player controller which is adapter used to communicate
-  ///between flutter high level code and lower level native code.
-  VideoPlayerController? videoPlayerController;
-
-  ///Controls configuration
-  late BetterPlayerControlsConfiguration _betterPlayerControlsConfiguration;
-
-  ///Controls configuration
-  BetterPlayerControlsConfiguration get betterPlayerControlsConfiguration =>
-      _betterPlayerControlsConfiguration;
-
-  ///Expose all active eventListeners
-  List<Function(BetterPlayerEvent)?> get eventListeners =>
-      _eventListeners.sublist(1);
-
-  /// Defines a event listener where video player events will be send.
-  Function(BetterPlayerEvent)? get eventListener =>
-      betterPlayerConfiguration.eventListener;
-
-  ///Flag used to store full screen mode state.
-  bool _isFullScreen = false;
-
-  ///Flag used to store full screen mode state.
-  bool get isFullScreen => _isFullScreen;
-
-  ///Time when last progress event was sent
-  int _lastPositionSelection = 0;
-
-  ///Currently used data source in player.
-  BetterPlayerDataSource? _betterPlayerDataSource;
-
-  ///Currently used data source in player.
-  BetterPlayerDataSource? get betterPlayerDataSource => _betterPlayerDataSource;
-
-  ///List of BetterPlayerSubtitlesSources.
-  final List<BetterPlayerSubtitlesSource> _betterPlayerSubtitlesSourceList = [];
-
-  ///List of BetterPlayerSubtitlesSources.
-  List<BetterPlayerSubtitlesSource> get betterPlayerSubtitlesSourceList =>
-      _betterPlayerSubtitlesSourceList;
-  BetterPlayerSubtitlesSource? _betterPlayerSubtitlesSource;
-
-  ///Currently used subtitles source.
-  BetterPlayerSubtitlesSource? get betterPlayerSubtitlesSource =>
-      _betterPlayerSubtitlesSource;
-
-  ///Subtitles lines for current data source.
-  List<BetterPlayerSubtitle> subtitlesLines = [];
-
-  ///List of tracks available for current data source. Used only for HLS / DASH.
-  List<BetterPlayerAsmsTrack> _betterPlayerAsmsTracks = [];
-
-  ///List of tracks available for current data source. Used only for HLS / DASH.
-  List<BetterPlayerAsmsTrack> get betterPlayerAsmsTracks =>
-      _betterPlayerAsmsTracks;
-
-  ///Currently selected player track. Used only for HLS / DASH.
-  BetterPlayerAsmsTrack? _betterPlayerAsmsTrack;
-
-  ///Currently selected player track. Used only for HLS / DASH.
-  BetterPlayerAsmsTrack? get betterPlayerAsmsTrack => _betterPlayerAsmsTrack;
-
-  ///Timer for next video. Used in playlist.
-  Timer? _nextVideoTimer;
-
-  ///Time for next video.
-  int? _nextVideoTime;
-
-  ///Stream controller which emits next video time.
-  final StreamController<int?> _nextVideoTimeStreamController =
-      StreamController.broadcast();
-
-  Stream<int?> get nextVideoTimeStream => _nextVideoTimeStreamController.stream;
-
-  ///Has player been disposed.
-  bool _disposed = false;
-
-  ///Was player playing before automatic pause.
-  bool? _wasPlayingBeforePause;
-
-  ///Currently used translations
-  BetterPlayerTranslations translations = BetterPlayerTranslations();
-
-  ///Has current data source started
-  bool _hasCurrentDataSourceStarted = false;
-
-  ///Has current data source initialized
-  bool _hasCurrentDataSourceInitialized = false;
-
-  ///Stream which sends flag whenever visibility of controls changes
-  Stream<bool> get controlsVisibilityStream =>
-      _controlsVisibilityStreamController.stream;
-
-  ///Current app lifecycle state.
-  AppLifecycleState _appLifecycleState = AppLifecycleState.resumed;
-
-  ///Flag which determines if controls (UI interface) is shown. When false,
-  ///UI won't be shown (show only player surface).
-  bool _controlsEnabled = true;
-
-  ///Flag which determines if controls (UI interface) is shown. When false,
-  ///UI won't be shown (show only player surface).
-  bool get controlsEnabled => _controlsEnabled;
-
-  ///Overridden aspect ratio which will be used instead of aspect ratio passed
-  ///in configuration.
-  double? _overriddenAspectRatio;
-
-  ///Overridden fit which will be used instead of fit passed in configuration.
-  BoxFit? _overriddenFit;
-
-  ///Was Picture in Picture opened.
-  bool _wasInPipMode = false;
-
-  ///Was player in fullscreen before Picture in Picture opened.
-  bool _wasInFullScreenBeforePiP = false;
-
-  ///Was controls enabled before Picture in Picture opened.
-  bool _wasControlsEnabledBeforePiP = false;
-
-  ///GlobalKey of the BetterPlayer widget
-  GlobalKey? _betterPlayerGlobalKey;
-
-  ///Getter of the GlobalKey
-  GlobalKey? get betterPlayerGlobalKey => _betterPlayerGlobalKey;
-
-  ///StreamSubscription for VideoEvent listener
-  StreamSubscription<VideoEvent>? _videoEventStreamSubscription;
-
-  ///Are controls always visible
-  bool _controlsAlwaysVisible = false;
-
-  ///Are controls always visible
-  bool get controlsAlwaysVisible => _controlsAlwaysVisible;
-
-  ///List of all possible audio tracks returned from ASMS stream
-  List<BetterPlayerAsmsAudioTrack>? _betterPlayerAsmsAudioTracks;
-
-  ///List of all possible audio tracks returned from ASMS stream
-  List<BetterPlayerAsmsAudioTrack>? get betterPlayerAsmsAudioTracks =>
-      _betterPlayerAsmsAudioTracks;
-
-  ///Selected ASMS audio track
-  BetterPlayerAsmsAudioTrack? _betterPlayerAsmsAudioTrack;
-
-  ///Selected ASMS audio track
-  BetterPlayerAsmsAudioTrack? get betterPlayerAsmsAudioTrack =>
-      _betterPlayerAsmsAudioTrack;
-
-  ///Selected videoPlayerValue when error occurred.
-  VideoPlayerValue? _videoPlayerValueOnError;
-
-  ///Flag which holds information about player visibility
-  bool _isPlayerVisible = true;
-
-  final StreamController<BetterPlayerControllerEvent>
-      _controllerEventStreamController = StreamController.broadcast();
-
-  ///Stream of internal controller events. Shouldn't be used inside app. For
-  ///normal events, use eventListener.
-  Stream<BetterPlayerControllerEvent> get controllerEventStream =>
-      _controllerEventStreamController.stream;
-
-  ///Flag which determines whether are ASMS segments loading
-  bool _asmsSegmentsLoading = false;
-
-  ///List of loaded ASMS segments
-  final List<String> _asmsSegmentsLoaded = [];
-
-  ///Currently displayed [BetterPlayerSubtitle].
-  BetterPlayerSubtitle? renderedSubtitle;
-
+  /// Construct BetterPlayerController
   BetterPlayerController(
     this.betterPlayerConfiguration, {
     this.betterPlayerPlaylistConfiguration,
-    BetterPlayerDataSource? betterPlayerDataSource,
-  }) {
-    this._betterPlayerControlsConfiguration =
-        betterPlayerConfiguration.controlsConfiguration;
+    PlayerDataSource? betterPlayerDataSource,
+    @visibleForTesting PlayerEngineController? playerEngineController,
+  }) : _engine = playerEngineController {
+    PlayerLogger.setup(betterPlayerConfiguration.playerLogConfiguration);
+    PlayerLogger.info(message: 'Created', textureId: textureId);
+    _betterPlayerControlsConfiguration = _resolveControlsConfiguration(
+      betterPlayerConfiguration.controlsConfiguration,
+    );
+    _betterPlayerSubtitlesConfiguration =
+        betterPlayerConfiguration.subtitlesConfiguration;
     _eventListeners.add(eventListener);
+    betterPlayerConfiguration.extensions.forEach(registerExtension);
+    if (_engine != null) {
+      _engine!.addListener(_onVideoPlayerChanged);
+    }
+    try {
+      _externalPlaybackSubscription = BetterPlayerPlatform
+          .instance
+          .externalPlaybackStream
+          .listen((isActive) {
+            if (_disposed) return;
+            _isAirPlayActive = isActive;
+            for (final listener in List<VoidCallback>.from(_videoListeners)) {
+              listener();
+            }
+            postEvent(PlayerEvent(PlayerEventType.externalPlaybackChanged));
+          });
+    } on Object catch (_) {
+      _externalPlaybackSubscription = null;
+    }
     if (betterPlayerDataSource != null) {
       setupDataSource(betterPlayerDataSource);
     }
   }
 
-  ///Get BetterPlayerController from context. Used in InheritedWidget.
+  /// General configuration used to initialize this controller instance.
+  /// This dictates UI properties, error handling, layout behaviors, and overall player traits.
+  final PlayerConfiguration betterPlayerConfiguration;
+
+  /// Playlist configuration used in controller instance.
+  /// Only applicable if the player is set up to handle a playlist of videos,
+  /// dictating auto-advance behavior, looping, and playlist-specific UI.
+  final PlayerPlaylistConfiguration? betterPlayerPlaylistConfiguration;
+
+  /// Instance of the internal video player controller engine.
+  /// Acts as the primary adapter used to communicate between Flutter's high-level code
+  /// and the lower-level native Android/iOS platform code.
+  PlayerEngineController? _engine;
+
+  /// Defines the visual and behavioral configuration for the player's controls.
+  /// Used to customize colors, icons, padding, and interactive behaviors of the UI overlay.
+  late PlayerControlsConfiguration _betterPlayerControlsConfiguration;
+
+  /// Defines the visual and behavioral configuration for the player's subtitles.
+  /// Used to customize font size, colors, alignment, and padding of the subtitle overlay.
+  late PlayerSubtitlesConfiguration _betterPlayerSubtitlesConfiguration;
+
+  /// The data source currently loaded into the player.
+  /// Defines the video URL, format (HLS, DASH, MP4), headers, DRM, and resolution.
+  PlayerDataSource? _betterPlayerDataSource;
+
+  /// The set of translations used to localize the player's controls and error messages.
+  /// Defaults to a base set of standard translations if not customized.
+  PlayerTranslations translations = PlayerTranslations();
+
+  /// List of active event listeners that have subscribed to the player's event stream.
+  /// Listeners will receive real-time updates for state changes, buffering, and user interactions.
+  final List<void Function(PlayerEvent)?> _eventListeners = [];
+
+  /// List of internal callbacks for low-level video player changes.
+  /// Triggers whenever the internal engine reports a state change (initialization, buffering, completion).
+  final List<VoidCallback> _videoListeners = [];
+
+  /// List of temporary files created during playback (e.g. cached files or subtitles)
+  /// that are scheduled to be deleted once the player disposes, to prevent storage leaks.
+  final List<String> _tempFiles = [];
+
+  /// Broadcast stream controller used to notify the UI when the player's control overlay
+  /// becomes visible or hidden. Helps coordinate animations and PIP state.
+  final StreamController<bool> _controlsVisibilityStreamController =
+      StreamController.broadcast();
+
+  /// Broadcast stream controller used to emit the countdown time remaining
+  /// before the next video in a playlist begins. Used by playlist UI components.
+  final StreamController<int?> _nextVideoTimeStreamController =
+      StreamController.broadcast();
+
+  /// Broadcast stream controller used internally for structural controller events
+  /// (e.g. when a new data source is set, or a critical error occurs).
+  final StreamController<PlayerControllerEvent>
+  _controllerEventStreamController = StreamController.broadcast();
+
+  /// Holds the active subscription to the video engine's raw event stream.
+  /// Listens to low-level native events and forwards them to the controller's listeners.
+  StreamSubscription<VideoEvent>? _videoEventStreamSubscription;
+
+  /// Timer managing the countdown delay before the next video in a playlist automatically starts.
+  Timer? _nextVideoTimer;
+
+  Widget? _adOverlayWidget;
+
+  /// Ad overlay widget mounted directly above the main video texture.
+  Widget? get adOverlayWidget => _adOverlayWidget;
+
+  /// Sets or clears the active ad overlay widget.
+  void setAdOverlayWidget(Widget? widget) {
+    _adOverlayWidget = widget;
+    if (!_disposed) {
+      _postControllerEvent(PlayerControllerEvent.adStateChanged);
+    }
+  }
+
+  bool _isAdPlaying = false;
+
+  /// Whether an ad is currently playing and suppressing content controls.
+  bool get isAdPlaying => _isAdPlaying;
+
+  /// Sets ad playback state and updates control visibility.
+  void setAdPlaying(bool value) {
+    _isAdPlaying = value;
+    if (value) {
+      _engine?.pause();
+    }
+    if (!_disposed) {
+      _postControllerEvent(PlayerControllerEvent.adStateChanged);
+    }
+  }
+
+  /// The remaining time in seconds before the next video in the playlist starts.
+  int? _nextVideoTime;
+
+  /// Flag indicating whether this controller has been disposed.
+  /// Used as a safeguard to prevent method calls or stream emissions after teardown.
+  bool _disposed = false;
+
+  /// Returns whether this controller has been disposed.
+  bool get isDisposed => _disposed;
+
+  /// Tracks visual UI states (fullscreen, PIP, control visibility).
+  PlayerViewState _viewState = const PlayerViewState();
+
+  /// Tracks subtitle parsing and rendering states.
+  PlayerSubtitleState _subtitleState = const PlayerSubtitleState();
+
+  /// Returns the current subtitle state.
+  PlayerSubtitleState get subtitleState => _subtitleState;
+
+  /// Tracks available audio and video qualities for HLS/DASH.
+  PlayerTrackState _trackState = const PlayerTrackState();
+
+  /// Tracks low-level engine playback states (initialization, buffering).
+  PlayerPlaybackState _playbackState = const PlayerPlaybackState();
+
+  final List<BetterPlayerExtension> _extensions = [];
+
+  /// Read-only view of registered extensions.
+  List<BetterPlayerExtension> get extensions => List.unmodifiable(_extensions);
+
+  /// Registers and attaches an extension to this controller.
+  void registerExtension(BetterPlayerExtension extension) {
+    if (_disposed) return;
+    if (!_extensions.contains(extension)) {
+      _extensions.add(extension);
+      extension.onAttach(this);
+      if (extension is PlayerCastExtension) {
+        _castSubscription?.cancel();
+        _castSubscription = extension.castingStream.listen((_) {
+          if (_disposed) return;
+          for (final listener in List<VoidCallback>.from(_videoListeners)) {
+            listener();
+          }
+          postEvent(PlayerEvent(PlayerEventType.externalPlaybackChanged));
+        });
+        for (final listener in List<VoidCallback>.from(_videoListeners)) {
+          listener();
+        }
+        postEvent(PlayerEvent(PlayerEventType.externalPlaybackChanged));
+      }
+    }
+  }
+
+  /// Unregisters and detaches an extension from this controller.
+  void unregisterExtension(BetterPlayerExtension extension) {
+    if (_extensions.remove(extension)) {
+      if (extension is PlayerCastExtension) {
+        _castSubscription?.cancel();
+        _castSubscription = null;
+      }
+      extension.onDetach(this);
+      for (final listener in List<VoidCallback>.from(_videoListeners)) {
+        listener();
+      }
+      postEvent(PlayerEvent(PlayerEventType.externalPlaybackChanged));
+    }
+  }
+
+  /// Finds and returns the first registered extension matching type [T], or null if not found.
+  T? getExtension<T extends BetterPlayerExtension>() {
+    for (final extension in _extensions) {
+      if (extension is T) {
+        return extension;
+      }
+    }
+    return null;
+  }
+
+  /// Whether screen capture protection is authorized by a registered [PlayerSecurityExtension].
+  bool get isScreenCaptureProtectionAuthorized =>
+      getExtension<PlayerSecurityExtension>()
+          ?.isScreenCaptureProtectionAuthorized ??
+      false;
+
+  /// Sets operating system screen capture and recording protection.
+  ///
+  /// Requires a registered [PlayerSecurityExtension] that returns true for
+  /// [PlayerSecurityExtension.isScreenCaptureProtectionAuthorized].
+  ///
+  /// When authorized, enables OS-level recording blocks (Android `FLAG_SECURE`,
+  /// macOS window sharing `.none`, Windows `WDA_MONITOR`).
+  Future<void> setScreenCaptureProtection({required bool enabled}) async {
+    final securityExtension = getExtension<PlayerSecurityExtension>();
+    if (securityExtension == null ||
+        !securityExtension.isScreenCaptureProtectionAuthorized) {
+      PlayerLogger.warning(
+        message:
+            'Screen capture protection requires an authorized security extension or active enterprise license.',
+        textureId: _engine?.textureId,
+      );
+      return;
+    }
+    await BetterPlayerPlatform.instance.setScreenCaptureProtection(
+      enabled: enabled,
+    );
+  }
+
+  bool _isAirPlayActive = false;
+  StreamSubscription<bool>? _externalPlaybackSubscription;
+  StreamSubscription<bool>? _castSubscription;
+
+  /// Whether native external playback (such as AirPlay or wireless screen) is active.
+  bool get isAirPlayActive => _isAirPlayActive;
+
+  /// Whether a [PlayerCastExtension] is registered on this controller.
+  bool get hasCastExtension => getExtension<PlayerCastExtension>() != null;
+
+  /// Whether video currently casts to a receiver via a registered [PlayerCastExtension].
+  bool get isCasting => getExtension<PlayerCastExtension>()?.isCasting ?? false;
+
+  /// Whether any external playback (AirPlay or Cast extension) is active.
+  bool get isExternalPlaybackActive => _isAirPlayActive || isCasting;
+
+  /// Whether external playback (AirPlay, Cast, or Remote Playback) is supported
+  /// on the current platform or via a registered [PlayerCastExtension].
+  bool get isExternalPlaybackSupported {
+    if (hasCastExtension) return true;
+    if (kIsWeb ||
+        betterPlayerControlsConfiguration.playerTheme == PlayerTheme.web) {
+      return true;
+    }
+    return defaultTargetPlatform == TargetPlatform.iOS ||
+        defaultTargetPlatform == TargetPlatform.macOS;
+  }
+
+  /// Shows the external playback picker dialog.
+  ///
+  /// If a [PlayerCastExtension] is registered, invokes its cast picker.
+  /// Otherwise invokes the native system route picker (e.g. AirPlay).
+  Future<void> showExternalPlaybackPicker() async {
+    final castExtension = getExtension<PlayerCastExtension>();
+    if (castExtension != null) {
+      await castExtension.showCastPicker();
+      return;
+    }
+    await showAirPlayPicker();
+  }
+
+  /// Displays the native AirPlay route picker.
+  Future<void> showAirPlayPicker() async {
+    await BetterPlayerPlatform.instance.showExternalPlaybackPicker(
+      textureId: _engine?.textureId,
+    );
+  }
+
+  /// Stream emitting boolean values indicating if OS screen recording or capture is active.
+  Stream<bool> get screenCaptureStream =>
+      BetterPlayerPlatform.instance.screenCaptureStream;
+
+  /// Enables automatic display frame rate matching on Android.
+  ///
+  /// When enabled, ExoPlayer will attempt to match the display's refresh
+  /// rate to the video's frame rate using `C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_ONLY_IF_SEAMLESS`.
+  ///
+  /// ⚠️ Hardware-dependent. Some Android TV devices may flicker or
+  /// briefly black out during frame rate transitions.
+  /// Android only, no-op on iOS and web.
+  void setAndroidMatchFrameRate(bool matchFrameRate) {
+    BetterPlayerPlatform.instance.setAndroidMatchFrameRate(
+      _engine?.textureId,
+      matchFrameRate,
+    );
+  }
+
+  /// Retrieves the current configuration used for the player's UI controls.
+  /// Allows external components to inspect how controls are structured (e.g., icons, colors, layout).
+  PlayerControlsConfiguration get betterPlayerControlsConfiguration =>
+      _betterPlayerControlsConfiguration;
+
+  /// Retrieves the current configuration used for the player's subtitles.
+  /// Allows external components to inspect how subtitles are styled and positioned.
+  PlayerSubtitlesConfiguration get betterPlayerSubtitlesConfiguration =>
+      _betterPlayerSubtitlesConfiguration;
+
+  /// Exposes a read-only list of all currently active event listeners subscribed to the player.
+  /// Used primarily for debugging or routing global event streams without modifying active subscriptions.
+  List<void Function(PlayerEvent)?> get eventListeners =>
+      _eventListeners.length <= 1
+      ? const <void Function(PlayerEvent)>[]
+      : _eventListeners.sublist(1);
+
+  /// Retrieves the primary global event listener defined within the configuration.
+  /// This listener receives every state change and interaction event emitted by the player.
+  void Function(PlayerEvent)? get eventListener =>
+      betterPlayerConfiguration.eventListener;
+
+  /// Returns true if the player is currently rendered in full screen mode, false otherwise.
+  bool get isFullScreen => _viewState.isFullScreen;
+
+  /// Returns true if the current full screen was entered for Android
+  /// Picture-in-Picture rather than by the user.
+  bool get isFullScreenForPip => _viewState.isFullScreenForPip;
+
+  /// Returns the actively configured data source detailing the media URL, DRM, and format.
+  /// Returns null if no data source has been established yet.
+  PlayerDataSource? get betterPlayerDataSource => _betterPlayerDataSource;
+
+  /// Retrieves the complete list of all initialized subtitle sources.
+  /// Includes side-loaded subtitle files (like SRT/VTT) as well as any parsed from the stream manifest.
+  List<PlayerSubtitlesSource> get betterPlayerSubtitlesSourceList =>
+      _subtitleState.subtitlesSourceList;
+
+  /// Retrieves the single subtitle source currently selected and active for on-screen rendering.
+  PlayerSubtitlesSource? get betterPlayerSubtitlesSource =>
+      _subtitleState.subtitlesSource;
+
+  /// The parsed list of subtitle lines (start time, end time, text content)
+  /// for the currently active subtitle source.
+  List<PlayerSubtitle> get subtitlesLines => _subtitleState.subtitlesLines;
+  set subtitlesLines(List<PlayerSubtitle> value) =>
+      _subtitleState = _subtitleState.copyWith(subtitlesLines: value);
+
+  /// The exact subtitle line that should currently be rendered on the screen
+  /// based on the video's current playback position.
+  PlayerSubtitle? get renderedSubtitle => _subtitleState.renderedSubtitle;
+  set renderedSubtitle(PlayerSubtitle? value) => _subtitleState = _subtitleState
+      .copyWith(renderedSubtitle: value, clearRenderedSubtitle: value == null);
+
+  /// Active embedded closed caption text lines emitted by the native engine.
+  List<String> get activeCaptions => _subtitleState.activeCaptions;
+  set activeCaptions(List<String> value) {
+    _subtitleState = _subtitleState.copyWith(activeCaptions: value);
+    for (final listener in List<VoidCallback>.from(_videoListeners)) {
+      listener();
+    }
+  }
+
+  /// Retrieves the complete list of alternative video tracks parsed from ASMS (HLS/DASH) streams.
+  /// Useful for populating a quality selection menu.
+  List<PlayerAsmsTrack> get betterPlayerAsmsTracks => _trackState.asmsTracks;
+
+  PlayerAsmsTrack? get betterPlayerAsmsTrack => _trackState.asmsTrack;
+
+  /// The best available dimensions for the currently playing rendition.
+  ///
+  /// When a specific track is selected its declared [PlayerAsmsTrack.width] /
+  /// [PlayerAsmsTrack.height] are used. When in Auto mode (or when the manifest
+  /// omitted dimensions), falls back to the runtime size reported by the engine.
+  Size? get currentVideoSize {
+    final trackWidth = betterPlayerAsmsTrack?.width ?? 0;
+    final trackHeight = betterPlayerAsmsTrack?.height ?? 0;
+    if (trackWidth > 0 && trackHeight > 0) {
+      return Size(trackWidth.toDouble(), trackHeight.toDouble());
+    }
+    return _engine?.value.size;
+  }
+
+  /// Retrieves the complete list of alternative audio tracks parsed from ASMS (HLS/DASH) streams.
+  /// Useful for populating a language or descriptive audio selection menu.
+  List<PlayerAsmsAudioTrack> get betterPlayerAsmsAudioTracks =>
+      _trackState.asmsAudioTracks;
+
+  /// Retrieves the specifically selected ASMS audio track dictating the current audio language/feed.
+  PlayerAsmsAudioTrack? get betterPlayerAsmsAudioTrack =>
+      _trackState.asmsAudioTrack;
+
+  /// A broadcast stream emitting the countdown time (in seconds) until the next video in a playlist starts.
+  /// UI elements can listen to this stream to render a live countdown clock.
+  Stream<int?> get nextVideoTimeStream => _nextVideoTimeStreamController.stream;
+
+  /// A broadcast stream emitting true when the control overlay becomes visible, and false when it hides.
+  /// Useful for coordinating surrounding UI elements or system overlays (like the status bar) with the player UI.
+  Stream<bool> get controlsVisibilityStream =>
+      _controlsVisibilityStreamController.stream;
+
+  /// A broadcast stream used for deeply internal structural events (like data source swaps).
+  /// General consumers should use [eventListener] instead of tapping into this stream.
+  Stream<PlayerControllerEvent> get controllerEventStream =>
+      _controllerEventStreamController.stream;
+
+  /// Indicates whether the interactive controls (play/pause, seek bar) are enabled and permitted to be shown.
+  bool get controlsEnabled => _viewState.controlsEnabled;
+
+  /// Indicates whether the interactive controls overlay is currently visible on the screen.
+  bool get isControlsVisible => _viewState.isControlsVisible ?? false;
+
+  /// Retrieves the unique GlobalKey assigned to this specific BetterPlayer instance.
+  /// Helps coordinate deeply nested UI state changes tied to this controller.
+  GlobalKey? get betterPlayerGlobalKey => _viewState.betterPlayerGlobalKey;
+
+  /// Indicates whether the controls are forced to remain visible indefinitely, completely bypassing auto-hide timers.
+  bool get controlsAlwaysVisible => _viewState.controlsAlwaysVisible;
+
+  /// Returns true if the current data source has begun playback and is actively buffering or playing media.
+  bool get hasCurrentDataSourceStarted =>
+      _playbackState.hasCurrentDataSourceStarted;
+
+  /// Retrieves the internal texture ID provided by the native platform for rendering the video surface.
+  /// Returns null if the underlying video engine hasn't fully initialized the rendering surface yet.
+  int? get textureId => _engine?.textureId;
+
+  /// Returns true if the underlying video engine has been successfully allocated.
+  /// Returns false if [setupDataSource] hasn't been called or the engine was explicitly disposed.
+  bool get isEngineReady => _engine != null;
+
+  /// Returns true if the video engine has successfully initialized the media stream, meaning its dimensions
+  /// and total duration are now known and playback can reliably begin.
+  bool get isInitialized => _engine?.value.initialized ?? false;
+
+  /// Returns the total duration of the currently loaded media.
+  /// Returns null if the video has not yet been initialized or if it's a live stream of unknown length.
+  Duration? get duration => _engine?.value.duration;
+
+  /// Retrieves a complete snapshot of the underlying video engine's state (playing, buffering, volume, duration).
+  /// For isolated state checks, prefer using the dedicated granular getters like [isInitialized] or [duration].
+  VideoPlayerValue? get playerValue => _engine?.value;
+
+  /// An alias for [playerValue] providing a complete snapshot of the underlying video engine's state.
+  VideoPlayerValue? get videoPlayerValue => _engine?.value;
+
+  /// Asynchronously retrieves the exact current playback position from the internal engine.
+  Future<Duration?> get position async => _engine?.position;
+
+  /// Asynchronously retrieves the absolute physical time corresponding to the current playback position.
+  /// Only applicable to live streams that embed EXT-X-PROGRAM-DATE-TIME tags.
+  Future<DateTime?> get absolutePosition async => _engine?.absolutePosition;
+
+  /// Safely retrieves the [BetterPlayerController] instance from the nearest
+  /// [BetterPlayerControllerProvider] in the widget tree.
+  /// Used predominantly by internal UI components to access state.
   static BetterPlayerController of(BuildContext context) {
     final betterPLayerControllerProvider = context
         .dependOnInheritedWidgetOfExactType<BetterPlayerControllerProvider>()!;
@@ -231,1073 +496,230 @@ class BetterPlayerController {
     return betterPLayerControllerProvider.controller;
   }
 
-  ///Setup new data source in Better Player.
-  Future setupDataSource(BetterPlayerDataSource betterPlayerDataSource) async {
-    postEvent(BetterPlayerEvent(BetterPlayerEventType.setupDataSource,
-        parameters: <String, dynamic>{
-          _dataSourceParameter: betterPlayerDataSource,
-        }));
-    _postControllerEvent(BetterPlayerControllerEvent.setupDataSource);
-    _hasCurrentDataSourceStarted = false;
-    _hasCurrentDataSourceInitialized = false;
-    _betterPlayerDataSource = betterPlayerDataSource;
-    _betterPlayerSubtitlesSourceList.clear();
-
-    ///Build videoPlayerController if null
-    if (videoPlayerController == null) {
-      videoPlayerController = VideoPlayerController(
-          bufferingConfiguration:
-              betterPlayerDataSource.bufferingConfiguration);
-      videoPlayerController?.addListener(_onVideoPlayerChanged);
-    }
-
-    ///Clear asms tracks
-    betterPlayerAsmsTracks.clear();
-
-    ///Setup subtitles
-    final List<BetterPlayerSubtitlesSource>? betterPlayerSubtitlesSourceList =
-        betterPlayerDataSource.subtitles;
-    if (betterPlayerSubtitlesSourceList != null) {
-      _betterPlayerSubtitlesSourceList
-          .addAll(betterPlayerDataSource.subtitles!);
-    }
-
-    if (_isDataSourceAsms(betterPlayerDataSource)) {
-      _setupAsmsDataSource(betterPlayerDataSource).then((dynamic value) {
-        _setupSubtitles();
-      });
-    } else {
-      _setupSubtitles();
-    }
-
-    ///Process data source
-    await _setupDataSource(betterPlayerDataSource);
-    setTrack(BetterPlayerAsmsTrack.defaultTrack());
+  /// Subscribes a listener to raw video player state changes.
+  /// Listeners will be invoked continuously during playback (e.g., position updates).
+  void addVideoListener(VoidCallback listener) {
+    _videoListeners.add(listener);
   }
 
-  ///Configure subtitles based on subtitles source.
-  void _setupSubtitles() {
-    _betterPlayerSubtitlesSourceList.add(
-      BetterPlayerSubtitlesSource(type: BetterPlayerSubtitlesSourceType.none),
+  /// Unsubscribes a previously registered listener from video player state changes.
+  void removeVideoListener(VoidCallback listener) {
+    _videoListeners.remove(listener);
+  }
+
+  /// Constructs the low-level [PlayerEngineView] widget that physically renders the video texture.
+  /// Should be placed securely within the widget tree where the video is meant to appear.
+  Widget buildVideoPlayerView() {
+    if (_engine == null) {
+      return const SizedBox();
+    }
+    return PlayerEngineView(_engine);
+  }
+
+  /// Hotswaps the active [PlayerControlsConfiguration] dictating UI behavior.
+  /// Allows dynamically changing themes or control layouts during playback.
+  void setPlayerControlsConfiguration(
+    PlayerControlsConfiguration betterPlayerControlsConfiguration,
+  ) {
+    _betterPlayerControlsConfiguration = _resolveControlsConfiguration(
+      betterPlayerControlsConfiguration,
     );
-    final defaultSubtitle = _betterPlayerSubtitlesSourceList
-        .firstWhereOrNull((element) => element.selectedByDefault == true);
-
-    ///Setup subtitles (none is default)
-    setupSubtitleSource(
-        defaultSubtitle ?? _betterPlayerSubtitlesSourceList.last,
-        sourceInitialize: true);
-  }
-
-  ///Check if given [betterPlayerDataSource] is HLS / DASH-type data source.
-  bool _isDataSourceAsms(BetterPlayerDataSource betterPlayerDataSource) =>
-      (BetterPlayerAsmsUtils.isDataSourceHls(betterPlayerDataSource.url) ||
-          betterPlayerDataSource.videoFormat == BetterPlayerVideoFormat.hls) ||
-      (BetterPlayerAsmsUtils.isDataSourceDash(betterPlayerDataSource.url) ||
-          betterPlayerDataSource.videoFormat == BetterPlayerVideoFormat.dash);
-
-  ///Configure HLS / DASH data source based on provided data source and configuration.
-  ///This method configures tracks, subtitles and audio tracks from given
-  ///master playlist.
-  Future _setupAsmsDataSource(BetterPlayerDataSource source) async {
-    final String? data = await BetterPlayerAsmsUtils.getDataFromUrl(
-      betterPlayerDataSource!.url,
-      _getHeaders(),
-    );
-    if (data != null) {
-      final BetterPlayerAsmsDataHolder _response =
-          await BetterPlayerAsmsUtils.parse(data, betterPlayerDataSource!.url);
-
-      /// Load tracks
-      if (_betterPlayerDataSource?.useAsmsTracks == true) {
-        _betterPlayerAsmsTracks = _response.tracks ?? [];
-      }
-
-      /// Load subtitles
-      if (betterPlayerDataSource?.useAsmsSubtitles == true) {
-        final List<BetterPlayerAsmsSubtitle> asmsSubtitles =
-            _response.subtitles ?? [];
-        asmsSubtitles.forEach((BetterPlayerAsmsSubtitle asmsSubtitle) {
-          _betterPlayerSubtitlesSourceList.add(
-            BetterPlayerSubtitlesSource(
-              type: BetterPlayerSubtitlesSourceType.network,
-              name: asmsSubtitle.name,
-              urls: asmsSubtitle.realUrls,
-              asmsIsSegmented: asmsSubtitle.isSegmented,
-              asmsSegmentsTime: asmsSubtitle.segmentsTime,
-              asmsSegments: asmsSubtitle.segments,
-              selectedByDefault: asmsSubtitle.isDefault,
-            ),
-          );
-        });
-      }
-
-      ///Load audio tracks
-      if (betterPlayerDataSource?.useAsmsAudioTracks == true &&
-          _isDataSourceAsms(betterPlayerDataSource!)) {
-        _betterPlayerAsmsAudioTracks = _response.audios ?? [];
-        if (_betterPlayerAsmsAudioTracks?.isNotEmpty == true) {
-          setAudioTrack(_betterPlayerAsmsAudioTracks!.first);
-        }
-      }
+    if (!_disposed) {
+      _postControllerEvent(PlayerControllerEvent.changeControlsConfiguration);
     }
   }
 
-  ///Setup subtitles to be displayed from given subtitle source.
-  ///If subtitles source is segmented then don't load videos at start. Videos
-  ///will load with just in time policy.
-  Future<void> setupSubtitleSource(BetterPlayerSubtitlesSource subtitlesSource,
-      {bool sourceInitialize = false}) async {
-    _betterPlayerSubtitlesSource = subtitlesSource;
-    subtitlesLines.clear();
-    _asmsSegmentsLoaded.clear();
-    _asmsSegmentsLoading = false;
-
-    if (subtitlesSource.type != BetterPlayerSubtitlesSourceType.none) {
-      if (subtitlesSource.asmsIsSegmented == true) {
-        return;
-      }
-      final subtitlesParsed =
-          await BetterPlayerSubtitlesFactory.parseSubtitles(subtitlesSource);
-      subtitlesLines.addAll(subtitlesParsed);
-    }
-
-    _postEvent(BetterPlayerEvent(BetterPlayerEventType.changedSubtitles));
-    if (!_disposed && !sourceInitialize) {
-      _postControllerEvent(BetterPlayerControllerEvent.changeSubtitles);
+  /// Hotswaps the active [PlayerSubtitlesConfiguration] dictating subtitle styling.
+  /// Allows dynamically changing subtitle font size, colors, or background during playback.
+  void setPlayerSubtitlesConfiguration(
+    PlayerSubtitlesConfiguration betterPlayerSubtitlesConfiguration,
+  ) {
+    _betterPlayerSubtitlesConfiguration = betterPlayerSubtitlesConfiguration;
+    if (!_disposed) {
+      _postControllerEvent(PlayerControllerEvent.changeSubtitlesConfiguration);
     }
   }
 
-  ///Load ASMS subtitles segments for given [position].
-  ///Segments are being loaded within range (current video position;endPosition)
-  ///where endPosition is based on time segment detected in HLS playlist. If
-  ///time segment is not present then 5000 ms will be used. Also time segment
-  ///is multiplied by 5 to increase window of duration.
-  ///Segments are also cached, so same segment won't load twice. Only one
-  ///pack of segments can be load at given time.
-  Future _loadAsmsSubtitlesSegments(Duration position) async {
-    try {
-      if (_asmsSegmentsLoading) {
-        return;
-      }
-      _asmsSegmentsLoading = true;
-      final BetterPlayerSubtitlesSource? source = _betterPlayerSubtitlesSource;
-      final Duration loadDurationEnd = Duration(
-          milliseconds: position.inMilliseconds +
-              5 * (_betterPlayerSubtitlesSource?.asmsSegmentsTime ?? 5000));
-
-      final segmentsToLoad = _betterPlayerSubtitlesSource?.asmsSegments
-          ?.where((segment) {
-            return segment.startTime > position &&
-                segment.endTime < loadDurationEnd &&
-                !_asmsSegmentsLoaded.contains(segment.realUrl);
-          })
-          .map((segment) => segment.realUrl)
-          .toList();
-
-      if (segmentsToLoad != null && segmentsToLoad.isNotEmpty) {
-        final subtitlesParsed =
-            await BetterPlayerSubtitlesFactory.parseSubtitles(
-                BetterPlayerSubtitlesSource(
-          type: _betterPlayerSubtitlesSource!.type,
-          headers: _betterPlayerSubtitlesSource!.headers,
-          urls: segmentsToLoad,
-        ));
-
-        ///Additional check if current source of subtitles is same as source
-        ///used to start loading subtitles. It can be different when user
-        ///changes subtitles and there was already pending load.
-        if (source == _betterPlayerSubtitlesSource) {
-          subtitlesLines.addAll(subtitlesParsed);
-          _asmsSegmentsLoaded.addAll(segmentsToLoad);
-        }
-      }
-      _asmsSegmentsLoading = false;
-    } catch (exception) {
-      BetterPlayerUtils.log("Load ASMS subtitle segments failed: $exception");
-    }
+  PlayerControlsConfiguration _resolveControlsConfiguration(
+    PlayerControlsConfiguration configuration,
+  ) {
+    final isCupertino =
+        configuration.playerTheme == PlayerTheme.cupertino ||
+        (configuration.playerTheme == null &&
+            !kIsWeb &&
+            defaultTargetPlatform == TargetPlatform.iOS);
+    return isCupertino ? configuration.withCupertinoIcons() : configuration;
   }
 
-  ///Get VideoFormat from BetterPlayerVideoFormat (adapter method which translates
-  ///to video_player supported format).
-  VideoFormat? _getVideoFormat(
-      BetterPlayerVideoFormat? betterPlayerVideoFormat) {
-    if (betterPlayerVideoFormat == null) {
-      return null;
-    }
-    switch (betterPlayerVideoFormat) {
-      case BetterPlayerVideoFormat.dash:
-        return VideoFormat.dash;
-      case BetterPlayerVideoFormat.hls:
-        return VideoFormat.hls;
-      case BetterPlayerVideoFormat.ss:
-        return VideoFormat.ss;
-      case BetterPlayerVideoFormat.other:
-        return VideoFormat.other;
-    }
-  }
-
-  ///Internal method which invokes videoPlayerController source setup.
-  Future _setupDataSource(BetterPlayerDataSource betterPlayerDataSource) async {
-    switch (betterPlayerDataSource.type) {
-      case BetterPlayerDataSourceType.network:
-        await videoPlayerController?.setNetworkDataSource(
-          betterPlayerDataSource.url,
-          headers: _getHeaders(),
-          useCache:
-              _betterPlayerDataSource!.cacheConfiguration?.useCache ?? false,
-          maxCacheSize:
-              _betterPlayerDataSource!.cacheConfiguration?.maxCacheSize ?? 0,
-          maxCacheFileSize:
-              _betterPlayerDataSource!.cacheConfiguration?.maxCacheFileSize ??
-                  0,
-          cacheKey: _betterPlayerDataSource?.cacheConfiguration?.key,
-          showNotification: _betterPlayerDataSource
-              ?.notificationConfiguration?.showNotification,
-          title: _betterPlayerDataSource?.notificationConfiguration?.title,
-          author: _betterPlayerDataSource?.notificationConfiguration?.author,
-          imageUrl:
-              _betterPlayerDataSource?.notificationConfiguration?.imageUrl,
-          notificationChannelName: _betterPlayerDataSource
-              ?.notificationConfiguration?.notificationChannelName,
-          overriddenDuration: _betterPlayerDataSource!.overriddenDuration,
-          formatHint: _getVideoFormat(_betterPlayerDataSource!.videoFormat),
-          licenseUrl: _betterPlayerDataSource?.drmConfiguration?.licenseUrl,
-          certificateUrl:
-              _betterPlayerDataSource?.drmConfiguration?.certificateUrl,
-          drmHeaders: _betterPlayerDataSource?.drmConfiguration?.headers,
-          activityName:
-              _betterPlayerDataSource?.notificationConfiguration?.activityName,
-          clearKey: _betterPlayerDataSource?.drmConfiguration?.clearKey,
-          videoExtension: _betterPlayerDataSource!.videoExtension,
-        );
-
-        break;
-      case BetterPlayerDataSourceType.file:
-        final file = File(betterPlayerDataSource.url);
-        if (!file.existsSync()) {
-          BetterPlayerUtils.log(
-              "File ${file.path} doesn't exists. This may be because "
-              "you're acessing file from native path and Flutter doesn't "
-              "recognize this path.");
-        }
-
-        await videoPlayerController?.setFileDataSource(
-            File(betterPlayerDataSource.url),
-            showNotification: _betterPlayerDataSource
-                ?.notificationConfiguration?.showNotification,
-            title: _betterPlayerDataSource?.notificationConfiguration?.title,
-            author: _betterPlayerDataSource?.notificationConfiguration?.author,
-            imageUrl:
-                _betterPlayerDataSource?.notificationConfiguration?.imageUrl,
-            notificationChannelName: _betterPlayerDataSource
-                ?.notificationConfiguration?.notificationChannelName,
-            overriddenDuration: _betterPlayerDataSource!.overriddenDuration,
-            activityName: _betterPlayerDataSource
-                ?.notificationConfiguration?.activityName,
-            clearKey: _betterPlayerDataSource?.drmConfiguration?.clearKey);
-        break;
-      case BetterPlayerDataSourceType.memory:
-        final file = await _createFile(_betterPlayerDataSource!.bytes!,
-            extension: _betterPlayerDataSource!.videoExtension);
-
-        if (file.existsSync()) {
-          await videoPlayerController?.setFileDataSource(file,
-              showNotification: _betterPlayerDataSource
-                  ?.notificationConfiguration?.showNotification,
-              title: _betterPlayerDataSource?.notificationConfiguration?.title,
-              author:
-                  _betterPlayerDataSource?.notificationConfiguration?.author,
-              imageUrl:
-                  _betterPlayerDataSource?.notificationConfiguration?.imageUrl,
-              notificationChannelName: _betterPlayerDataSource
-                  ?.notificationConfiguration?.notificationChannelName,
-              overriddenDuration: _betterPlayerDataSource!.overriddenDuration,
-              activityName: _betterPlayerDataSource
-                  ?.notificationConfiguration?.activityName,
-              clearKey: _betterPlayerDataSource?.drmConfiguration?.clearKey);
-          _tempFiles.add(file);
-        } else {
-          throw ArgumentError("Couldn't create file from memory.");
-        }
-        break;
-
-      }
-    await _initializeVideo();
-  }
-
-  ///Create file from provided list of bytes. File will be created in temporary
-  ///directory.
-  Future<File> _createFile(List<int> bytes,
-      {String? extension = "temp"}) async {
-    final String dir = (await getTemporaryDirectory()).path;
-    final File temp = File(
-        '$dir/better_player_${DateTime.now().millisecondsSinceEpoch}.$extension');
-    await temp.writeAsBytes(bytes);
-    return temp;
-  }
-
-  ///Initializes video based on configuration. Invoke actions which need to be
-  ///run on player start.
-  Future _initializeVideo() async {
-    setLooping(betterPlayerConfiguration.looping);
-    _videoEventStreamSubscription?.cancel();
-    _videoEventStreamSubscription = null;
-
-    _videoEventStreamSubscription = videoPlayerController
-        ?.videoEventStreamController.stream
-        .listen(_handleVideoEvent);
-
-    final fullScreenByDefault = betterPlayerConfiguration.fullScreenByDefault;
-    if (betterPlayerConfiguration.autoPlay) {
-      if (fullScreenByDefault && !isFullScreen) {
-        enterFullScreen();
-      }
-      if (_isAutomaticPlayPauseHandled()) {
-        if (_appLifecycleState == AppLifecycleState.resumed &&
-            _isPlayerVisible) {
-          await play();
-        } else {
-          _wasPlayingBeforePause = true;
-        }
-      } else {
-        await play();
-      }
-    } else {
-      if (fullScreenByDefault) {
-        enterFullScreen();
-      }
-    }
-
-    final startAt = betterPlayerConfiguration.startAt;
-    if (startAt != null) {
-      seekTo(startAt);
-    }
-  }
-
-  ///Method which is invoked when full screen changes.
-  Future<void> _onFullScreenStateChanged() async {
-    if (videoPlayerController?.value.isPlaying == true && !_isFullScreen) {
-      enterFullScreen();
-      videoPlayerController?.removeListener(_onFullScreenStateChanged);
-    }
-  }
-
-  ///Enables full screen mode in player. This will trigger route change.
-  void enterFullScreen() {
-    _isFullScreen = true;
-    _postControllerEvent(BetterPlayerControllerEvent.openFullscreen);
-  }
-
-  ///Disables full screen mode in player. This will trigger route change.
-  void exitFullScreen() {
-    _isFullScreen = false;
-    _postControllerEvent(BetterPlayerControllerEvent.hideFullscreen);
-  }
-
-  ///Enables/disables full screen mode based on current fullscreen state.
-  void toggleFullScreen() {
-    _isFullScreen = !_isFullScreen;
-    if (_isFullScreen) {
-      _postControllerEvent(BetterPlayerControllerEvent.openFullscreen);
-    } else {
-      _postControllerEvent(BetterPlayerControllerEvent.hideFullscreen);
-    }
-  }
-
-  ///Start video playback. Play will be triggered only if current lifecycle state
-  ///is resumed.
-  Future<void> play() async {
-    if (videoPlayerController == null) {
-      throw StateError("The data source has not been initialized");
-    }
-
-    if (_appLifecycleState == AppLifecycleState.resumed) {
-      await videoPlayerController!.play();
-      _hasCurrentDataSourceStarted = true;
-      _wasPlayingBeforePause = null;
-      _postEvent(BetterPlayerEvent(BetterPlayerEventType.play));
-      _postControllerEvent(BetterPlayerControllerEvent.play);
-    }
-  }
-
-  ///Enables/disables looping (infinity playback) mode.
-  Future<void> setLooping(bool looping) async {
-    if (videoPlayerController == null) {
-      throw StateError("The data source has not been initialized");
-    }
-
-    await videoPlayerController!.setLooping(looping);
-  }
-
-  ///Stop video playback.
-  Future<void> pause() async {
-    if (videoPlayerController == null) {
-      throw StateError("The data source has not been initialized");
-    }
-
-    await videoPlayerController!.pause();
-    _postEvent(BetterPlayerEvent(BetterPlayerEventType.pause));
-  }
-
-  ///Move player to specific position/moment of the video.
-  Future<void> seekTo(Duration moment) async {
-    if (videoPlayerController == null) {
-      throw StateError("The data source has not been initialized");
-    }
-    if (videoPlayerController?.value.duration == null) {
-      throw StateError("The video has not been initialized yet.");
-    }
-
-    await videoPlayerController!.seekTo(moment);
-
-    _postEvent(BetterPlayerEvent(BetterPlayerEventType.seekTo,
-        parameters: <String, dynamic>{_durationParameter: moment}));
-
-    final Duration? currentDuration = videoPlayerController!.value.duration;
-    if (currentDuration == null) {
-      return;
-    }
-    if (moment > currentDuration) {
-      _postEvent(BetterPlayerEvent(BetterPlayerEventType.finished));
-    } else {
-      cancelNextVideoTimer();
-    }
-  }
-
-  ///Set volume of player. Allows values from 0.0 to 1.0.
-  Future<void> setVolume(double volume) async {
-    if (volume < 0.0 || volume > 1.0) {
-      BetterPlayerUtils.log("Volume must be between 0.0 and 1.0");
-      throw ArgumentError("Volume must be between 0.0 and 1.0");
-    }
-    if (videoPlayerController == null) {
-      BetterPlayerUtils.log("The data source has not been initialized");
-      throw StateError("The data source has not been initialized");
-    }
-    await videoPlayerController!.setVolume(volume);
-    _postEvent(BetterPlayerEvent(
-      BetterPlayerEventType.setVolume,
-      parameters: <String, dynamic>{_volumeParameter: volume},
-    ));
-  }
-
-  ///Set playback speed of video. Allows to set speed value between 0 and 2.
-  Future<void> setSpeed(double speed) async {
-    if (speed <= 0 || speed > 2) {
-      BetterPlayerUtils.log("Speed must be between 0 and 2");
-      throw ArgumentError("Speed must be between 0 and 2");
-    }
-    if (videoPlayerController == null) {
-      BetterPlayerUtils.log("The data source has not been initialized");
-      throw StateError("The data source has not been initialized");
-    }
-    await videoPlayerController?.setSpeed(speed);
-    _postEvent(
-      BetterPlayerEvent(
-        BetterPlayerEventType.setSpeed,
-        parameters: <String, dynamic>{
-          _speedParameter: speed,
-        },
-      ),
-    );
-  }
-
-  ///Flag which determines whenever player is playing or not.
-  bool? isPlaying() {
-    if (videoPlayerController == null) {
-      throw StateError("The data source has not been initialized");
-    }
-    return videoPlayerController!.value.isPlaying;
-  }
-
-  ///Flag which determines whenever player is loading video data or not.
-  bool? isBuffering() {
-    if (videoPlayerController == null) {
-      throw StateError("The data source has not been initialized");
-    }
-    return videoPlayerController!.value.isBuffering;
-  }
-
-  ///Show or hide controls manually
-  void setControlsVisibility(bool isVisible) {
-    _controlsVisibilityStreamController.add(isVisible);
-  }
-
-  ///Enable/disable controls (when enabled = false, controls will be always hidden)
-  void setControlsEnabled(bool enabled) {
-    if (!enabled) {
-      _controlsVisibilityStreamController.add(false);
-    }
-    _controlsEnabled = enabled;
-  }
-
-  ///Internal method, used to trigger CONTROLS_VISIBLE or CONTROLS_HIDDEN event
-  ///once controls state changed.
-  void toggleControlsVisibility(bool isVisible) {
-    _postEvent(isVisible
-        ? BetterPlayerEvent(BetterPlayerEventType.controlsVisible)
-        : BetterPlayerEvent(BetterPlayerEventType.controlsHiddenEnd));
-  }
-
-  ///Send player event. Shouldn't be used manually.
-  void postEvent(BetterPlayerEvent betterPlayerEvent) {
-    _postEvent(betterPlayerEvent);
-  }
-
-  ///Send player event to all listeners.
-  void _postEvent(BetterPlayerEvent betterPlayerEvent) {
-    for (final Function(BetterPlayerEvent)? eventListener
-        in List.of(_eventListeners)) {
-      if (eventListener != null) {
-        eventListener(betterPlayerEvent);
-      }
-    }
-  }
-
-  ///Listener used to handle video player changes.
-  void _onVideoPlayerChanged() async {
-    final VideoPlayerValue currentVideoPlayerValue =
-        videoPlayerController?.value ??
-            VideoPlayerValue(duration: const Duration());
-
-    if (currentVideoPlayerValue.hasError) {
-      _videoPlayerValueOnError ??= currentVideoPlayerValue;
-      _postEvent(
-        BetterPlayerEvent(
-          BetterPlayerEventType.exception,
-          parameters: <String, dynamic>{
-            "exception": currentVideoPlayerValue.errorDescription
-          },
-        ),
-      );
-    }
-    if (currentVideoPlayerValue.initialized &&
-        !_hasCurrentDataSourceInitialized) {
-      _hasCurrentDataSourceInitialized = true;
-      _postEvent(BetterPlayerEvent(BetterPlayerEventType.initialized));
-    }
-    if (currentVideoPlayerValue.isPip) {
-      _wasInPipMode = true;
-    } else if (_wasInPipMode) {
-      _postEvent(BetterPlayerEvent(BetterPlayerEventType.pipStop));
-      _wasInPipMode = false;
-      if (!_wasInFullScreenBeforePiP) {
-        exitFullScreen();
-      }
-      if (_wasControlsEnabledBeforePiP) {
-        setControlsEnabled(true);
-      }
-      videoPlayerController?.refresh();
-    }
-
-    if (_betterPlayerSubtitlesSource?.asmsIsSegmented == true) {
-      _loadAsmsSubtitlesSegments(currentVideoPlayerValue.position);
-    }
-
-    final int now = DateTime.now().millisecondsSinceEpoch;
-    if (now - _lastPositionSelection > 500) {
-      _lastPositionSelection = now;
-      _postEvent(
-        BetterPlayerEvent(
-          BetterPlayerEventType.progress,
-          parameters: <String, dynamic>{
-            _progressParameter: currentVideoPlayerValue.position,
-            _durationParameter: currentVideoPlayerValue.duration
-          },
-        ),
-      );
-    }
-  }
-
-  ///Add event listener which listens to player events.
-  void addEventsListener(Function(BetterPlayerEvent) eventListener) {
-    _eventListeners.add(eventListener);
-  }
-
-  ///Remove event listener. This method should be called once you're disposing
-  ///Better Player.
-  void removeEventsListener(Function(BetterPlayerEvent) eventListener) {
-    _eventListeners.remove(eventListener);
-  }
-
-  ///Flag which determines whenever player is playing live data source.
-  bool isLiveStream() {
-    if (_betterPlayerDataSource == null) {
-      BetterPlayerUtils.log("The data source has not been initialized");
-      throw StateError("The data source has not been initialized");
-    }
-    return _betterPlayerDataSource!.liveStream == true;
-  }
-
-  ///Flag which determines whenever player data source has been initialized.
-  bool? isVideoInitialized() {
-    if (videoPlayerController == null) {
-      BetterPlayerUtils.log("The data source has not been initialized");
-      throw StateError("The data source has not been initialized");
-    }
-    return videoPlayerController?.value.initialized;
-  }
-
-  ///Start timer which will trigger next video. Used in playlist. Do not use
-  ///manually.
-  void startNextVideoTimer() {
-    if (_nextVideoTimer == null) {
-      if (betterPlayerPlaylistConfiguration == null) {
-        BetterPlayerUtils.log(
-            "BettterPlayerPlaylistConifugration has not been set!");
-        throw StateError(
-            "BettterPlayerPlaylistConifugration has not been set!");
-      }
-
-      _nextVideoTime =
-          betterPlayerPlaylistConfiguration!.nextVideoDelay.inSeconds;
-      _nextVideoTimeStreamController.add(_nextVideoTime);
-      if (_nextVideoTime == 0) {
-        return;
-      }
-
-      _nextVideoTimer =
-          Timer.periodic(const Duration(milliseconds: 1000), (_timer) async {
-        if (_nextVideoTime == 1) {
-          _timer.cancel();
-          _nextVideoTimer = null;
-        }
-        if (_nextVideoTime != null) {
-          _nextVideoTime = _nextVideoTime! - 1;
-        }
-        _nextVideoTimeStreamController.add(_nextVideoTime);
-      });
-    }
-  }
-
-  ///Cancel next video timer. Used in playlist. Do not use manually.
-  void cancelNextVideoTimer() {
-    _nextVideoTime = null;
-    _nextVideoTimeStreamController.add(_nextVideoTime);
-    _nextVideoTimer?.cancel();
-    _nextVideoTimer = null;
-  }
-
-  ///Play next video form playlist. Do not use manually.
-  void playNextVideo() {
-    _nextVideoTime = 0;
-    _nextVideoTimeStreamController.add(_nextVideoTime);
-    _postEvent(BetterPlayerEvent(BetterPlayerEventType.changedPlaylistItem));
-    cancelNextVideoTimer();
-  }
-
-  ///Setup track parameters for currently played video. Can be only used for HLS or DASH
-  ///data source.
-  void setTrack(BetterPlayerAsmsTrack track) {
-    if (videoPlayerController == null) {
-      throw StateError("The data source has not been initialized");
-    }
-    _postEvent(BetterPlayerEvent(BetterPlayerEventType.changedTrack,
-        parameters: <String, dynamic>{
-          "id": track.id,
-          "width": track.width,
-          "height": track.height,
-          "bitrate": track.bitrate,
-          "frameRate": track.frameRate,
-          "codecs": track.codecs,
-          "mimeType": track.mimeType,
-        }));
-
-    videoPlayerController!
-        .setTrackParameters(track.width, track.height, track.bitrate);
-    _betterPlayerAsmsTrack = track;
-  }
-
-  ///Check if player can be played/paused automatically
-  bool _isAutomaticPlayPauseHandled() {
-    return !(_betterPlayerDataSource
-                ?.notificationConfiguration?.showNotification ==
-            true) &&
-        betterPlayerConfiguration.handleLifecycle;
-  }
-
-  ///Listener which handles state of player visibility. If player visibility is
-  ///below 0.0 then video will be paused. When value is greater than 0, video
-  ///will play again. If there's different handler of visibility then it will be
-  ///used. If showNotification is set in data source or handleLifecycle is false
-  /// then this logic will be ignored.
-  void onPlayerVisibilityChanged(double visibilityFraction) async {
-    _isPlayerVisible = visibilityFraction > 0;
+  /// Internal callback invoked whenever the underlying video engine reports a state change.
+  /// Responsible for syncing engine state (PIP, initialization, progress) to the high-level controller.
+  Future<void> _onVideoPlayerChanged() async {
     if (_disposed) {
       return;
     }
-    _postEvent(
-        BetterPlayerEvent(BetterPlayerEventType.changedPlayerVisibility));
+    for (final listener in List<VoidCallback>.from(_videoListeners)) {
+      listener();
+    }
 
-    if (_isAutomaticPlayPauseHandled()) {
-      if (betterPlayerConfiguration.playerVisibilityChangedBehavior != null) {
-        betterPlayerConfiguration
-            .playerVisibilityChangedBehavior!(visibilityFraction);
-      } else {
-        if (visibilityFraction == 0) {
-          _wasPlayingBeforePause ??= isPlaying();
-          pause();
+    final currentVideoPlayerValue =
+        _engine?.value ?? VideoPlayerValue.uninitialized();
+
+    if (currentVideoPlayerValue.initialized &&
+        !_playbackState.hasCurrentDataSourceInitialized) {
+      PlayerLogger.info(
+        message: 'Video player initialized',
+        textureId: textureId,
+      );
+      _playbackState = _playbackState.copyWith(
+        hasCurrentDataSourceInitialized: true,
+      );
+      _postEvent(PlayerEvent(PlayerEventType.initialized));
+      if (_betterPlayerDataSource?.useAsmsAudioTracks != false &&
+          _trackState.asmsAudioTracks.isEmpty) {
+        unawaited(getAudioTracks());
+      }
+      final currentSubtitle = _subtitleState.subtitlesSource;
+      if (currentSubtitle != null) {
+        if (currentSubtitle.type == PlayerSubtitlesSourceType.embedded) {
+          _engine?.setTextTrack(
+            currentSubtitle.name,
+            currentSubtitle.index ?? 0,
+          );
         } else {
-          if (_wasPlayingBeforePause == true && !isPlaying()!) {
-            play();
-          }
+          _engine?.setTextTrack('', -1);
         }
       }
     }
-  }
-
-  ///Set different resolution (quality) for video
-  void setResolution(String url) async {
-    if (videoPlayerController == null) {
-      throw StateError("The data source has not been initialized");
-    }
-    final position = await videoPlayerController!.position;
-    final wasPlayingBeforeChange = isPlaying()!;
-    pause();
-    await setupDataSource(betterPlayerDataSource!.copyWith(url: url));
-    seekTo(position!);
-    if (wasPlayingBeforeChange) {
-      play();
-    }
-    _postEvent(BetterPlayerEvent(
-      BetterPlayerEventType.changedResolution,
-      parameters: <String, dynamic>{"url": url},
-    ));
-  }
-
-  ///Setup translations for given locale. In normal use cases it shouldn't be
-  ///called manually.
-  void setupTranslations(Locale locale) {
-    // ignore: unnecessary_null_comparison
-    if (locale != null) {
-      final String languageCode = locale.languageCode;
-      translations = betterPlayerConfiguration.translations?.firstWhereOrNull(
-              (translations) => translations.languageCode == languageCode) ??
-          _getDefaultTranslations(locale);
-    } else {
-      BetterPlayerUtils.log("Locale is null. Couldn't setup translations.");
-    }
-  }
-
-  ///Setup default translations for selected user locale. These translations
-  ///are pre-build in.
-  BetterPlayerTranslations _getDefaultTranslations(Locale locale) {
-    final String languageCode = locale.languageCode;
-    switch (languageCode) {
-      case "pl":
-        return BetterPlayerTranslations.polish();
-      case "zh":
-        return BetterPlayerTranslations.chinese();
-      case "hi":
-        return BetterPlayerTranslations.hindi();
-      case "tr":
-        return BetterPlayerTranslations.turkish();
-      case "vi":
-        return BetterPlayerTranslations.vietnamese();
-      case "es":
-        return BetterPlayerTranslations.spanish();
-      default:
-        return BetterPlayerTranslations();
-    }
-  }
-
-  ///Flag which determines whenever current data source has started.
-  bool get hasCurrentDataSourceStarted => _hasCurrentDataSourceStarted;
-
-  ///Set current lifecycle state. If state is [AppLifecycleState.resumed] then
-  ///player starts playing again. if lifecycle is in [AppLifecycleState.paused]
-  ///state, then video playback will stop. If showNotification is set in data
-  ///source or handleLifecycle is false then this logic will be ignored.
-  void setAppLifecycleState(AppLifecycleState appLifecycleState) {
-    if (_isAutomaticPlayPauseHandled()) {
-      _appLifecycleState = appLifecycleState;
-      if (appLifecycleState == AppLifecycleState.resumed) {
-        if (_wasPlayingBeforePause == true && _isPlayerVisible) {
-          play();
-        }
+    if (currentVideoPlayerValue.isPip) {
+      if (!_viewState.wasInPipMode) {
+        _postEvent(PlayerEvent(PlayerEventType.pipStart));
       }
-      if (appLifecycleState == AppLifecycleState.paused) {
-        _wasPlayingBeforePause ??= isPlaying();
-        pause();
+      _viewState = _viewState.copyWith(wasInPipMode: true);
+    } else if (_viewState.wasInPipMode) {
+      _postEvent(PlayerEvent(PlayerEventType.pipStop));
+      _viewState = _viewState.copyWith(wasInPipMode: false);
+      if (!_viewState.wasInFullScreenBeforePiP) {
+        exitFullScreen();
       }
-    }
-  }
-
-  // ignore: use_setters_to_change_properties
-  ///Setup overridden aspect ratio.
-  void setOverriddenAspectRatio(double aspectRatio) {
-    _overriddenAspectRatio = aspectRatio;
-  }
-
-  ///Get aspect ratio used in current video. If aspect ratio is null, then
-  ///aspect ratio from BetterPlayerConfiguration will be used. Otherwise
-  ///[_overriddenAspectRatio] will be used.
-  double? getAspectRatio() {
-    return _overriddenAspectRatio ?? betterPlayerConfiguration.aspectRatio;
-  }
-
-  // ignore: use_setters_to_change_properties
-  ///Setup overridden fit.
-  void setOverriddenFit(BoxFit fit) {
-    _overriddenFit = fit;
-  }
-
-  ///Get fit used in current video. If fit is null, then fit from
-  ///BetterPlayerConfiguration will be used. Otherwise [_overriddenFit] will be
-  ///used.
-  BoxFit getFit() {
-    return _overriddenFit ?? betterPlayerConfiguration.fit;
-  }
-
-  ///Enable Picture in Picture (PiP) mode. [betterPlayerGlobalKey] is required
-  ///to open PiP mode in iOS. When device is not supported, PiP mode won't be
-  ///open.
-  Future<void>? enablePictureInPicture(GlobalKey betterPlayerGlobalKey) async {
-    if (videoPlayerController == null) {
-      throw StateError("The data source has not been initialized");
-    }
-
-    final bool isPipSupported =
-        (await videoPlayerController!.isPictureInPictureSupported()) ?? false;
-
-    if (isPipSupported) {
-      _wasInFullScreenBeforePiP = _isFullScreen;
-      _wasControlsEnabledBeforePiP = _controlsEnabled;
-      setControlsEnabled(false);
-      if (Platform.isAndroid) {
-        _wasInFullScreenBeforePiP = _isFullScreen;
-        await videoPlayerController?.enablePictureInPicture(
-            left: 0, top: 0, width: 0, height: 0);
-        enterFullScreen();
-        _postEvent(BetterPlayerEvent(BetterPlayerEventType.pipStart));
-        return;
+      if (_viewState.wasControlsEnabledBeforePiP) {
+        setControlsEnabled(true);
+        setControlsVisibility(true);
       }
-      if (Platform.isIOS) {
-        final RenderBox? renderBox = betterPlayerGlobalKey.currentContext!
-            .findRenderObject() as RenderBox?;
-        if (renderBox == null) {
-          BetterPlayerUtils.log(
-              "Can't show PiP. RenderBox is null. Did you provide valid global"
-              " key?");
-          return;
-        }
-        final Offset position = renderBox.localToGlobal(Offset.zero);
-        return videoPlayerController?.enablePictureInPicture(
-          left: position.dx,
-          top: position.dy,
-          width: renderBox.size.width,
-          height: renderBox.size.height,
-        );
-      } else {
-        BetterPlayerUtils.log("Unsupported PiP in current platform.");
-      }
-    } else {
-      BetterPlayerUtils.log(
-          "Picture in picture is not supported in this device. If you're "
-          "using Android, please check if you're using activity v2 "
-          "embedding.");
+      _engine?.refresh();
+    }
+
+    if (_subtitleState.subtitlesSource?.asmsIsSegmented == true) {
+      unawaited(_loadAsmsSubtitlesSegments(currentVideoPlayerValue.position));
+    }
+
+    final now = DateTime.now().millisecondsSinceEpoch;
+    if (now - _playbackState.lastPositionSelection > 500) {
+      _playbackState = _playbackState.copyWith(lastPositionSelection: now);
+      _postEvent(
+        PlayerEvent(
+          PlayerEventType.progress,
+          parameters: <String, dynamic>{
+            PlayerEventConstants.progressParameter:
+                currentVideoPlayerValue.position,
+            PlayerEventConstants.durationParameter:
+                currentVideoPlayerValue.duration,
+          },
+        ),
+      );
     }
   }
 
-  ///Disable Picture in Picture mode if it's enabled.
-  Future<void>? disablePictureInPicture() {
-    if (videoPlayerController == null) {
-      throw StateError("The data source has not been initialized");
-    }
-    return videoPlayerController!.disablePictureInPicture();
-  }
-
-  // ignore: use_setters_to_change_properties
-  ///Set GlobalKey of BetterPlayer. Used in PiP methods called from controls.
-  void setBetterPlayerGlobalKey(GlobalKey betterPlayerGlobalKey) {
-    _betterPlayerGlobalKey = betterPlayerGlobalKey;
-  }
-
-  ///Check if picture in picture mode is supported in this device.
-  Future<bool> isPictureInPictureSupported() async {
-    if (videoPlayerController == null) {
-      throw StateError("The data source has not been initialized");
-    }
-
-    final bool isPipSupported =
-        (await videoPlayerController!.isPictureInPictureSupported()) ?? false;
-
-    return isPipSupported && !_isFullScreen;
-  }
-
-  ///Handle VideoEvent when remote controls notification / PiP is shown
-  void _handleVideoEvent(VideoEvent event) async {
+  /// Internal callback that routes native [VideoEvent]s (from platform channels)
+  /// into the controller's high-level [PlayerEvent] stream.
+  Future<void> _handleVideoEvent(VideoEvent event) async {
+    PlayerLogger.debug(
+      message: 'Video event: ${event.eventType}',
+      textureId: textureId,
+    );
     switch (event.eventType) {
       case VideoEventType.play:
-        _postEvent(BetterPlayerEvent(BetterPlayerEventType.play));
-        break;
+        _postEvent(PlayerEvent(PlayerEventType.play));
       case VideoEventType.pause:
-        _postEvent(BetterPlayerEvent(BetterPlayerEventType.pause));
-        break;
+        _postEvent(PlayerEvent(PlayerEventType.pause));
       case VideoEventType.seek:
-        _postEvent(BetterPlayerEvent(BetterPlayerEventType.seekTo));
-        break;
+        _postEvent(PlayerEvent(PlayerEventType.seekTo));
+      case VideoEventType.pipStart:
+        _postEvent(PlayerEvent(PlayerEventType.pipStart));
+      case VideoEventType.pipStop:
+        _postEvent(PlayerEvent(PlayerEventType.pipStop));
       case VideoEventType.completed:
-        final VideoPlayerValue? videoValue = videoPlayerController?.value;
+        final videoValue = _engine?.value;
         _postEvent(
-          BetterPlayerEvent(
-            BetterPlayerEventType.finished,
+          PlayerEvent(
+            PlayerEventType.finished,
             parameters: <String, dynamic>{
-              _progressParameter: videoValue?.position,
-              _durationParameter: videoValue?.duration
+              PlayerEventConstants.progressParameter: videoValue?.position,
+              PlayerEventConstants.durationParameter: videoValue?.duration,
             },
           ),
         );
-        break;
       case VideoEventType.bufferingStart:
-        _postEvent(BetterPlayerEvent(BetterPlayerEventType.bufferingStart));
-        break;
+        _postEvent(PlayerEvent(PlayerEventType.bufferingStart));
       case VideoEventType.bufferingUpdate:
-        _postEvent(BetterPlayerEvent(BetterPlayerEventType.bufferingUpdate,
+        _postEvent(
+          PlayerEvent(
+            PlayerEventType.bufferingUpdate,
             parameters: <String, dynamic>{
-              _bufferedParameter: event.buffered,
-            }));
-        break;
+              PlayerEventConstants.bufferedParameter: event.buffered,
+            },
+          ),
+        );
       case VideoEventType.bufferingEnd:
-        _postEvent(BetterPlayerEvent(BetterPlayerEventType.bufferingEnd));
+        _postEvent(PlayerEvent(PlayerEventType.bufferingEnd));
+      case VideoEventType.captionUpdate:
+        if (_subtitleState.subtitlesSource?.type ==
+            PlayerSubtitlesSourceType.embedded) {
+          activeCaptions = event.captions ?? const [];
+        } else {
+          activeCaptions = const [];
+        }
+      case VideoEventType.initialized:
+      case VideoEventType.changedSize:
+      case VideoEventType.unknown:
         break;
-      default:
-        break;
     }
   }
 
-  ///Setup controls always visible mode
-  void setControlsAlwaysVisible(bool controlsAlwaysVisible) {
-    _controlsAlwaysVisible = controlsAlwaysVisible;
-    _controlsVisibilityStreamController.add(controlsAlwaysVisible);
-  }
-
-  ///Retry data source if playback failed.
-  Future retryDataSource() async {
-    await _setupDataSource(_betterPlayerDataSource!);
-    if (_videoPlayerValueOnError != null) {
-      final position = _videoPlayerValueOnError!.position;
-      await seekTo(position);
-      await play();
-      _videoPlayerValueOnError = null;
-    }
-  }
-
-  ///Set [audioTrack] in player. Works only for HLS or DASH streams.
-  void setAudioTrack(BetterPlayerAsmsAudioTrack audioTrack) {
-    if (videoPlayerController == null) {
-      throw StateError("The data source has not been initialized");
-    }
-
-    if (audioTrack.language == null) {
-      _betterPlayerAsmsAudioTrack = null;
-      return;
-    }
-
-    _betterPlayerAsmsAudioTrack = audioTrack;
-    videoPlayerController!.setAudioTrack(audioTrack.label, audioTrack.id);
-  }
-
-  ///Enable or disable audio mixing with other sound within device.
-  void setMixWithOthers(bool mixWithOthers) {
-    if (videoPlayerController == null) {
-      throw StateError("The data source has not been initialized");
-    }
-
-    videoPlayerController!.setMixWithOthers(mixWithOthers);
-  }
-
-  ///Clear all cached data. Video player controller must be initialized to
-  ///clear the cache.
-  Future<void> clearCache() async {
-    return VideoPlayerController.clearCache();
-  }
-
-  ///Build headers map that will be used to setup video player controller. Apply
-  ///DRM headers if available.
-  Map<String, String?> _getHeaders() {
-    final headers = betterPlayerDataSource!.headers ?? {};
-    if (betterPlayerDataSource?.drmConfiguration?.drmType ==
-            BetterPlayerDrmType.token &&
-        betterPlayerDataSource?.drmConfiguration?.token != null) {
-      headers[_authorizationHeader] =
-          betterPlayerDataSource!.drmConfiguration!.token!;
-    }
-    return headers;
-  }
-
-  ///PreCache a video. On Android, the future succeeds when
-  ///the requested size, specified in
-  ///[BetterPlayerCacheConfiguration.preCacheSize], is downloaded or when the
-  ///complete file is downloaded if the file is smaller than the requested size.
-  ///On iOS, the whole file will be downloaded, since [maxCacheFileSize] is
-  ///currently not supported on iOS. On iOS, the video format must be in this
-  ///list: https://github.com/sendyhalim/Swime/blob/master/Sources/MimeType.swift
-  Future<void> preCache(BetterPlayerDataSource betterPlayerDataSource) async {
-    final cacheConfig = betterPlayerDataSource.cacheConfiguration ??
-        const BetterPlayerCacheConfiguration(useCache: true);
-
-    final dataSource = DataSource(
-      sourceType: DataSourceType.network,
-      uri: betterPlayerDataSource.url,
-      useCache: true,
-      headers: betterPlayerDataSource.headers,
-      maxCacheSize: cacheConfig.maxCacheSize,
-      maxCacheFileSize: cacheConfig.maxCacheFileSize,
-      cacheKey: cacheConfig.key,
-      videoExtension: betterPlayerDataSource.videoExtension,
-    );
-
-    return VideoPlayerController.preCache(dataSource, cacheConfig.preCacheSize);
-  }
-
-  ///Stop pre cache for given [betterPlayerDataSource]. If there was no pre
-  ///cache started for given [betterPlayerDataSource] then it will be ignored.
-  Future<void> stopPreCache(
-      BetterPlayerDataSource betterPlayerDataSource) async {
-    return VideoPlayerController.stopPreCache(betterPlayerDataSource.url,
-        betterPlayerDataSource.cacheConfiguration?.key);
-  }
-
-  /// Sets the new [betterPlayerControlsConfiguration] instance in the
-  /// controller.
-  void setBetterPlayerControlsConfiguration(
-      BetterPlayerControlsConfiguration betterPlayerControlsConfiguration) {
-    this._betterPlayerControlsConfiguration = betterPlayerControlsConfiguration;
-  }
-
-  /// Add controller internal event.
-  void _postControllerEvent(BetterPlayerControllerEvent event) {
-    if (!_controllerEventStreamController.isClosed) {
-      _controllerEventStreamController.add(event);
-    }
-  }
-
-  ///Dispose BetterPlayerController. When [forceDispose] parameter is true, then
-  ///autoDispose parameter will be overridden and controller will be disposed
-  ///(if it wasn't disposed before).
+  /// Disposes of the [BetterPlayerController] and gracefully tears down all resources.
+  /// If [forceDispose] is false, this will abort if [PlayerConfiguration.autoDispose] is false.
+  /// Automatically clears listeners, stops the engine, closes streams, and deletes temp files.
   void dispose({bool forceDispose = false}) {
+    PlayerLogger.info(message: 'Disposed', textureId: textureId);
     if (!betterPlayerConfiguration.autoDispose && !forceDispose) {
       return;
     }
     if (!_disposed) {
-      if (videoPlayerController != null) {
+      _disposed = true;
+      if (_engine != null) {
+        // Removing listeners first avoids notifying UI during teardown.
+        _engine!.removeListener(_onFullScreenStateChanged);
+        _engine!.removeListener(_onVideoPlayerChanged);
         pause();
-        videoPlayerController!.removeListener(_onFullScreenStateChanged);
-        videoPlayerController!.removeListener(_onVideoPlayerChanged);
-        videoPlayerController!.dispose();
+        _engine!.dispose();
       }
+      _videoListeners.clear();
       _eventListeners.clear();
+      for (final extension in _extensions) {
+        extension.onDetach(this);
+      }
+      _extensions.clear();
       _nextVideoTimer?.cancel();
       _nextVideoTimeStreamController.close();
       _controlsVisibilityStreamController.close();
       _videoEventStreamSubscription?.cancel();
-      _disposed = true;
+      _externalPlaybackSubscription?.cancel();
+      _castSubscription?.cancel();
       _controllerEventStreamController.close();
 
       ///Delete files async
-      _tempFiles.forEach((file) => file.delete());
+      for (final file in _tempFiles) {
+        unawaited(PlayerIoUtils.deleteFile(file));
+      }
     }
   }
 }

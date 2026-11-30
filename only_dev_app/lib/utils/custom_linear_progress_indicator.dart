@@ -40,7 +40,7 @@ class CustomLinearProgressIndicatorState extends State<CustomLinearProgressIndic
             Container(
               height: 1.0,
               width: double.infinity,
-              color: Colors.white.withOpacity(0.2),
+              color: Colors.white.withValues(alpha: 0.2),
             ),
             Align(
               alignment: Alignment.center,

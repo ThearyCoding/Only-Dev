@@ -11,7 +11,7 @@ void configEasyLoading() {
     ..boxShadow = <BoxShadow>[]
     ..loadingStyle = EasyLoadingStyle.light
     ..indicatorColor = Colors.blue
-    ..maskColor = Colors.black.withOpacity(.3)
+    ..maskColor = Colors.black.withValues(alpha: .3)
     ..maskType = EasyLoadingMaskType.custom
     ..radius = 10
     ..indicatorSize = 70

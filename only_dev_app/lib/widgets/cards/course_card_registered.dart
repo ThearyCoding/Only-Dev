@@ -37,7 +37,7 @@ class CourseCardRegisteredState extends State<CourseCardRegistered> {
 Widget build(BuildContext context) {
   double progress = getProgress();
   final isDarkMode = Theme.of(context).brightness == Brightness.dark;
-  final cardColor = isDarkMode ? Colors.grey.withOpacity(.1) : Colors.white;
+  final cardColor = isDarkMode ? Colors.grey.withValues(alpha: .1) : Colors.white;
   final textColor = isDarkMode ? Colors.white : Colors.black;
   final secondaryTextColor = isDarkMode ? Colors.white70 : Colors.black87;
   const borderColor = Colors.transparent;

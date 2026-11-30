@@ -1,6 +1,5 @@
 import 'dart:async';
-import 'package:better_player/src/configuration/better_player_buffering_configuration.dart';
-import 'package:better_player/src/video_player/video_player_platform_interface.dart';
+import 'package:better_player/better_player.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:only_dev_app/data/models/models.dart';
 import 'package:only_dev_app/data/repositories/course_repository.dart';
@@ -11,46 +10,8 @@ import 'package:only_dev_app/model/lecture_model.dart';
 import 'package:only_dev_app/model/section_model.dart';
 import 'package:only_dev_app/service/shared/shared_preferences_service.dart';
 
-class FakeVideoPlayerPlatform extends VideoPlayerPlatform {
-  @override
-  bool get isMock => true;
+import '../../../helpers/mock_better_player_platform.dart';
 
-  @override
-  Future<void> init() async {}
-
-  @override
-  Future<int?> create({BetterPlayerBufferingConfiguration? bufferingConfiguration}) async => 1;
-
-  @override
-  Future<void> setDataSource(int? textureId, DataSource dataSource) async {}
-
-  @override
-  Stream<VideoEvent> videoEventsFor(int? textureId) => const Stream.empty();
-
-  @override
-  Future<void> setLooping(int? textureId, bool looping) async {}
-
-  @override
-  Future<void> play(int? textureId) async {}
-
-  @override
-  Future<void> pause(int? textureId) async {}
-
-  @override
-  Future<void> setVolume(int? textureId, double volume) async {}
-
-  @override
-  Future<void> setSpeed(int? textureId, double speed) async {}
-
-  @override
-  Future<void> seekTo(int? textureId, Duration? position) async {}
-
-  @override
-  Future<Duration> getPosition(int? textureId) async => Duration.zero;
-
-  @override
-  Future<void> dispose(int? textureId) async {}
-}
 
 class MockCourseRepository implements CourseRepository {
   CourseModel? courseToReturn;
@@ -190,7 +151,7 @@ void main() {
   late CourseContentNotifier notifier;
 
   setUpAll(() {
-    VideoPlayerPlatform.instance = FakeVideoPlayerPlatform();
+    BetterPlayerPlatform.instance = MockBetterPlayerPlatform();
   });
 
   setUp(() {

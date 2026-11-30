@@ -64,7 +64,7 @@ class CustomThemes {
     iconTheme: const IconThemeData(
         color: Colors.grey),
     primaryIconTheme: IconThemeData(
-      color: Colors.white.withOpacity(.9),
+      color: Colors.white.withValues(alpha: .9),
     ),
   );
 }

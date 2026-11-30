@@ -2,7 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:only_dev_app/widgets/textfield/ios_style_text_field.dart';
+import 'package:only_dev_app/widgets/textfield/app_base_text_field.dart';
 
 /// Drives a real caret drag on a simulator/device so the Flutter loupe can be
 /// screen-recorded and compared with a native UITextField.
@@ -19,7 +19,7 @@ void main() {
           alignment: Alignment.bottomCenter,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 80),
-            child: IosStyleTextField(
+            child: AppBaseTextField(
               controller: controller,
               autofocus: true,
               decoration: const InputDecoration(
@@ -33,7 +33,7 @@ void main() {
     ));
     await tester.pump(const Duration(seconds: 2));
 
-    final field = tester.getRect(find.byType(TextField));
+    final field = tester.getRect(find.byType(AppBaseTextField));
     final start = Offset(field.left + 40, field.center.dy);
     final gesture = await tester.startGesture(start,
         kind: PointerDeviceKind.touch, pointer: 42);
@@ -65,7 +65,7 @@ void main() {
           alignment: Alignment.topCenter,
           child: Padding(
             padding: EdgeInsets.fromLTRB(16, 140, 16, 0),
-            child: IosStyleTextField(
+            child: AppBaseTextField(
               decoration: InputDecoration(
                 hintText: 'Search for courses...',
                 border: OutlineInputBorder(),
@@ -77,7 +77,7 @@ void main() {
     ));
     await tester.pump(const Duration(seconds: 1));
 
-    final Rect field = tester.getRect(find.byType(IosStyleTextField));
+    final Rect field = tester.getRect(find.byType(AppBaseTextField));
     await tester.tapAt(field.center);
     await tester.pump(const Duration(seconds: 1));
 

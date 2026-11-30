@@ -13,8 +13,8 @@ class CachePageState extends State<CachePage> {
   late BetterPlayerController _betterPlayerController;
   @override
   void initState() {
-    BetterPlayerConfiguration betterPlayerConfiguration =
-        const BetterPlayerConfiguration(
+    PlayerConfiguration betterPlayerConfiguration =
+        const PlayerConfiguration(
       aspectRatio: 16 / 9,
       fit: BoxFit.contain,
     );

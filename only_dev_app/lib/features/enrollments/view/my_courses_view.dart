@@ -105,7 +105,7 @@ class _MyCoursesViewState extends State<MyCoursesView>
             topRightRadius: 10,
             verticalPadding: 5,
             horizontalPadding: 5,
-            color: Colors.blueAccent.shade400.withOpacity(.3),
+            color: Colors.blueAccent.shade400.withValues(alpha: .3),
           ),
           tabs: [
             Tab(text: localization.ongoing),

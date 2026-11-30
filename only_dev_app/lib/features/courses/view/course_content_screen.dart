@@ -120,7 +120,12 @@ class _CourseContentScreenState extends ConsumerState<CourseContentScreen>
             _panelController.close();
           },
         ),
-        body: Column(
+        // Keep this page portrait-shaped while the player is fullscreen in
+        // landscape (it sits behind the fullscreen route). The tree must not
+        // change, otherwise the inline BetterPlayer is disposed and the
+        // fullscreen route pops.
+        body: _PortraitShapedLayout(
+          child: Column(
           children: [
             CourseVideoPlayerWidget(params: _params),
             CourseVideoHeaderWidget(
@@ -224,7 +229,41 @@ class _CourseContentScreenState extends ConsumerState<CourseContentScreen>
             ),
           ],
         ),
+        ),
       ),
+    );
+  }
+}
+
+/// Lays [child] out at portrait size when the screen is landscape and clips
+/// the rest, so the page does not overflow while fullscreen video has rotated
+/// the device. Uses the same widgets in both orientations so the subtree's
+/// state is preserved.
+class _PortraitShapedLayout extends StatelessWidget {
+  const _PortraitShapedLayout({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isLandscape = constraints.maxWidth > constraints.maxHeight;
+        final width =
+            isLandscape ? constraints.maxHeight : constraints.maxWidth;
+        final height =
+            isLandscape ? constraints.maxWidth : constraints.maxHeight;
+        return ClipRect(
+          child: OverflowBox(
+            alignment: Alignment.topCenter,
+            minWidth: width,
+            maxWidth: width,
+            minHeight: height,
+            maxHeight: height,
+            child: child,
+          ),
+        );
+      },
     );
   }
 }

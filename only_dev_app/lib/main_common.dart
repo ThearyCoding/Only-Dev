@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,9 +19,13 @@ Future<void> mainCommon(AppConfig config) async {
     DeviceOrientation.portraitDown,
   ]);
 
+  await FirebaseMessagingService.initializeFirebase();
   await setupLocator();
-  await FirebaseMessagingService.initialize();
   configEasyLoading();
 
   runApp(const ProviderScope(child: MyApp()));
+
+  // Push setup (permission prompt, initial message) runs after the first
+  // frame so it can never block startup.
+  unawaited(FirebaseMessagingService.initialize());
 }

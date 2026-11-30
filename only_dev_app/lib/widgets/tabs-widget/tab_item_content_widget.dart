@@ -193,7 +193,7 @@ class TabItemContentWidgetState extends ConsumerState<TabItemContentWidget> {
                 bottom: 100,
                 child: FloatingActionButton(
                   elevation: 0,
-                  backgroundColor: Colors.grey.shade400.withOpacity(.2),
+                  backgroundColor: Colors.grey.shade400.withValues(alpha: .2),
                   onPressed: () async {
                     final expandedProgress = await sharedPreferencesService!
                         .getSectionExpanded(widget.courseId);

@@ -121,10 +121,10 @@ class VideoPlayerHelper {
     String lectureId,
     int lectureIndex,
   ) async {
-    BetterPlayerDataSource dataSource =
-        BetterPlayerDataSource(BetterPlayerDataSourceType.network, videoUrl,
+    PlayerDataSource dataSource =
+        PlayerDataSource(DataSourceType.network, videoUrl,
             cacheConfiguration: cacheConfiguration(videoUrl),
-            notificationConfiguration: BetterPlayerNotificationConfiguration(
+            notificationConfiguration: NotificationConfiguration(
               showNotification: true,
               title: videoTitle,
             ));
@@ -137,16 +137,16 @@ class VideoPlayerHelper {
     bool hasUpdatedViewCount = false;
     newController.addEventsListener((event) async {
       final position =
-          newController.videoPlayerController?.value.position.inMilliseconds ??
+          newController.videoPlayerValue?.position.inMilliseconds ??
               0;
       final totalDuration =
-          newController.videoPlayerController?.value.duration?.inMilliseconds ??
+          newController.videoPlayerValue?.duration?.inMilliseconds ??
               0;
 
       switch (event.betterPlayerEventType) {
-        case BetterPlayerEventType.progress:
-        case BetterPlayerEventType.initialized:
-        case BetterPlayerEventType.seekTo:
+        case PlayerEventType.progress:
+        case PlayerEventType.initialized:
+        case PlayerEventType.seekTo:
           await saveVideoProgress(
             videoUrl,
             sectionId,
@@ -159,7 +159,7 @@ class VideoPlayerHelper {
           );
           break;
 
-        case BetterPlayerEventType.finished:
+        case PlayerEventType.finished:
           if (!hasUpdatedViewCount) {
             hasUpdatedViewCount = true;
             _handleVideoEnded(categoryId, courseId, sectionId, lectureId);

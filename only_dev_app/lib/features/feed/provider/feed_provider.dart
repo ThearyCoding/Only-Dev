@@ -1,0 +1,220 @@
+import 'package:better_player/better_player.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:only_dev_app/core/providers/app_providers.dart';
+import 'package:only_dev_app/data/models/models.dart';
+import 'package:only_dev_app/data/repositories/course_repository.dart';
+import 'package:only_dev_app/features/feed/model/feed_item.dart';
+
+class FeedState {
+  final bool isLoading;
+  final String? errorMessage;
+  final List<FeedItem> items;
+  final BetterPlayerFeedController? controller;
+  final bool isPaused;
+
+  const FeedState({
+    this.isLoading = false,
+    this.errorMessage,
+    this.items = const [],
+    this.controller,
+    this.isPaused = false,
+  });
+
+  bool get hasLoaded => controller != null;
+
+  FeedState copyWith({
+    bool? isLoading,
+    String? errorMessage,
+    bool clearError = false,
+    List<FeedItem>? items,
+    BetterPlayerFeedController? controller,
+    bool? isPaused,
+  }) {
+    return FeedState(
+      isLoading: isLoading ?? this.isLoading,
+      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+      items: items ?? this.items,
+      controller: controller ?? this.controller,
+      isPaused: isPaused ?? this.isPaused,
+    );
+  }
+}
+
+/// Drives the TikTok-style lesson feed: loads lesson videos, owns the
+/// [BetterPlayerFeedController] and handles play / pause when the tab is
+/// shown or hidden.
+class FeedNotifier extends StateNotifier<FeedState> {
+  FeedNotifier({required CourseRepository courseRepository})
+      : _courseRepository = courseRepository,
+        super(const FeedState());
+
+  final CourseRepository _courseRepository;
+
+  /// How many courses to pull lessons from, and how many lessons per course.
+  static const int _courseLimit = 10;
+  static const int _lessonsPerCourse = 3;
+
+  bool _isVisible = false;
+  int _lastIndex = 0;
+
+  /// Called by the bottom navbar whenever the selected tab changes.
+  Future<void> setVisible(bool visible) async {
+    _isVisible = visible;
+    if (visible) {
+      if (!state.hasLoaded && !state.isLoading) {
+        await load();
+      } else if (!state.isPaused) {
+        await state.controller?.play();
+      }
+    } else {
+      await state.controller?.pause();
+    }
+  }
+
+  Future<void> load() async {
+    state = state.copyWith(isLoading: true, clearError: true);
+    try {
+      final courses = await _courseRepository.getCourses(limit: _courseLimit);
+      final details = await Future.wait(courses.map((c) => _safeDetail(c.id)));
+
+      // Round-robin across courses so consecutive videos come from
+      // different courses, like a real discovery feed.
+      final perCourse = <List<FeedItem>>[];
+      for (final detail in details) {
+        if (detail == null) continue;
+        final items = <FeedItem>[];
+        for (final section in detail.sections ?? const []) {
+          for (final lecture in section.lectures) {
+            if (lecture.videoUrl.isEmpty) continue;
+            items.add(FeedItem(
+              lecture: lecture,
+              course: detail,
+              sectionTitle: section.title,
+            ));
+            if (items.length >= _lessonsPerCourse) break;
+          }
+          if (items.length >= _lessonsPerCourse) break;
+        }
+        if (items.isNotEmpty) perCourse.add(items);
+      }
+      final feed = <FeedItem>[];
+      for (var i = 0; i < _lessonsPerCourse; i++) {
+        for (final list in perCourse) {
+          if (i < list.length) feed.add(list[i]);
+        }
+      }
+
+      final controller = BetterPlayerFeedController(
+        dataSources: feed.map(_dataSourceFor).toList(),
+        idGetter: (index) => feed[index].id,
+        autoPlay: _isVisible,
+        poolConfiguration: const PlayerPoolConfiguration(
+          poolSize: 3,
+          preloadForward: 1,
+          preloadBackward: 1,
+          playerConfiguration: PlayerConfiguration(
+            autoDispose: false,
+            handleLifecycle: false,
+            looping: true,
+            // Lessons are mostly landscape (slides / code): show the whole
+            // frame over a blurred backdrop instead of cropping to 9:16.
+            fit: BoxFit.contain,
+            expandToFill: true,
+            controlsConfiguration: PlayerControlsConfiguration(
+              showControls: false,
+              backgroundColor: Colors.transparent,
+            ),
+          ),
+        ),
+      );
+      controller.addListener(_onControllerChanged);
+
+      state = state.copyWith(
+        isLoading: false,
+        items: feed,
+        controller: controller,
+        isPaused: false,
+      );
+    } catch (e) {
+      debugPrint('FeedNotifier.load failed: $e');
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: 'Could not load the feed. Pull to retry.',
+      );
+    }
+  }
+
+  Future<void> refresh() async {
+    final old = state.controller;
+    old?.removeListener(_onControllerChanged);
+    state = const FeedState();
+    old?.dispose();
+    await load();
+  }
+
+  Future<void> togglePlay() async {
+    final controller = state.controller;
+    if (controller == null) return;
+    if (state.isPaused) {
+      await controller.play();
+      state = state.copyWith(isPaused: false);
+    } else {
+      await controller.pause();
+      state = state.copyWith(isPaused: true);
+    }
+  }
+
+  /// Pause before leaving the feed (e.g. opening a course page).
+  Future<void> pause() async {
+    await state.controller?.pause();
+    state = state.copyWith(isPaused: true);
+  }
+
+  void _onControllerChanged() {
+    final controller = state.controller;
+    if (controller == null) return;
+    // A new video starts playing on swipe, so clear the paused indicator.
+    if (controller.currentIndex != _lastIndex) {
+      _lastIndex = controller.currentIndex;
+      if (state.isPaused) state = state.copyWith(isPaused: false);
+      if (!_isVisible) controller.pause();
+    }
+  }
+
+  /// One failing course should not break the whole feed.
+  Future<CourseModel?> _safeDetail(String id) async {
+    try {
+      return await _courseRepository.getCourseById(id);
+    } catch (e) {
+      debugPrint('FeedNotifier: skipping course $id: $e');
+      return null;
+    }
+  }
+
+  PlayerDataSource _dataSourceFor(FeedItem item) {
+    return PlayerDataSource(
+      DataSourceType.network,
+      item.lecture.videoUrl,
+      cacheConfiguration: CacheConfiguration(
+        useCache: true,
+        key: item.lecture.videoUrl,
+        maxCacheSize: 200 * 1024 * 1024,
+        maxCacheFileSize: 50 * 1024 * 1024,
+        preCacheSize: 3 * 1024 * 1024,
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    state.controller?.removeListener(_onControllerChanged);
+    state.controller?.dispose();
+    super.dispose();
+  }
+}
+
+final feedNotifierProvider =
+    StateNotifierProvider.autoDispose<FeedNotifier, FeedState>((ref) {
+  return FeedNotifier(courseRepository: ref.watch(courseRepositoryProvider));
+});

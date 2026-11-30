@@ -1,25 +1,24 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 ///Helper class for GestureDetector used within Better Player. Used to pass
 ///gestures to upper GestureDetectors.
 class BetterPlayerMultipleGestureDetector extends InheritedWidget {
-  final void Function()? onTap;
-  final void Function()? onDoubleTap;
-  final void Function()? onLongPress;
-  final void Function()? onDoubleTapDown;
-
   const BetterPlayerMultipleGestureDetector({
-    Key? key,
-    required Widget child,
+    required super.child,
+    super.key,
     this.onTap,
     this.onDoubleTap,
     this.onLongPress,
-    this.onDoubleTapDown,
-  }) : super(key: key, child: child);
+  });
+  final void Function()? onTap;
+  final void Function()? onDoubleTap;
+  final void Function()? onLongPress;
 
   static BetterPlayerMultipleGestureDetector? of(BuildContext context) {
-    return context.dependOnInheritedWidgetOfExactType<
-        BetterPlayerMultipleGestureDetector>();
+    return context
+        .dependOnInheritedWidgetOfExactType<
+          BetterPlayerMultipleGestureDetector
+        >();
   }
 
   @override

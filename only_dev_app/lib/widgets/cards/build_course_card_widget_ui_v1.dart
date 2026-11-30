@@ -33,7 +33,7 @@ class CourseCardV1 extends StatelessWidget {
         },
         child: Container(
           decoration: BoxDecoration(
-              border: Border.all(color: Colors.green.withOpacity(.1))),
+              border: Border.all(color: Colors.green.withValues(alpha: .1))),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
@@ -56,11 +56,11 @@ class CourseCardV1 extends StatelessWidget {
                         end: Alignment.topCenter,
                         colors: isDarkMode
                             ? [
-                                Colors.black.withOpacity(0.8),
+                                Colors.black.withValues(alpha: 0.8),
                                 Colors.transparent,
                               ]
                             : [
-                                Colors.grey.withOpacity(0.5),
+                                Colors.grey.withValues(alpha: 0.5),
                                 Colors.transparent,
                               ],
                       ),

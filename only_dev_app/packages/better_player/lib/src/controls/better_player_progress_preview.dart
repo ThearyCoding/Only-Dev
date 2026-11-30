@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Manages a floating timestamp preview pill above the progress bar while
 /// the user drags to scrub a video.
@@ -34,13 +34,17 @@ class BetterPlayerProgressPreviewOverlay {
 
     final Offset barOrigin = renderObject.localToGlobal(Offset.zero);
     final double barWidth = renderObject.size.width;
-    final double localX =
-        (globalPosition.dx - barOrigin.dx).clamp(0.0, barWidth);
+    final double localX = (globalPosition.dx - barOrigin.dx).clamp(
+      0.0,
+      barWidth,
+    );
     const double horizontalPadding = 48.0;
     final double clampedX = (barOrigin.dx + localX).clamp(
       barOrigin.dx + horizontalPadding,
-      (barOrigin.dx + barWidth - horizontalPadding)
-          .clamp(barOrigin.dx + horizontalPadding, double.infinity),
+      (barOrigin.dx + barWidth - horizontalPadding).clamp(
+        barOrigin.dx + horizontalPadding,
+        double.infinity,
+      ),
     );
 
     _position = Offset(clampedX, barOrigin.dy);
@@ -77,9 +81,7 @@ class BetterPlayerProgressPreviewOverlay {
               decoration: BoxDecoration(
                 color: Colors.black.withValues(alpha: 0.85),
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.15),
-                ),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withValues(alpha: 0.35),

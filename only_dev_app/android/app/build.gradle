@@ -26,6 +26,11 @@ if (flutterVersionName == null) {
 }
 
 android {
+    // AGP 9 disables resValue by default; the flavors use it for app_name.
+    buildFeatures {
+        resValues true
+    }
+
     namespace "com.onlydev.app"
     compileSdkVersion flutter.compileSdkVersion
     ndkVersion flutter.ndkVersion

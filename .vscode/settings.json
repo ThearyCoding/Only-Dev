@@ -1,5 +1,6 @@
 {
     "java.configuration.updateBuildConfiguration": "interactive",
     "cmake.sourceDirectory": "C:/Users/MSI/Desktop/firebasestore/e_leaningapp/linux",
-    "liveServer.settings.port": 5501
+    "liveServer.settings.port": 5501,
+    "dart.flutterSdkPath": "only_dev_app/.fvm/versions/3.50.1"
 }

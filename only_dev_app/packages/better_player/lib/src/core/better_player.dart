@@ -1,52 +1,50 @@
 import 'dart:async';
+
 import 'package:better_player/better_player.dart';
-import 'package:better_player/src/configuration/better_player_controller_event.dart';
-import 'package:better_player/src/core/better_player_utils.dart';
-import 'package:better_player/src/core/better_player_with_controls.dart';
-import 'package:flutter/material.dart';
+import 'package:better_player/src/configuration/player_controller_event.dart';
+import 'package:better_player/src/core/player_full_screen_video.dart';
+import 'package:better_player/src/core/player_with_controls.dart';
+import 'package:better_player/src/logging/player_logger.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 ///Widget which uses provided controller to render video player.
 class BetterPlayer extends StatefulWidget {
-  const BetterPlayer({Key? key, required this.controller}) : super(key: key);
+  const BetterPlayer({required this.controller, super.key});
 
   factory BetterPlayer.network(
     String url, {
-    BetterPlayerConfiguration? betterPlayerConfiguration,
-  }) =>
-      BetterPlayer(
-        controller: BetterPlayerController(
-          betterPlayerConfiguration ?? const BetterPlayerConfiguration(),
-          betterPlayerDataSource:
-              BetterPlayerDataSource(BetterPlayerDataSourceType.network, url),
-        ),
-      );
+    PlayerConfiguration? betterPlayerConfiguration,
+  }) => BetterPlayer(
+    controller: BetterPlayerController(
+      betterPlayerConfiguration ?? const PlayerConfiguration(),
+      betterPlayerDataSource: PlayerDataSource(DataSourceType.network, url),
+    ),
+  );
 
   factory BetterPlayer.file(
     String url, {
-    BetterPlayerConfiguration? betterPlayerConfiguration,
-  }) =>
-      BetterPlayer(
-        controller: BetterPlayerController(
-          betterPlayerConfiguration ?? const BetterPlayerConfiguration(),
-          betterPlayerDataSource:
-              BetterPlayerDataSource(BetterPlayerDataSourceType.file, url),
-        ),
-      );
+    PlayerConfiguration? betterPlayerConfiguration,
+  }) => BetterPlayer(
+    controller: BetterPlayerController(
+      betterPlayerConfiguration ?? const PlayerConfiguration(),
+      betterPlayerDataSource: PlayerDataSource(DataSourceType.file, url),
+    ),
+  );
 
   final BetterPlayerController controller;
 
   @override
-  _BetterPlayerState createState() {
+  State<BetterPlayer> createState() {
     return _BetterPlayerState();
   }
 }
 
 class _BetterPlayerState extends State<BetterPlayer>
     with WidgetsBindingObserver {
-  BetterPlayerConfiguration get _betterPlayerConfiguration =>
+  PlayerConfiguration get _betterPlayerConfiguration =>
       widget.controller.betterPlayerConfiguration;
 
   bool _isFullScreen = false;
@@ -58,11 +56,15 @@ class _BetterPlayerState extends State<BetterPlayer>
   bool _initialized = false;
 
   ///Subscription for controller events
-  StreamSubscription? _controllerEventSubscription;
+  StreamSubscription<PlayerControllerEvent>? _controllerEventSubscription;
+
+  late GlobalKey _betterPlayerGlobalKey;
 
   @override
   void initState() {
     super.initState();
+    _betterPlayerGlobalKey = GlobalKey();
+    widget.controller.setBetterPlayerGlobalKey(_betterPlayerGlobalKey);
     WidgetsBinding.instance.addObserver(this);
   }
 
@@ -80,18 +82,22 @@ class _BetterPlayerState extends State<BetterPlayer>
   }
 
   Future<void> _setup() async {
-    _controllerEventSubscription =
-        widget.controller.controllerEventStream.listen(onControllerEvent);
+    _controllerEventSubscription = widget.controller.controllerEventStream
+        .listen(onControllerEvent);
 
     //Default locale
-    var locale = const Locale("en", "US");
+    var locale = const Locale('en', 'US');
     try {
       if (mounted) {
         final contextLocale = Localizations.localeOf(context);
         locale = contextLocale;
       }
-    } catch (exception) {
-      BetterPlayerUtils.log(exception.toString());
+    } on Object catch (exception) {
+      PlayerLogger.error(
+        message: 'Failed to get locale: $exception',
+        textureId: widget.controller.textureId,
+        error: exception,
+      );
     }
     widget.controller.setupTranslations(locale);
   }
@@ -102,19 +108,29 @@ class _BetterPlayerState extends State<BetterPlayer>
     ///full screen is on, then full screen route must be pop and return to normal
     ///state.
     if (_isFullScreen) {
-      WakelockPlus.disable();
       _navigatorState.maybePop();
-      SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual,
-          overlays: _betterPlayerConfiguration.systemOverlaysAfterFullScreen);
-      SystemChrome.setPreferredOrientations(
-          _betterPlayerConfiguration.deviceOrientationsAfterFullScreen);
+      if (widget.controller.isFullScreenForPip) {
+        if (!_betterPlayerConfiguration.allowedScreenSleep) {
+          unawaited(WakelockPlus.disable());
+        }
+      } else {
+        unawaited(WakelockPlus.disable());
+        SystemChrome.setEnabledSystemUIMode(
+          SystemUiMode.manual,
+          overlays: _betterPlayerConfiguration.systemOverlaysAfterFullScreen,
+        );
+        SystemChrome.setPreferredOrientations(
+          _betterPlayerConfiguration.deviceOrientationsAfterFullScreen,
+        );
+      }
     }
 
     WidgetsBinding.instance.removeObserver(this);
     _controllerEventSubscription?.cancel();
     widget.controller.dispose();
-    VisibilityDetectorController.instance
-        .forget(Key("${widget.controller.hashCode}_key"));
+    VisibilityDetectorController.instance.forget(
+      Key('${widget.controller.hashCode}_key'),
+    );
     super.dispose();
   }
 
@@ -122,153 +138,145 @@ class _BetterPlayerState extends State<BetterPlayer>
   void didUpdateWidget(BetterPlayer oldWidget) {
     if (oldWidget.controller != widget.controller) {
       _controllerEventSubscription?.cancel();
-      _controllerEventSubscription =
-          widget.controller.controllerEventStream.listen(onControllerEvent);
+      _controllerEventSubscription = widget.controller.controllerEventStream
+          .listen(onControllerEvent);
     }
     super.didUpdateWidget(oldWidget);
   }
 
-  void onControllerEvent(BetterPlayerControllerEvent event) {
+  void onControllerEvent(PlayerControllerEvent event) {
     switch (event) {
-      case BetterPlayerControllerEvent.openFullscreen:
+      case PlayerControllerEvent.openFullscreen:
         onFullScreenChanged();
-        break;
-      case BetterPlayerControllerEvent.hideFullscreen:
+      case PlayerControllerEvent.hideFullscreen:
         onFullScreenChanged();
+      case PlayerControllerEvent.setupDataSource:
         break;
-      default:
+      case PlayerControllerEvent.changeSubtitles:
+      case PlayerControllerEvent.play:
+      case PlayerControllerEvent.changeControlsConfiguration:
+      case PlayerControllerEvent.changeSubtitlesConfiguration:
+      case PlayerControllerEvent.adStateChanged:
         setState(() {});
-        break;
     }
   }
 
-  // ignore: avoid_void_async
   Future<void> onFullScreenChanged() async {
     final controller = widget.controller;
     if (controller.isFullScreen && !_isFullScreen) {
       _isFullScreen = true;
-      controller
-          .postEvent(BetterPlayerEvent(BetterPlayerEventType.openFullscreen));
+      controller.postEvent(PlayerEvent(PlayerEventType.openFullscreen));
       await _pushFullScreenWidget(context);
-    } else if (_isFullScreen) {
+    } else if (!controller.isFullScreen && _isFullScreen) {
       Navigator.of(context, rootNavigator: true).pop();
       _isFullScreen = false;
-      controller
-          .postEvent(BetterPlayerEvent(BetterPlayerEventType.hideFullscreen));
+      controller.postEvent(PlayerEvent(PlayerEventType.hideFullscreen));
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return BetterPlayerControllerProvider(
+      key: _betterPlayerGlobalKey,
       controller: widget.controller,
-      child: _buildPlayer(),
+      child: _PlayerVideoWithVisibility(controller: widget.controller),
     );
-  }
-
-  Widget _buildFullScreenVideo(
-      BuildContext context,
-      Animation<double> animation,
-      BetterPlayerControllerProvider controllerProvider) {
-    return Scaffold(
-      resizeToAvoidBottomInset: false,
-      body: Container(
-        alignment: Alignment.center,
-        color: Colors.black,
-        child: controllerProvider,
-      ),
-    );
-  }
-
-  AnimatedWidget _defaultRoutePageBuilder(
-      BuildContext context,
-      Animation<double> animation,
-      Animation<double> secondaryAnimation,
-      BetterPlayerControllerProvider controllerProvider) {
-    return AnimatedBuilder(
-      animation: animation,
-      builder: (BuildContext context, Widget? child) {
-        return _buildFullScreenVideo(context, animation, controllerProvider);
-      },
-    );
-  }
-
-  Widget _fullScreenRoutePageBuilder(
-    BuildContext context,
-    Animation<double> animation,
-    Animation<double> secondaryAnimation,
-  ) {
-    final controllerProvider = BetterPlayerControllerProvider(
-        controller: widget.controller, child: _buildPlayer());
-
-    final routePageBuilder = _betterPlayerConfiguration.routePageBuilder;
-    if (routePageBuilder == null) {
-      return _defaultRoutePageBuilder(
-          context, animation, secondaryAnimation, controllerProvider);
-    }
-
-    return routePageBuilder(
-        context, animation, secondaryAnimation, controllerProvider);
   }
 
   Future<dynamic> _pushFullScreenWidget(BuildContext context) async {
+    final navigator = Navigator.of(context, rootNavigator: true);
     final TransitionRoute<void> route = PageRouteBuilder<void>(
       settings: const RouteSettings(),
-      pageBuilder: _fullScreenRoutePageBuilder,
+      pageBuilder: (context, animation, secondaryAnimation) {
+        final controllerProvider = BetterPlayerControllerProvider(
+          controller: widget.controller,
+          child: _PlayerVideoWithVisibility(
+            controller: widget.controller,
+          ),
+        );
+
+        final routePageBuilder = _betterPlayerConfiguration.routePageBuilder;
+        if (routePageBuilder == null) {
+          return AnimatedBuilder(
+            animation: animation,
+            builder: (context, child) {
+              return PlayerFullScreenVideo(
+                controllerProvider: controllerProvider,
+              );
+            },
+          );
+        }
+
+        return routePageBuilder(
+          context,
+          animation,
+          secondaryAnimation,
+          controllerProvider,
+        );
+      },
     );
+
+    // An orientation or system UI request during the PiP enter transition
+    // wedges the PiP window on Android 17. The wakelock is safe.
+    if (widget.controller.isFullScreenForPip) {
+      final keepScreenOn = !_betterPlayerConfiguration.allowedScreenSleep;
+      if (keepScreenOn) {
+        await WakelockPlus.enable();
+      }
+      await navigator.push(route);
+      _isFullScreen = false;
+      widget.controller.exitFullScreen();
+      if (keepScreenOn) {
+        await WakelockPlus.disable();
+      }
+      return;
+    }
 
     await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
 
-    if (_betterPlayerConfiguration.autoDetectFullscreenDeviceOrientation ==
-        true) {
+    if (_betterPlayerConfiguration.autoDetectFullscreenDeviceOrientation) {
       final aspectRatio =
-          widget.controller.videoPlayerController?.value.aspectRatio ?? 1.0;
+          widget.controller.videoPlayerValue?.aspectRatio ?? 1.0;
       List<DeviceOrientation> deviceOrientations;
       if (aspectRatio < 1.0) {
         deviceOrientations = [
           DeviceOrientation.portraitUp,
-          DeviceOrientation.portraitDown
+          DeviceOrientation.portraitDown,
         ];
       } else {
         deviceOrientations = [
           DeviceOrientation.landscapeLeft,
-          DeviceOrientation.landscapeRight
+          DeviceOrientation.landscapeRight,
         ];
       }
       await SystemChrome.setPreferredOrientations(deviceOrientations);
     } else {
       await SystemChrome.setPreferredOrientations(
-        widget.controller.betterPlayerConfiguration
+        widget
+            .controller
+            .betterPlayerConfiguration
             .deviceOrientationsOnFullScreen,
       );
     }
 
     if (!_betterPlayerConfiguration.allowedScreenSleep) {
-      WakelockPlus.enable();
+      await WakelockPlus.enable();
     }
 
-    await Navigator.of(context, rootNavigator: true).push(route);
+    await navigator.push(route);
     _isFullScreen = false;
     widget.controller.exitFullScreen();
 
     // The wakelock plugins checks whether it needs to perform an action internally,
     // so we do not need to check Wakelock.isEnabled.
-    WakelockPlus.disable();
+    await WakelockPlus.disable();
 
-    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual,
-        overlays: _betterPlayerConfiguration.systemOverlaysAfterFullScreen);
+    await SystemChrome.setEnabledSystemUIMode(
+      SystemUiMode.manual,
+      overlays: _betterPlayerConfiguration.systemOverlaysAfterFullScreen,
+    );
     await SystemChrome.setPreferredOrientations(
-        _betterPlayerConfiguration.deviceOrientationsAfterFullScreen);
-  }
-
-  Widget _buildPlayer() {
-    return VisibilityDetector(
-      key: Key("${widget.controller.hashCode}_key"),
-      onVisibilityChanged: (VisibilityInfo info) =>
-          widget.controller.onPlayerVisibilityChanged(info.visibleFraction),
-      child: BetterPlayerWithControls(
-        controller: widget.controller,
-      ),
+      _betterPlayerConfiguration.deviceOrientationsAfterFullScreen,
     );
   }
 
@@ -279,9 +287,26 @@ class _BetterPlayerState extends State<BetterPlayer>
   }
 }
 
+class _PlayerVideoWithVisibility extends StatelessWidget {
+  const _PlayerVideoWithVisibility({required this.controller});
+  final BetterPlayerController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    return VisibilityDetector(
+      key: Key('${controller.hashCode}_key'),
+      onVisibilityChanged: (info) =>
+          controller.onPlayerVisibilityChanged(info.visibleFraction),
+      child: PlayerWithControls(controller: controller),
+    );
+  }
+}
+
 ///Page route builder used in fullscreen mode.
-typedef BetterPlayerRoutePageBuilder = Widget Function(
-    BuildContext context,
-    Animation<double> animation,
-    Animation<double> secondaryAnimation,
-    BetterPlayerControllerProvider controllerProvider);
+typedef BetterPlayerRoutePageBuilder =
+    Widget Function(
+      BuildContext context,
+      Animation<double> animation,
+      Animation<double> secondaryAnimation,
+      BetterPlayerControllerProvider controllerProvider,
+    );

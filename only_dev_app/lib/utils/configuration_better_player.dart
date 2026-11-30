@@ -2,13 +2,13 @@ import 'package:better_player/better_player.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-BetterPlayerConfiguration configurationBetterPlayer(
+PlayerConfiguration configurationBetterPlayer(
   int startPosition, {
   bool fullScreenByDefault = false,
   bool allowedScreenSleep = false,
   bool showControls = true,
 }) {
-  return BetterPlayerConfiguration(
+  return PlayerConfiguration(
     autoPlay: true,
     looping: false,
 
@@ -23,7 +23,7 @@ BetterPlayerConfiguration configurationBetterPlayer(
     deviceOrientationsOnFullScreen: const [DeviceOrientation.portraitUp],
     deviceOrientationsAfterFullScreen: const [DeviceOrientation.portraitUp],
     startAt: Duration(milliseconds: startPosition),
-    controlsConfiguration: BetterPlayerControlsConfiguration(
+    controlsConfiguration: PlayerControlsConfiguration(
       enableProgressText: true,
       progressBarPlayedColor: Colors.red,
       enableAudioTracks: false,
@@ -37,16 +37,16 @@ BetterPlayerConfiguration configurationBetterPlayer(
   );
 }
 
-BetterPlayerPlaylistConfiguration createPlayList(
+PlayerPlaylistConfiguration createPlayList(
     {required bool loopVideos, required int nextVideoDelay}) {
-  return BetterPlayerPlaylistConfiguration(
+  return PlayerPlaylistConfiguration(
       nextVideoDelay: Duration(seconds: nextVideoDelay),
       loopVideos: loopVideos);
 }
 
-BetterPlayerCacheConfiguration cacheConfiguration(String videoUrl,
+CacheConfiguration cacheConfiguration(String videoUrl,
     {int maxCacheSize = 50 * 1024 * 1024}) {
-  return BetterPlayerCacheConfiguration(
+  return CacheConfiguration(
       useCache: false,
       maxCacheSize: maxCacheSize,
       key: videoUrl.toString(),

@@ -65,25 +65,25 @@ class HlsPlaylistParser {
   static const String booleanTrue = 'YES';
   static const String booleanFalse = 'NO';
   static const String attrClosedCaptionsNone = 'CLOSED-CAPTIONS=NONE';
-  static const String regexpAverageBandwidth = 'AVERAGE-BANDWIDTH=(\\d+)\\b';
+  static const String regexpAverageBandwidth = r'AVERAGE-BANDWIDTH=(\d+)\b';
   static const String regexpVideo = 'VIDEO="(.+?)"';
   static const String regexpAudio = 'AUDIO="(.+?)"';
   static const String regexpSubtitles = 'SUBTITLES="(.+?)"';
   static const String regexpClosedCaptions = 'CLOSED-CAPTIONS="(.+?)"';
-  static const String regexpBandwidth = '[^-]BANDWIDTH=(\\d+)\\b';
+  static const String regexpBandwidth = r'[^-]BANDWIDTH=(\d+)\b';
   static const String regexpChannels = 'CHANNELS="(.+?)"';
   static const String regexpCodecs = 'CODECS="(.+?)"';
-  static const String regexpResolutions = 'RESOLUTION=(\\d+x\\d+)';
-  static const String regexpFrameRate = 'FRAME-RATE=([\\d\\.]+)\\b';
+  static const String regexpResolutions = r'RESOLUTION=(\d+x\d+)';
+  static const String regexpFrameRate = r'FRAME-RATE=([\d\.]+)\b';
   static const String regexpTargetDuration = '$tagTargetDuration:(\\d+)\\b';
   static const String regexpVersion = '$tagVersion:(\\d+)\\b';
   static const String regexpPlaylistType = '$tagPlaylistType:(.+)\\b';
   static const String regexpMediaSequence = '$tagMediaSequence:(\\d+)\\b';
   static const String regexpMediaDuration = '$tagMediaDuration:([\\d\\.]+)\\b';
   static const String regexpMediaTitle = '$tagMediaDuration:[\\d\\.]+\\b,(.+)';
-  static const String regexpTimeOffset = 'TIME-OFFSET=(-?[\\d\\.]+)\\b';
+  static const String regexpTimeOffset = r'TIME-OFFSET=(-?[\d\.]+)\b';
   static const String regexpByteRange = '$tagByteRange:(\\d+(?:@\\d+)?)\\b';
-  static const String regexpAttrByteRange = 'BYTERANGE="(\\d+(?:@\\d+)?)\\b"';
+  static const String regexpAttrByteRange = r'BYTERANGE="(\d+(?:@\d+)?)\b"';
   static const String regexpMethod =
       'METHOD=($methodNone|$methodAes128|$methodSampleAes|$methodSampleAesCenc|$methodSampleAesCtr)\\s*(?:,|\$)';
   static const String regexpKeyFormat = 'KEYFORMAT="(.+?)"';
@@ -96,39 +96,38 @@ class HlsPlaylistParser {
   static const String regexpName = 'NAME="(.+?)"';
   static const String regexpGroupId = 'GROUP-ID="(.+?)"';
   static const String regexpCharacteristics = 'CHARACTERISTICS="(.+?)"';
-  static const String regexpInStreamId = 'INSTREAM-ID="((?:CC|SERVICE)\\d+)"';
-  static final String
-      regexpAutoSelect = // ignore: non_constant_identifier_names
-      _compileBooleanAttrPattern('AUTOSELECT');
+  static const String regexpInStreamId = r'INSTREAM-ID="((?:CC|SERVICE)\d+)"';
+  static final String regexpAutoSelect = _compileBooleanAttrPattern(
+    'AUTOSELECT',
+  );
 
-  // ignore: non_constant_identifier_names
   static final String regexpDefault = _compileBooleanAttrPattern('DEFAULT');
 
-  // ignore: non_constant_identifier_names
   static final String regexpForced = _compileBooleanAttrPattern('FORCED');
   static const String regexpValue = 'VALUE="(.+?)"';
   static const String regexpImport = 'IMPORT="(.+?)"';
-  static const String regexpVariableReference = '\\{\\\$([a-zA-Z0-9\\-_]+)\\}';
+  static const String regexpVariableReference = r'\{\$([a-zA-Z0-9\-_]+)\}';
 
   final HlsMasterPlaylist masterPlaylist;
 
   Future<HlsPlaylist> parseString(Uri? uri, String inputString) async {
-    final List<String> lines = const LineSplitter().convert(inputString);
+    final lines = const LineSplitter().convert(inputString);
     return parse(uri, lines);
   }
 
   Future<HlsPlaylist> parse(Uri? uri, List<String> inputLineList) async {
-    final List<String> lineList = inputLineList
-        .where((line) => line.trim().isNotEmpty) // ignore: always_specify_types
+    final lineList = inputLineList
+        .where((line) => line.trim().isNotEmpty)
         .toList();
 
     if (!_checkPlaylistHeader(lineList[0])) {
       throw UnrecognizedInputFormatException(
-          'Input does not start with the #EXTM3U header.', uri);
+        'Input does not start with the #EXTM3U header.',
+        uri,
+      );
     }
 
-    final List<String> extraLines =
-        lineList.getRange(1, lineList.length).toList();
+    final extraLines = lineList.getRange(1, lineList.length).toList();
 
     bool? isMasterPlayList;
     for (final line in extraLines) {
@@ -159,14 +158,15 @@ class HlsPlaylistParser {
       '$attribute=($booleanFalse|$booleanTrue)';
 
   static bool _checkPlaylistHeader(String string) {
-    List<int> codeUnits = LibUtil.excludeWhiteSpace(string).codeUnits;
+    var codeUnits = LibUtil.excludeWhiteSpace(string).codeUnits;
 
     if (codeUnits[0] == 0xEF) {
       if (LibUtil.startsWith(codeUnits, [0xEF, 0xBB, 0xBF])) {
         return false;
       }
-      codeUnits =
-          codeUnits.getRange(5, codeUnits.length - 1).toList(); //不要な文字が含まれている
+      codeUnits = codeUnits
+          .getRange(5, codeUnits.length - 1)
+          .toList(); // Contains unwanted characters
     }
 
     if (!LibUtil.startsWith(codeUnits, playlistHeader.runes.toList())) {
@@ -177,38 +177,39 @@ class HlsPlaylistParser {
   }
 
   HlsMasterPlaylist _parseMasterPlaylist(
-      Iterator<String> extraLines, String baseUri) {
-    final List<String> tags = []; // ignore: always_specify_types
-    final List<String> mediaTags = []; // ignore: always_specify_types
-    final List<DrmInitData> sessionKeyDrmInitData =
-        []; // ignore: always_specify_types
-    final List<Variant> variants = []; // ignore: always_specify_types
-    final List<Rendition> videos = []; // ignore: always_specify_types
-    final List<Rendition> audios = []; // ignore: always_specify_types
-    final List<Rendition> subtitles = []; // ignore: always_specify_types
-    final List<Rendition> closedCaptions = []; // ignore: always_specify_types
-    final Map<Uri, List<VariantInfo>> urlToVariantInfos =
-        {}; // ignore: always_specify_types
+    Iterator<String> extraLines,
+    String baseUri,
+  ) {
+    final tags = <String>[];
+    final mediaTags = <String>[];
+    final sessionKeyDrmInitData = <DrmInitData>[];
+    final variants = <Variant>[];
+    final videos = <Rendition>[];
+    final audios = <Rendition>[];
+    final subtitles = <Rendition>[];
+    final closedCaptions = <Rendition>[];
+    final urlToVariantInfos = <Uri, List<VariantInfo>>{};
     Format? muxedAudioFormat;
-    bool noClosedCaptions = false;
-    bool hasIndependentSegmentsTag = false;
+    var noClosedCaptions = false;
+    var hasIndependentSegmentsTag = false;
     List<Format>? muxedCaptionFormats;
 
-    final Map<String?, String> variableDefinitions =
-        {}; // ignore: always_specify_types
+    final variableDefinitions = <String?, String>{};
 
     while (extraLines.moveNext()) {
-      final String line = extraLines.current;
+      final line = extraLines.current;
 
       if (line.startsWith(tagDefine)) {
-        final String? key = _parseStringAttr(
-            source: line,
-            pattern: regexpName,
-            variableDefinitions: variableDefinitions);
-        final String? val = _parseStringAttr(
-            source: line,
-            pattern: regexpValue,
-            variableDefinitions: variableDefinitions);
+        final key = _parseStringAttr(
+          source: line,
+          pattern: regexpName,
+          variableDefinitions: variableDefinitions,
+        );
+        final val = _parseStringAttr(
+          source: line,
+          pattern: regexpValue,
+          variableDefinitions: variableDefinitions,
+        );
         if (key == null) {
           throw ParserException("Couldn't match $regexpName in $line");
         }
@@ -221,51 +222,63 @@ class HlsPlaylistParser {
       } else if (line.startsWith(tagMedia)) {
         mediaTags.add(line);
       } else if (line.startsWith(tagSessionKey)) {
-        final String? keyFormat = _parseStringAttr(
-            source: line,
-            pattern: regexpKeyFormat,
-            defaultValue: keyFormatIdentity,
-            variableDefinitions: variableDefinitions);
-        final SchemeData? schemeData = _parseDrmSchemeData(
-            line: line,
-            keyFormat: keyFormat,
-            variableDefinitions: variableDefinitions);
+        final keyFormat = _parseStringAttr(
+          source: line,
+          pattern: regexpKeyFormat,
+          defaultValue: keyFormatIdentity,
+          variableDefinitions: variableDefinitions,
+        );
+        final schemeData = _parseDrmSchemeData(
+          line: line,
+          keyFormat: keyFormat,
+          variableDefinitions: variableDefinitions,
+        );
 
         if (schemeData != null) {
-          final String? method = _parseStringAttr(
-              source: line,
-              pattern: regexpMethod,
-              variableDefinitions: variableDefinitions);
-          final String scheme = _parseEncryptionScheme(method);
-          final DrmInitData drmInitData = DrmInitData(
-              schemeType: scheme,
-              schemeData: [schemeData]); // ignore: always_specify_types
+          final method = _parseStringAttr(
+            source: line,
+            pattern: regexpMethod,
+            variableDefinitions: variableDefinitions,
+          );
+          final scheme = _parseEncryptionScheme(method);
+          final drmInitData = DrmInitData(
+            schemeType: scheme,
+            schemeData: [schemeData],
+          );
           sessionKeyDrmInitData.add(drmInitData);
         }
       } else if (line.startsWith(tagStreamInf)) {
-        noClosedCaptions |= line.contains(attrClosedCaptionsNone); //todo 再検討
-        final int bitrate = int.parse(
-            _parseStringAttr(source: line, pattern: regexpBandwidth)!);
-        int averageBitrate = 0;
-        final String? averageBandwidthString = _parseStringAttr(
-            source: line,
-            pattern: regexpAverageBandwidth,
-            variableDefinitions: variableDefinitions);
+        noClosedCaptions |= line.contains(
+          attrClosedCaptionsNone,
+        ); // TODO(jhomlala): Revisit.
+        final bitrateString = _parseStringAttr(
+          source: line,
+          pattern: regexpBandwidth,
+        );
+        final bitrate = bitrateString != null ? int.parse(bitrateString) : null;
+        var averageBitrate = 0;
+        final averageBandwidthString = _parseStringAttr(
+          source: line,
+          pattern: regexpAverageBandwidth,
+          variableDefinitions: variableDefinitions,
+        );
         if (averageBandwidthString != null) {
           averageBitrate = int.parse(averageBandwidthString);
         }
-        final String? codecs = _parseStringAttr(
-            source: line,
-            pattern: regexpCodecs,
-            variableDefinitions: variableDefinitions);
-        final String? resolutionString = _parseStringAttr(
-            source: line,
-            pattern: regexpResolutions,
-            variableDefinitions: variableDefinitions);
+        final codecs = _parseStringAttr(
+          source: line,
+          pattern: regexpCodecs,
+          variableDefinitions: variableDefinitions,
+        );
+        final resolutionString = _parseStringAttr(
+          source: line,
+          pattern: regexpResolutions,
+          variableDefinitions: variableDefinitions,
+        );
         int? width;
         int? height;
         if (resolutionString != null) {
-          final List<String> widthAndHeight = resolutionString.split('x');
+          final widthAndHeight = resolutionString.split('x');
           width = int.parse(widthAndHeight[0]);
           height = int.parse(widthAndHeight[1]);
           if (width <= 0 || height <= 0) {
@@ -276,176 +289,207 @@ class HlsPlaylistParser {
         }
 
         double? frameRate;
-        final String? frameRateString = _parseStringAttr(
-            source: line,
-            pattern: regexpFrameRate,
-            variableDefinitions: variableDefinitions);
+        final frameRateString = _parseStringAttr(
+          source: line,
+          pattern: regexpFrameRate,
+          variableDefinitions: variableDefinitions,
+        );
         if (frameRateString != null) {
           frameRate = double.parse(frameRateString);
         }
-        final String? videoGroupId = _parseStringAttr(
-            source: line,
-            pattern: regexpVideo,
-            variableDefinitions: variableDefinitions);
-        final String? audioGroupId = _parseStringAttr(
-            source: line,
-            pattern: regexpAudio,
-            variableDefinitions: variableDefinitions);
-        final String? subtitlesGroupId = _parseStringAttr(
-            source: line,
-            pattern: regexpSubtitles,
-            variableDefinitions: variableDefinitions);
-        final String? closedCaptionsGroupId = _parseStringAttr(
-            source: line,
-            pattern: regexpClosedCaptions,
-            variableDefinitions: variableDefinitions);
+        final videoGroupId = _parseStringAttr(
+          source: line,
+          pattern: regexpVideo,
+          variableDefinitions: variableDefinitions,
+        );
+        final audioGroupId = _parseStringAttr(
+          source: line,
+          pattern: regexpAudio,
+          variableDefinitions: variableDefinitions,
+        );
+        final subtitlesGroupId = _parseStringAttr(
+          source: line,
+          pattern: regexpSubtitles,
+          variableDefinitions: variableDefinitions,
+        );
+        final closedCaptionsGroupId = _parseStringAttr(
+          source: line,
+          pattern: regexpClosedCaptions,
+          variableDefinitions: variableDefinitions,
+        );
 
         extraLines.moveNext();
 
-        final String referenceUri = _parseStringAttr(
-            source: extraLines.current,
-            variableDefinitions: variableDefinitions)!;
-        final Uri uri = Uri.parse(baseUri).resolve(referenceUri);
+        final referenceUri = _parseStringAttr(
+          source: extraLines.current,
+          variableDefinitions: variableDefinitions,
+        )!;
+        final uri = Uri.parse(baseUri).resolve(referenceUri);
 
-        final Format format = Format.createVideoContainerFormat(
-            id: variants.length.toString(),
-            containerMimeType: MimeTypes.applicationM3u8,
-            codecs: codecs,
-            bitrate: bitrate,
-            averageBitrate: averageBitrate,
-            width: width,
-            height: height,
-            frameRate: frameRate);
+        final format = Format.createVideoContainerFormat(
+          id: variants.length.toString(),
+          containerMimeType: MimeTypes.applicationM3u8,
+          codecs: codecs,
+          bitrate: bitrate,
+          averageBitrate: averageBitrate,
+          width: width,
+          height: height,
+          frameRate: frameRate,
+        );
 
-        variants.add(Variant(
-          url: uri,
-          format: format,
-          videoGroupId: videoGroupId,
-          audioGroupId: audioGroupId,
-          subtitleGroupId: subtitlesGroupId,
-          captionGroupId: closedCaptionsGroupId,
-        ));
+        variants.add(
+          Variant(
+            url: uri,
+            format: format,
+            videoGroupId: videoGroupId,
+            audioGroupId: audioGroupId,
+            subtitleGroupId: subtitlesGroupId,
+            captionGroupId: closedCaptionsGroupId,
+          ),
+        );
 
-        List<VariantInfo>? variantInfosForUrl = urlToVariantInfos[uri];
+        var variantInfosForUrl = urlToVariantInfos[uri];
         if (variantInfosForUrl == null) {
-          variantInfosForUrl = []; // ignore: always_specify_types
+          variantInfosForUrl = [];
           urlToVariantInfos[uri] = variantInfosForUrl;
         }
 
-        variantInfosForUrl.add(VariantInfo(
-          bitrate: bitrate != 0 ? bitrate : averageBitrate,
-          videoGroupId: videoGroupId,
-          audioGroupId: audioGroupId,
-          subtitleGroupId: subtitlesGroupId,
-          captionGroupId: closedCaptionsGroupId,
-        ));
+        variantInfosForUrl.add(
+          VariantInfo(
+            bitrate: bitrate != 0 ? bitrate : averageBitrate,
+            videoGroupId: videoGroupId,
+            audioGroupId: audioGroupId,
+            subtitleGroupId: subtitlesGroupId,
+            captionGroupId: closedCaptionsGroupId,
+          ),
+        );
       }
     }
 
-    // TODO: Don't deduplicate variants by URL.
-    final List<Variant> deduplicatedVariants =
-        []; // ignore: always_specify_types
-    final Set<Uri> urlsInDeduplicatedVariants =
-        {}; // ignore: always_specify_types
-    for (int i = 0; i < variants.length; i++) {
-      final Variant variant = variants[i];
+    // TODO(jhomlala): Don't deduplicate variants by URL.
+    final deduplicatedVariants = <Variant>[];
+    final urlsInDeduplicatedVariants = <Uri>{};
+    for (var i = 0; i < variants.length; i++) {
+      final variant = variants[i];
       if (urlsInDeduplicatedVariants.add(variant.url)) {
-        assert(variant.format.metadata == null);
-        final HlsTrackMetadataEntry hlsMetadataEntry =
-            HlsTrackMetadataEntry(variantInfos: urlToVariantInfos[variant.url]);
-        final Metadata metadata = Metadata([hlsMetadataEntry]);
+        assert(
+          variant.format.metadata == null,
+          'Expected variant metadata to be null',
+        );
+        final hlsMetadataEntry = HlsTrackMetadataEntry(
+          variantInfos: urlToVariantInfos[variant.url],
+        );
+        final metadata = Metadata([hlsMetadataEntry]);
         deduplicatedVariants.add(
-            variant.copyWithFormat(variant.format.copyWithMetadata(metadata)));
+          variant.copyWithFormat(variant.format.copyWithMetadata(metadata)),
+        );
       }
     }
 
-    // ignore: always_specify_types
-    mediaTags.forEach((line) {
-      final String? groupId = _parseStringAttr(
-          source: line,
-          pattern: regexpGroupId,
-          variableDefinitions: variableDefinitions);
-      final String? name = _parseStringAttr(
-          source: line,
-          pattern: regexpName,
-          variableDefinitions: variableDefinitions);
-      final String? referenceUri = _parseStringAttr(
-          source: line,
-          pattern: regexpUri,
-          variableDefinitions: variableDefinitions);
+    for (final line in mediaTags) {
+      final groupId = _parseStringAttr(
+        source: line,
+        pattern: regexpGroupId,
+        variableDefinitions: variableDefinitions,
+      );
+      final name = _parseStringAttr(
+        source: line,
+        pattern: regexpName,
+        variableDefinitions: variableDefinitions,
+      );
+      final referenceUri = _parseStringAttr(
+        source: line,
+        pattern: regexpUri,
+        variableDefinitions: variableDefinitions,
+      );
 
-      Uri uri = Uri.parse(baseUri);
+      var uri = Uri.parse(baseUri);
       if (referenceUri != null) uri = uri.resolve(referenceUri);
 
-      final String? language = _parseStringAttr(
-          source: line,
-          pattern: regexpLanguage,
-          variableDefinitions: variableDefinitions);
-      final int selectionFlags = _parseSelectionFlags(line);
-      final int roleFlags = _parseRoleFlags(line, variableDefinitions);
-      final String formatId = '$groupId:$name';
+      final language = _parseStringAttr(
+        source: line,
+        pattern: regexpLanguage,
+        variableDefinitions: variableDefinitions,
+      );
+      final selectionFlags = _parseSelectionFlags(line);
+      final roleFlags = _parseRoleFlags(line, variableDefinitions);
+      final formatId = '$groupId:$name';
       Format format;
-      final HlsTrackMetadataEntry entry = HlsTrackMetadataEntry(
-          groupId: groupId, name: name, variantInfos: <VariantInfo>[]);
-      final Metadata metadata = Metadata([entry]);
+      final entry = HlsTrackMetadataEntry(
+        groupId: groupId,
+        name: name,
+        variantInfos: const <VariantInfo>[],
+      );
+      final metadata = Metadata([entry]);
 
       switch (_parseStringAttr(
-          source: line,
-          pattern: regexpType,
-          variableDefinitions: variableDefinitions)) {
+        source: line,
+        pattern: regexpType,
+        variableDefinitions: variableDefinitions,
+      )) {
         case typeVideo:
           {
-            final Variant? variant =
-                variants.firstWhereOrNull((it) => it.videoGroupId == groupId);
+            final variant = variants.firstWhereOrNull(
+              (it) => it.videoGroupId == groupId,
+            );
             String? codecs;
             int? width;
             int? height;
             double? frameRate;
             if (variant != null) {
-              final Format variantFormat = variant.format;
+              final variantFormat = variant.format;
               codecs = LibUtil.getCodecsOfType(
-                  variantFormat.codecs, Util.trackTypeVideo);
+                variantFormat.codecs,
+                Util.trackTypeVideo,
+              );
               width = variantFormat.width;
               height = variantFormat.height;
               frameRate = variantFormat.frameRate;
             }
-            final String? sampleMimeType =
-                codecs != null ? MimeTypes.getMediaMimeType(codecs) : null;
+            final sampleMimeType = codecs != null
+                ? MimeTypes.getMediaMimeType(codecs)
+                : null;
 
             format = Format.createVideoContainerFormat(
-                    id: formatId,
-                    label: name,
-                    containerMimeType: MimeTypes.applicationM3u8,
-                    sampleMimeType: sampleMimeType,
-                    codecs: codecs,
-                    width: width,
-                    height: height,
-                    frameRate: frameRate,
-                    selectionFlags: selectionFlags,
-                    roleFlags: roleFlags)
-                .copyWithMetadata(metadata);
+              id: formatId,
+              label: name,
+              containerMimeType: MimeTypes.applicationM3u8,
+              sampleMimeType: sampleMimeType,
+              codecs: codecs,
+              width: width,
+              height: height,
+              frameRate: frameRate,
+              selectionFlags: selectionFlags,
+              roleFlags: roleFlags,
+            ).copyWithMetadata(metadata);
 
-            videos.add(Rendition(
-              url: uri,
-              format: format,
-              groupId: groupId,
-              name: name,
-            ));
+            videos.add(
+              Rendition(
+                url: uri,
+                format: format,
+                groupId: groupId,
+                name: name,
+              ),
+            );
             break;
           }
         case typeAudio:
           {
-            final Variant? variant =
-                _getVariantWithAudioGroup(variants, groupId);
-            final String? codecs = variant != null
+            final variant = _getVariantWithAudioGroup(variants, groupId);
+            final codecs = variant != null
                 ? LibUtil.getCodecsOfType(
-                    variant.format.codecs, Util.trackTypeAudio)
+                    variant.format.codecs,
+                    Util.trackTypeAudio,
+                  )
                 : null;
-            final int? channelCount =
-                _parseChannelsAttribute(line, variableDefinitions);
-            final String? sampleMimeType =
-                codecs != null ? MimeTypes.getMediaMimeType(codecs) : null;
-            final Format format = Format(
+            final channelCount = _parseChannelsAttribute(
+              line,
+              variableDefinitions,
+            );
+            final sampleMimeType = codecs != null
+                ? MimeTypes.getMediaMimeType(codecs)
+                : null;
+            final format = Format(
               id: formatId,
               label: name,
               containerMimeType: MimeTypes.applicationM3u8,
@@ -457,44 +501,44 @@ class HlsPlaylistParser {
               language: language,
             );
 
-            // ignore: unnecessary_null_comparison
-            if (uri == null) {
-              muxedAudioFormat = format;
-            } else {
-              audios.add(Rendition(
+            audios.add(
+              Rendition(
                 url: uri,
                 format: format.copyWithMetadata(metadata),
                 groupId: groupId,
                 name: name,
-              ));
-            }
+              ),
+            );
             break;
           }
         case typeSubtitles:
           {
-            final Format format = Format(
-                    id: formatId,
-                    label: name,
-                    containerMimeType: MimeTypes.applicationM3u8,
-                    sampleMimeType: MimeTypes.textVtt,
-                    selectionFlags: selectionFlags,
-                    roleFlags: roleFlags,
-                    language: language)
-                .copyWithMetadata(metadata);
-            subtitles.add(Rendition(
-              url: uri,
-              format: format,
-              groupId: groupId,
-              name: name,
-            ));
+            final format = Format(
+              id: formatId,
+              label: name,
+              containerMimeType: MimeTypes.applicationM3u8,
+              sampleMimeType: MimeTypes.textVtt,
+              selectionFlags: selectionFlags,
+              roleFlags: roleFlags,
+              language: language,
+            ).copyWithMetadata(metadata);
+            subtitles.add(
+              Rendition(
+                url: uri,
+                format: format,
+                groupId: groupId,
+                name: name,
+              ),
+            );
             break;
           }
         case typeClosedCaptions:
           {
-            final String instreamId = _parseStringAttr(
-                source: line,
-                pattern: regexpInStreamId,
-                variableDefinitions: variableDefinitions)!;
+            final instreamId = _parseStringAttr(
+              source: line,
+              pattern: regexpInStreamId,
+              variableDefinitions: variableDefinitions,
+            )!;
             String mimeType;
             int accessibilityChannel;
             if (instreamId.startsWith('CC')) {
@@ -504,40 +548,43 @@ class HlsPlaylistParser {
               mimeType = MimeTypes.applicationCea708;
               accessibilityChannel = int.parse(instreamId.substring(7));
             }
-            muxedCaptionFormats ??= []; // ignore: always_specify_types
-            muxedCaptionFormats!.add(Format(
-              id: formatId,
-              label: name,
-              sampleMimeType: mimeType,
-              selectionFlags: selectionFlags,
-              roleFlags: roleFlags,
-              language: language,
-              accessibilityChannel: accessibilityChannel,
-            ));
+            muxedCaptionFormats ??= [];
+            muxedCaptionFormats.add(
+              Format(
+                id: formatId,
+                label: name,
+                sampleMimeType: mimeType,
+                selectionFlags: selectionFlags,
+                roleFlags: roleFlags,
+                language: language,
+                accessibilityChannel: accessibilityChannel,
+              ),
+            );
             break;
           }
         default:
           break;
       }
-    });
+    }
 
     if (noClosedCaptions) {
       muxedCaptionFormats = [];
-    } // ignore: always_specify_types
+    }
 
     return HlsMasterPlaylist(
-        baseUri: baseUri,
-        tags: tags,
-        variants: deduplicatedVariants,
-        videos: videos,
-        audios: audios,
-        subtitles: subtitles,
-        closedCaptions: closedCaptions,
-        muxedAudioFormat: muxedAudioFormat,
-        muxedCaptionFormats: muxedCaptionFormats,
-        hasIndependentSegments: hasIndependentSegmentsTag,
-        variableDefinitions: variableDefinitions,
-        sessionKeyDrmInitData: sessionKeyDrmInitData);
+      baseUri: baseUri,
+      tags: tags,
+      variants: deduplicatedVariants,
+      videos: videos,
+      audios: audios,
+      subtitles: subtitles,
+      closedCaptions: closedCaptions,
+      muxedAudioFormat: muxedAudioFormat,
+      muxedCaptionFormats: muxedCaptionFormats,
+      hasIndependentSegments: hasIndependentSegmentsTag,
+      variableDefinitions: variableDefinitions,
+      sessionKeyDrmInitData: sessionKeyDrmInitData,
+    );
   }
 
   static String? _parseStringAttr({
@@ -555,16 +602,20 @@ class HlsPlaylistParser {
     }
 
     return value?.replaceAllMapped(
-        RegExp(regexpVariableReference),
-        (Match match) => variableDefinitions![match.group(1)] ??=
-            value!.substring(match.start, match.end));
+      RegExp(regexpVariableReference),
+      (match) => variableDefinitions![match.group(1)] ??= value!.substring(
+        match.start,
+        match.end,
+      ),
+    );
   }
 
-  static SchemeData? _parseDrmSchemeData(
-      {String? line,
-      String? keyFormat,
-      Map<String?, String?>? variableDefinitions}) {
-    final String? keyFormatVersions = _parseStringAttr(
+  static SchemeData? _parseDrmSchemeData({
+    String? line,
+    String? keyFormat,
+    Map<String?, String?>? variableDefinitions,
+  }) {
+    final keyFormatVersions = _parseStringAttr(
       source: line,
       pattern: regexpKeyFormatVersions,
       defaultValue: '1',
@@ -572,27 +623,31 @@ class HlsPlaylistParser {
     );
 
     if (keyFormatWidevinePsshBinary == keyFormat) {
-      final String uriString = _parseStringAttr(
-          source: line,
-          pattern: regexpUri,
-          variableDefinitions: variableDefinitions)!;
-      final Uint8List data = _getBase64FromUri(uriString);
+      final uriString = _parseStringAttr(
+        source: line,
+        pattern: regexpUri,
+        variableDefinitions: variableDefinitions,
+      )!;
+      final data = _getBase64FromUri(uriString);
       return SchemeData(
-//          uuid: '', //todo 保留
-          mimeType: MimeTypes.videoMp4,
-          data: data);
+        //          uuid: '', // TODO: Pending
+        mimeType: MimeTypes.videoMp4,
+        data: data,
+      );
     } else if (keyFormatWidevinePsshJson == keyFormat) {
       return SchemeData(
-//          uuid: '', //todo 保留
-          mimeType: MimeTypes.hls,
-          data: const Utf8Encoder().convert(line!));
+        //          uuid: '', // TODO: Pending
+        mimeType: MimeTypes.hls,
+        data: const Utf8Encoder().convert(line!),
+      );
     } else if (keyFormatPlayReady == keyFormat && '1' == keyFormatVersions) {
-      final String uriString = _parseStringAttr(
-          source: line,
-          pattern: regexpUri,
-          variableDefinitions: variableDefinitions)!;
-      final Uint8List data = _getBase64FromUri(uriString);
-//      Uint8List psshData; //todo 保留
+      final uriString = _parseStringAttr(
+        source: line,
+        pattern: regexpUri,
+        variableDefinitions: variableDefinitions,
+      )!;
+      final data = _getBase64FromUri(uriString);
+      //      Uint8List psshData; // TODO: Pending
       return SchemeData(mimeType: MimeTypes.videoMp4, data: data);
     }
 
@@ -600,20 +655,29 @@ class HlsPlaylistParser {
   }
 
   static int _parseSelectionFlags(String line) {
-    int flags = 0;
+    var flags = 0;
 
     if (parseOptionalBooleanAttribute(
-        line: line,
-        pattern: regexpDefault,
-        defaultValue: false)) flags |= Util.selectionFlagDefault;
+      line: line,
+      pattern: regexpDefault,
+      defaultValue: false,
+    )) {
+      flags |= Util.selectionFlagDefault;
+    }
     if (parseOptionalBooleanAttribute(
-        line: line,
-        pattern: regexpForced,
-        defaultValue: false)) flags |= Util.selectionFlagForced;
+      line: line,
+      pattern: regexpForced,
+      defaultValue: false,
+    )) {
+      flags |= Util.selectionFlagForced;
+    }
     if (parseOptionalBooleanAttribute(
-        line: line,
-        pattern: regexpAutoSelect,
-        defaultValue: false)) flags |= Util.selectionFlagAutoSelect;
+      line: line,
+      pattern: regexpAutoSelect,
+      defaultValue: false,
+    )) {
+      flags |= Util.selectionFlagAutoSelect;
+    }
     return flags;
   }
 
@@ -627,32 +691,36 @@ class HlsPlaylistParser {
     final ret = list.isEmpty
         ? defaultValue
         : line
-            .substring(list.first.start, list.first.end)
-            .contains(booleanTrue);
+              .substring(list.first.start, list.first.end)
+              .contains(booleanTrue);
     return ret;
   }
 
   static int _parseRoleFlags(
-      String line, Map<String?, String> variableDefinitions) {
-    final String? concatenatedCharacteristics = _parseStringAttr(
-        source: line,
-        pattern: regexpCharacteristics,
-        variableDefinitions: variableDefinitions);
+    String line,
+    Map<String?, String> variableDefinitions,
+  ) {
+    final concatenatedCharacteristics = _parseStringAttr(
+      source: line,
+      pattern: regexpCharacteristics,
+      variableDefinitions: variableDefinitions,
+    );
     if (concatenatedCharacteristics?.isEmpty != false) return 0;
-    final List<String> characteristics =
-        concatenatedCharacteristics!.split(',');
-    int roleFlags = 0;
+    final characteristics = concatenatedCharacteristics!.split(',');
+    var roleFlags = 0;
     if (characteristics.contains('public.accessibility.describes-video')) {
       roleFlags |= Util.roleFlagDescribesVideo;
     }
 
-    if (characteristics
-        .contains('public.accessibility.transcribes-spoken-dialog')) {
+    if (characteristics.contains(
+      'public.accessibility.transcribes-spoken-dialog',
+    )) {
       roleFlags |= Util.roleFlagTranscribesDialog;
     }
 
-    if (characteristics
-        .contains('public.accessibility.describes-music-and-sound')) {
+    if (characteristics.contains(
+      'public.accessibility.describes-music-and-sound',
+    )) {
       roleFlags |= Util.roleFlagDescribesMusicAndSound;
     }
 
@@ -664,18 +732,23 @@ class HlsPlaylistParser {
   }
 
   static int? _parseChannelsAttribute(
-      String line, Map<String?, String> variableDefinitions) {
-    final String? channelsString = _parseStringAttr(
-        source: line,
-        pattern: regexpChannels,
-        variableDefinitions: variableDefinitions);
+    String line,
+    Map<String?, String> variableDefinitions,
+  ) {
+    final channelsString = _parseStringAttr(
+      source: line,
+      pattern: regexpChannels,
+      variableDefinitions: variableDefinitions,
+    );
     return channelsString != null
         ? int.parse(channelsString.split('/')[0])
         : null;
   }
 
   static Variant? _getVariantWithAudioGroup(
-      List<Variant> variants, String? groupId) {
+    List<Variant> variants,
+    String? groupId,
+  ) {
     for (final variant in variants) {
       if (variant.audioGroupId == groupId) return variant;
     }
@@ -684,43 +757,45 @@ class HlsPlaylistParser {
 
   static String _parseEncryptionScheme(String? method) =>
       methodSampleAesCenc == method || methodSampleAesCtr == method
-          ? CencType.cenc
-          : CencType.cnbs;
+      ? CencType.cenc
+      : CencType.cnbs;
 
   static Uint8List _getBase64FromUri(String uriString) {
-    final String uriPre = uriString.substring(uriString.indexOf(',') + 1);
+    final uriPre = uriString.substring(uriString.indexOf(',') + 1);
     return const Base64Decoder().convert(uriPre);
   }
 
-  static HlsMediaPlaylist _parseMediaPlaylist(HlsMasterPlaylist masterPlaylist,
-      List<String> extraLines, String baseUri) {
-    int playlistType = HlsMediaPlaylist.playlistTypeUnknown;
+  static HlsMediaPlaylist _parseMediaPlaylist(
+    HlsMasterPlaylist masterPlaylist,
+    List<String> extraLines,
+    String baseUri,
+  ) {
+    var playlistType = HlsMediaPlaylist.playlistTypeUnknown;
     int? startOffsetUs;
     int? mediaSequence;
     int? version;
     int? targetDurationUs;
-    bool hasIndependentSegmentsTag = masterPlaylist.hasIndependentSegments;
-    bool hasEndTag = false;
+    var hasIndependentSegmentsTag = masterPlaylist.hasIndependentSegments;
+    var hasEndTag = false;
     int? segmentByteRangeOffset;
     Segment? initializationSegment;
-    final Map<String?, String?> variableDefinitions = {};
-    final List<Segment> segments = [];
-    final List<String> tags = []; // ignore: always_specify_types
+    final variableDefinitions = <String?, String?>{};
+    final segments = <Segment>[];
+    final tags = <String>[];
     int? segmentByteRangeLength;
     int? segmentMediaSequence = 0;
     int? segmentDurationUs;
     String? segmentTitle;
-    final Map<String?, SchemeData> currentSchemeDatas =
-        {}; // ignore: always_specify_types
+    final currentSchemeDatas = <String?, SchemeData>{};
     DrmInitData? cachedDrmInitData;
     String? encryptionScheme;
     DrmInitData? playlistProtectionSchemes;
-    bool hasDiscontinuitySequence = false;
-    int playlistDiscontinuitySequence = 0;
+    var hasDiscontinuitySequence = false;
+    var playlistDiscontinuitySequence = 0;
     int? relativeDiscontinuitySequence;
     int? playlistStartTimeUs;
     int? segmentStartTimeUs;
-    bool hasGapTag = false;
+    var hasGapTag = false;
 
     String? fullSegmentEncryptionKeyUri;
     String? fullSegmentEncryptionIV;
@@ -732,32 +807,36 @@ class HlsPlaylistParser {
       }
 
       if (line.startsWith(tagPlaylistType)) {
-        final String? playlistTypeString = _parseStringAttr(
-            source: line,
-            pattern: regexpPlaylistType,
-            variableDefinitions: variableDefinitions);
+        final playlistTypeString = _parseStringAttr(
+          source: line,
+          pattern: regexpPlaylistType,
+          variableDefinitions: variableDefinitions,
+        );
         if ('VOD' == playlistTypeString) {
           playlistType = HlsMediaPlaylist.playlistTypeVod;
         } else if ('EVENT' == playlistTypeString) {
           playlistType = HlsMediaPlaylist.playlistTypeEvent;
         }
       } else if (line.startsWith(tagStart)) {
-        final String string = _parseStringAttr(
-            source: line,
-            pattern: regexpTimeOffset,
-            variableDefinitions: {})!; // ignore: always_specify_types
+        final string = _parseStringAttr(
+          source: line,
+          pattern: regexpTimeOffset,
+          variableDefinitions: {},
+        )!;
         startOffsetUs = (double.parse(string) * 1000000).toInt();
       } else if (line.startsWith(tagInitSegment)) {
-        final String? uri = _parseStringAttr(
-            source: line,
-            pattern: regexpUri,
-            variableDefinitions: variableDefinitions);
-        final String? byteRange = _parseStringAttr(
-            source: line,
-            pattern: regexpAttrByteRange,
-            variableDefinitions: variableDefinitions);
+        final uri = _parseStringAttr(
+          source: line,
+          pattern: regexpUri,
+          variableDefinitions: variableDefinitions,
+        );
+        final byteRange = _parseStringAttr(
+          source: line,
+          pattern: regexpAttrByteRange,
+          variableDefinitions: variableDefinitions,
+        );
         if (byteRange != null) {
-          final List<String> splitByteRange = byteRange.split('@');
+          final splitByteRange = byteRange.split('@');
           segmentByteRangeLength = int.parse(splitByteRange[0]);
           if (splitByteRange.length > 1) {
             segmentByteRangeOffset = int.parse(splitByteRange[1]);
@@ -767,70 +846,87 @@ class HlsPlaylistParser {
         if (fullSegmentEncryptionKeyUri != null &&
             fullSegmentEncryptionIV == null) {
           throw ParserException(
-              'The encryption IV attribute must be present when an initialization segment is encrypted with METHOD=AES-128.');
+            'The encryption IV attribute must be present when an initialization segment is encrypted with METHOD=AES-128.',
+          );
         }
 
         initializationSegment = Segment(
-            url: uri,
-            byterangeOffset: segmentByteRangeOffset,
-            byterangeLength: segmentByteRangeLength,
-            fullSegmentEncryptionKeyUri: fullSegmentEncryptionKeyUri,
-            encryptionIV: fullSegmentEncryptionIV);
+          url: uri,
+          byterangeOffset: segmentByteRangeOffset,
+          byterangeLength: segmentByteRangeLength,
+          fullSegmentEncryptionKeyUri: fullSegmentEncryptionKeyUri,
+          encryptionIV: fullSegmentEncryptionIV,
+        );
         segmentByteRangeOffset = null;
         segmentByteRangeLength = null;
       } else if (line.startsWith(tagTargetDuration)) {
-        targetDurationUs = int.parse(_parseStringAttr(
-                source: line, pattern: regexpTargetDuration)!) *
+        targetDurationUs =
+            int.parse(
+              _parseStringAttr(
+                source: line,
+                pattern: regexpTargetDuration,
+              )!,
+            ) *
             1000000;
       } else if (line.startsWith(tagMediaSequence)) {
         mediaSequence = int.parse(
-            _parseStringAttr(source: line, pattern: regexpMediaSequence)!);
+          _parseStringAttr(source: line, pattern: regexpMediaSequence)!,
+        );
         segmentMediaSequence = mediaSequence;
       } else if (line.startsWith(tagVersion)) {
-        version =
-            int.parse(_parseStringAttr(source: line, pattern: regexpVersion)!);
+        version = int.parse(
+          _parseStringAttr(source: line, pattern: regexpVersion)!,
+        );
       } else if (line.startsWith(tagDefine)) {
-        final String? importName = _parseStringAttr(
-            source: line,
-            pattern: regexpImport,
-            variableDefinitions: variableDefinitions);
+        final importName = _parseStringAttr(
+          source: line,
+          pattern: regexpImport,
+          variableDefinitions: variableDefinitions,
+        );
         if (importName != null) {
-          final String? value = masterPlaylist.variableDefinitions[importName];
+          final value = masterPlaylist.variableDefinitions[importName];
           if (value != null) {
             variableDefinitions[importName] = value;
           } else {
             // The master playlist does not declare the imported variable. Ignore.
           }
         } else {
-          final String? key = _parseStringAttr(
-              source: line,
-              pattern: regexpName,
-              variableDefinitions: variableDefinitions);
-          final String? value = _parseStringAttr(
-              source: line,
-              pattern: regexpValue,
-              variableDefinitions: variableDefinitions);
+          final key = _parseStringAttr(
+            source: line,
+            pattern: regexpName,
+            variableDefinitions: variableDefinitions,
+          );
+          final value = _parseStringAttr(
+            source: line,
+            pattern: regexpValue,
+            variableDefinitions: variableDefinitions,
+          );
           variableDefinitions[key] = value;
         }
       } else if (line.startsWith(tagMediaDuration)) {
-        final String string =
-            _parseStringAttr(source: line, pattern: regexpMediaDuration)!;
+        final string = _parseStringAttr(
+          source: line,
+          pattern: regexpMediaDuration,
+        )!;
         segmentDurationUs = (double.parse(string) * 1000000).toInt();
         segmentTitle = _parseStringAttr(
-            source: line,
-            pattern: regexpMediaTitle,
-            defaultValue: '',
-            variableDefinitions: variableDefinitions);
+          source: line,
+          pattern: regexpMediaTitle,
+          defaultValue: '',
+          variableDefinitions: variableDefinitions,
+        );
       } else if (line.startsWith(tagKey)) {
-        final String? method = _parseStringAttr(
-            source: line,
-            pattern: regexpMethod,
-            variableDefinitions: variableDefinitions);
-        final String? keyFormat = _parseStringAttr(
-            source: line,
-            pattern: regexpKeyFormat,
-            defaultValue: keyFormatIdentity,
-            variableDefinitions: variableDefinitions);
+        final method = _parseStringAttr(
+          source: line,
+          pattern: regexpMethod,
+          variableDefinitions: variableDefinitions,
+        );
+        final keyFormat = _parseStringAttr(
+          source: line,
+          pattern: regexpKeyFormat,
+          defaultValue: keyFormatIdentity,
+          variableDefinitions: variableDefinitions,
+        );
         fullSegmentEncryptionKeyUri = null;
         fullSegmentEncryptionIV = null;
         if (methodNone == method) {
@@ -838,26 +934,29 @@ class HlsPlaylistParser {
           cachedDrmInitData = null;
         } else /* !METHOD_NONE.equals(method) */ {
           fullSegmentEncryptionIV = _parseStringAttr(
-              source: line,
-              pattern: regexpIv,
-              variableDefinitions: variableDefinitions);
+            source: line,
+            pattern: regexpIv,
+            variableDefinitions: variableDefinitions,
+          );
           if (keyFormatIdentity == keyFormat) {
             if (methodAes128 == method) {
               // The segment is fully encrypted using an identity key.
               fullSegmentEncryptionKeyUri = _parseStringAttr(
-                  source: line,
-                  pattern: regexpUri,
-                  variableDefinitions: variableDefinitions);
+                source: line,
+                pattern: regexpUri,
+                variableDefinitions: variableDefinitions,
+              );
             } else {
               // Do nothing. Samples are encrypted using an identity key, but this is not supported.
               // Hopefully, a traditional DRM alternative is also provided.
             }
           } else {
             encryptionScheme ??= _parseEncryptionScheme(method);
-            final SchemeData? schemeData = _parseDrmSchemeData(
-                line: line,
-                keyFormat: keyFormat,
-                variableDefinitions: variableDefinitions);
+            final schemeData = _parseDrmSchemeData(
+              line: line,
+              keyFormat: keyFormat,
+              variableDefinitions: variableDefinitions,
+            );
             if (schemeData != null) {
               cachedDrmInitData = null;
               currentSchemeDatas[keyFormat] = schemeData;
@@ -865,26 +964,29 @@ class HlsPlaylistParser {
           }
         }
       } else if (line.startsWith(tagByteRange)) {
-        final String byteRange = _parseStringAttr(
-            source: line,
-            pattern: regexpByteRange,
-            variableDefinitions: variableDefinitions)!;
-        final List<String> splitByteRange = byteRange.split('@');
+        final byteRange = _parseStringAttr(
+          source: line,
+          pattern: regexpByteRange,
+          variableDefinitions: variableDefinitions,
+        )!;
+        final splitByteRange = byteRange.split('@');
         segmentByteRangeLength = int.parse(splitByteRange[0]);
         if (splitByteRange.length > 1) {
           segmentByteRangeOffset = int.parse(splitByteRange[1]);
         }
       } else if (line.startsWith(tagDiscontinuitySequence)) {
         hasDiscontinuitySequence = true;
-        playlistDiscontinuitySequence =
-            int.parse(line.substring(line.indexOf(':') + 1));
+        playlistDiscontinuitySequence = int.parse(
+          line.substring(line.indexOf(':') + 1),
+        );
       } else if (line == tagDiscontinuity) {
         relativeDiscontinuitySequence ??= 0;
         relativeDiscontinuitySequence++;
       } else if (line.startsWith(tagProgramDateTime)) {
         if (playlistStartTimeUs == null) {
-          final int programDatetimeUs =
-              LibUtil.parseXsDateTime(line.substring(line.indexOf(':') + 1));
+          final programDatetimeUs = LibUtil.parseXsDateTime(
+            line.substring(line.indexOf(':') + 1),
+          );
           playlistStartTimeUs = programDatetimeUs - (segmentStartTimeUs ?? 0);
         }
       } else if (line == tagGap) {
@@ -908,21 +1010,28 @@ class HlsPlaylistParser {
 
         if (cachedDrmInitData?.schemeData.isNotEmpty != true &&
             currentSchemeDatas.isNotEmpty) {
-          final List<SchemeData> schemeDatas =
-              currentSchemeDatas.values.toList();
+          final schemeDatas = currentSchemeDatas.values.toList();
           cachedDrmInitData = DrmInitData(
-              schemeType: encryptionScheme, schemeData: schemeDatas);
+            schemeType: encryptionScheme,
+            schemeData: schemeDatas,
+          );
           if (playlistProtectionSchemes == null) {
-            final List<SchemeData> playlistSchemeDatas =
-                schemeDatas.map((it) => it.copyWithData(null)).toList();
+            final playlistSchemeDatas = schemeDatas
+                .map((it) => it.copyWithData(null))
+                .toList();
             playlistProtectionSchemes = DrmInitData(
-                schemeType: encryptionScheme, schemeData: playlistSchemeDatas);
+              schemeType: encryptionScheme,
+              schemeData: playlistSchemeDatas,
+            );
           }
         }
 
-        final String? url = _parseStringAttr(
-            source: line, variableDefinitions: variableDefinitions);
-        segments.add(Segment(
+        final url = _parseStringAttr(
+          source: line,
+          variableDefinitions: variableDefinitions,
+        );
+        segments.add(
+          Segment(
             url: url,
             initializationSegment: initializationSegment,
             title: segmentTitle,
@@ -934,7 +1043,9 @@ class HlsPlaylistParser {
             encryptionIV: segmentEncryptionIV,
             byterangeOffset: segmentByteRangeOffset,
             byterangeLength: segmentByteRangeLength,
-            hasGapTag: hasGapTag));
+            hasGapTag: hasGapTag,
+          ),
+        );
 
         if (segmentDurationUs != null) {
           segmentStartTimeUs ??= 0;
@@ -953,20 +1064,21 @@ class HlsPlaylistParser {
     }
 
     return HlsMediaPlaylist.create(
-        playlistType: playlistType,
-        baseUri: baseUri,
-        tags: tags,
-        startOffsetUs: startOffsetUs,
-        startTimeUs: playlistStartTimeUs,
-        hasDiscontinuitySequence: hasDiscontinuitySequence,
-        discontinuitySequence: playlistDiscontinuitySequence,
-        mediaSequence: mediaSequence,
-        version: version,
-        targetDurationUs: targetDurationUs,
-        hasIndependentSegments: hasIndependentSegmentsTag,
-        hasEndTag: hasEndTag,
-        hasProgramDateTime: playlistStartTimeUs != null,
-        protectionSchemes: playlistProtectionSchemes,
-        segments: segments);
+      playlistType: playlistType,
+      baseUri: baseUri,
+      tags: tags,
+      startOffsetUs: startOffsetUs,
+      startTimeUs: playlistStartTimeUs,
+      hasDiscontinuitySequence: hasDiscontinuitySequence,
+      discontinuitySequence: playlistDiscontinuitySequence,
+      mediaSequence: mediaSequence,
+      version: version,
+      targetDurationUs: targetDurationUs,
+      hasIndependentSegments: hasIndependentSegmentsTag,
+      hasEndTag: hasEndTag,
+      hasProgramDateTime: playlistStartTimeUs != null,
+      protectionSchemes: playlistProtectionSchemes,
+      segments: segments,
+    );
   }
 }

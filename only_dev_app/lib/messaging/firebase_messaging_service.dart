@@ -36,13 +36,33 @@ class FirebaseMessagingService {
     };
   }
 
+  /// Initializes Firebase itself. Fast; call this before `runApp` because
+  /// FirebaseAuth and friends need it.
+  static Future<void> initializeFirebase() async {
+    if (Firebase.apps.isNotEmpty) return;
+    await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform);
+  }
+
+  /// Sets up push messaging. Call this AFTER `runApp`, never await it before
+  /// the first frame: `requestPermission` waits for the user to answer the
+  /// iOS permission dialog (and can stall entirely on some simulators), which
+  /// used to leave the app stuck on a blank splash screen.
   static Future<void> initialize() async {
     try {
-      await Firebase.initializeApp(
-          options: DefaultFirebaseOptions.currentPlatform);
-      await SharedPreferences.getInstance();
-      FirebaseMessaging messaging = FirebaseMessaging.instance;
-      await messaging.requestPermission(
+      await initializeFirebase();
+      FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
+      LocalNotificationService.initialize(AppRoutes.router);
+
+      final message = await FirebaseMessaging.instance.getInitialMessage();
+      if (message != null && message.data.isNotEmpty) {
+        Future.delayed(const Duration(seconds: 1), () {
+          LocalNotificationService.handleNotificationTap(
+              jsonEncode(message.data));
+        });
+      }
+
+      await FirebaseMessaging.instance.requestPermission(
         alert: true,
         announcement: false,
         badge: true,
@@ -51,18 +71,25 @@ class FirebaseMessagingService {
         provisional: false,
         sound: true,
       );
-      FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
-      LocalNotificationService.initialize(AppRoutes.router);
-      final message = await FirebaseMessaging.instance.getInitialMessage();
-      if (message != null && message.data.isNotEmpty) {
-        Future.delayed(const Duration(seconds: 1), () {
-          LocalNotificationService.handleNotificationTap(
-              jsonEncode(message.data));
-        });
-      }
     } catch (e) {
       debugPrint('FirebaseMessagingService initialization error: $e');
     }
+  }
+
+  static String _resolveDeviceName() {
+    if (kIsWeb) return 'Web Browser';
+    return switch (defaultTargetPlatform) {
+      TargetPlatform.iOS => 'iOS Device',
+      TargetPlatform.android => 'Android Device',
+      TargetPlatform.macOS => 'macOS Desktop',
+      TargetPlatform.windows => 'Windows Desktop',
+      TargetPlatform.linux => 'Linux Desktop',
+      _ => 'Unknown Device',
+    };
+  }
+
+  static String _resolveAppVersion() {
+    return const String.fromEnvironment('APP_VERSION', defaultValue: '1.0.0');
   }
 
   /// Registers/updates this device session via `POST /api/v1/devices/register`.
@@ -74,6 +101,8 @@ class FirebaseMessagingService {
 
       final deviceId = await _getOrCreateDeviceId(prefs);
       final platform = _resolvePlatform();
+      final deviceName = _resolveDeviceName();
+      final appVersion = _resolveAppVersion();
       final token = await FirebaseMessaging.instance.getToken();
 
       if (token != null && token.isNotEmpty) {
@@ -83,6 +112,8 @@ class FirebaseMessagingService {
             deviceId: deviceId,
             fcmToken: token,
             platform: platform,
+            deviceName: deviceName,
+            appVersion: appVersion,
           );
           await prefs.setString(_lastSyncedTokenKey, token);
         }
@@ -101,6 +132,8 @@ class FirebaseMessagingService {
             deviceId: currentDeviceId,
             fcmToken: newToken,
             platform: platform,
+            deviceName: deviceName,
+            appVersion: appVersion,
           );
           await currentPrefs.setString(_lastSyncedTokenKey, newToken);
         } catch (e) {

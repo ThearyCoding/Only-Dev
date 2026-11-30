@@ -1,3 +1,4 @@
+import 'package:flutter/scheduler.dart';
 import 'dart:developer';
 import 'package:better_player/better_player.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -211,8 +212,12 @@ class CourseContentNotifier extends StateNotifier<CourseContentState> {
       return;
     }
 
+    // Don't dispose the current controller yet: we await below, and the
+    // player widget may rebuild with it in the meantime ("PlayerEngineController
+    // was used after being disposed"). Pause now, dispose after the swap.
+    final previousController = state.betterPlayerController;
     try {
-      state.betterPlayerController?.dispose();
+      previousController?.pause();
     } catch (_) {}
 
     final sectionIdx = state.sections.indexOf(section);
@@ -233,8 +238,8 @@ class CourseContentNotifier extends StateNotifier<CourseContentState> {
       startPosition * 1000,
     );
 
-    final dataSource = BetterPlayerDataSource(
-      BetterPlayerDataSourceType.network,
+    final dataSource = PlayerDataSource(
+      DataSourceType.network,
       lecture.videoUrl.trim(),
       cacheConfiguration: cacheConfiguration(lecture.videoUrl.trim()),
     );
@@ -244,12 +249,12 @@ class CourseContentNotifier extends StateNotifier<CourseContentState> {
       betterPlayerDataSource: dataSource,
     );
 
-    controller.addEventsListener((BetterPlayerEvent event) {
-      if (event.betterPlayerEventType == BetterPlayerEventType.progress) {
+    controller.addEventsListener((PlayerEvent event) {
+      if (event.betterPlayerEventType == PlayerEventType.progress) {
         final positionSec =
-            controller.videoPlayerController?.value.position.inSeconds ?? 0;
+            controller.videoPlayerValue?.position.inSeconds ?? 0;
         final durationSec =
-            controller.videoPlayerController?.value.duration?.inSeconds ?? 0;
+            controller.videoPlayerValue?.duration?.inSeconds ?? 0;
 
         if (positionSec > 0) {
           _sharedPreferencesService.saveVideoProgress(
@@ -274,7 +279,7 @@ class CourseContentNotifier extends StateNotifier<CourseContentState> {
               .catchError((_) {});
         }
       } else if (event.betterPlayerEventType ==
-          BetterPlayerEventType.finished) {
+          PlayerEventType.finished) {
         _enrollmentRepository
             .updateProgress(
               courseId,
@@ -302,6 +307,18 @@ class CourseContentNotifier extends StateNotifier<CourseContentState> {
       selectedLectureIndex: lectureIdx >= 0 ? lectureIdx : 0,
       betterPlayerController: controller,
     );
+
+    // The old BetterPlayer widget (keyed by lecture id) is replaced on the next
+    // frame and normally disposes its controller itself; this is a safety net
+    // (dispose is idempotent).
+    if (previousController != null) {
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        try {
+          previousController.dispose();
+        } catch (_) {}
+      });
+      SchedulerBinding.instance.scheduleFrame();
+    }
   }
 
   void _playNextLecture() {

@@ -30,6 +30,7 @@ npm run build
 ```
 
 ### Mobile App (`only_dev_app`)
+Flutter is pinned to **3.50.1 via FVM** (`only_dev_app/.fvmrc`); prefix commands with `fvm`.
 ```bash
 cd only_dev_app
 
@@ -65,7 +66,8 @@ flutter run
   - Plyr Surf Film 576p MP4: `https://cdn.plyr.io/static/demo/View_From_A_Blue_Moon_Trailer-576p.mp4`
   - Mux Adaptive HLS Stream: `https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8`
 - **Video & Media Pipeline**:
-  - Local patched package: `only_dev_app/packages/better_player` with defensive NaN progress bar clamping.
+  - Local patched package: `only_dev_app/packages/better_player` = upstream 1.39.0 + Only Dev patches (double-tap seek, long-press 2x, scrub preview, dark overflow sheet, feed `overlayBuilder`). See `packages/better_player/ONLY_DEV_PATCHES.md` before upgrading.
+  - TikTok-style Feed tab: `lib/features/feed/` (uses `BetterPlayerFeed` + `BetterPlayerPool`).
   - Universal Image Component: Always use `AppImageWidget` / `AppCircleAvatar` (`lib/widgets/app_widgets/app_image_widget.dart`). Never call raw `CachedNetworkImage` or `Image.network` in UI widgets.
   - Native Pull-To-Refresh: Use native `RefreshIndicator` and `ScrollController` threshold pagination. Never use third-party `pull_to_refresh` packages.
 

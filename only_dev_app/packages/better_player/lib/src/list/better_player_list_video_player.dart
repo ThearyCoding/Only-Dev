@@ -1,14 +1,37 @@
-import 'package:better_player/better_player.dart';
-import 'package:better_player/src/core/better_player_utils.dart';
-import 'package:flutter/material.dart';
+// Deprecated legacy class maintained for backwards compatibility.
+// ignore_for_file: deprecated_member_use_from_same_package
 
-///Special version of Better Player which is used to play video in list view.
+import 'package:better_player/better_player.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Special version of Better Player which is used to play video in list view.
+@Deprecated(
+  'Use BetterPlayerFeed for swipe feeds or BetterPlayerPool for custom list recycling. '
+  'BetterPlayerListVideoPlayer does not pool controllers and can exhaust hardware decoders.',
+)
 class BetterPlayerListVideoPlayer extends StatefulWidget {
+  @Deprecated(
+    'Use BetterPlayerFeed for swipe feeds or BetterPlayerPool for custom list recycling. '
+    'BetterPlayerListVideoPlayer does not pool controllers and can exhaust hardware decoders.',
+  )
+  const BetterPlayerListVideoPlayer(
+    this.dataSource, {
+    this.configuration = const PlayerConfiguration(),
+    this.playFraction = 0.6,
+    this.autoPlay = true,
+    this.autoPause = true,
+    this.betterPlayerListVideoPlayerController,
+    super.key,
+  }) : assert(
+         playFraction >= 0.0 && playFraction <= 1.0,
+         "Play fraction can't be null and must be between 0.0 and 1.0",
+       );
+
   ///Video to show
-  final BetterPlayerDataSource dataSource;
+  final PlayerDataSource dataSource;
 
   ///Video player configuration
-  final BetterPlayerConfiguration configuration;
+  final PlayerConfiguration configuration;
 
   ///Fraction of the screen height that will trigger play/pause. For example
   ///if playFraction is 0.6 video will be played if 60% of player height is
@@ -22,22 +45,10 @@ class BetterPlayerListVideoPlayer extends StatefulWidget {
   final bool autoPause;
 
   final BetterPlayerListVideoPlayerController?
-      betterPlayerListVideoPlayerController;
-
-  const BetterPlayerListVideoPlayer(
-    this.dataSource, {
-    this.configuration = const BetterPlayerConfiguration(),
-    this.playFraction = 0.6,
-    this.autoPlay = true,
-    this.autoPause = true,
-    this.betterPlayerListVideoPlayerController,
-    Key? key,
-  })  : assert(playFraction >= 0.0 && playFraction <= 1.0,
-            "Play fraction can't be null and must be between 0.0 and 1.0"),
-        super(key: key);
+  betterPlayerListVideoPlayerController;
 
   @override
-  _BetterPlayerListVideoPlayerState createState() =>
+  State<BetterPlayerListVideoPlayer> createState() =>
       _BetterPlayerListVideoPlayerState();
 }
 
@@ -55,13 +66,13 @@ class _BetterPlayerListVideoPlayerState
         playerVisibilityChangedBehavior: onVisibilityChanged,
       ),
       betterPlayerDataSource: widget.dataSource,
-      betterPlayerPlaylistConfiguration:
-          const BetterPlayerPlaylistConfiguration(),
+      betterPlayerPlaylistConfiguration: const PlayerPlaylistConfiguration(),
     );
 
     if (widget.betterPlayerListVideoPlayerController != null) {
-      widget.betterPlayerListVideoPlayerController!
-          .setBetterPlayerController(_betterPlayerController);
+      widget.betterPlayerListVideoPlayerController!.setBetterPlayerController(
+        _betterPlayerController,
+      );
     }
   }
 
@@ -76,25 +87,26 @@ class _BetterPlayerListVideoPlayerState
   Widget build(BuildContext context) {
     super.build(context);
     return AspectRatio(
-      aspectRatio: _betterPlayerController!.getAspectRatio() ??
-          BetterPlayerUtils.calculateAspectRatio(context),
+      aspectRatio:
+          _betterPlayerController!.getAspectRatio() ??
+          PlayerUiUtils.calculateAspectRatio(context),
       child: BetterPlayer(
-        key: Key("${_getUniqueKey()}_player"),
+        key: Key('${_getUniqueKey()}_player'),
         controller: _betterPlayerController!,
       ),
     );
   }
 
-  void onVisibilityChanged(double visibleFraction) async {
-    final bool? isPlaying = _betterPlayerController!.isPlaying();
-    final bool? initialized = _betterPlayerController!.isVideoInitialized();
+  Future<void> onVisibilityChanged(double visibleFraction) async {
+    final isPlaying = _betterPlayerController!.isPlaying();
+    final initialized = _betterPlayerController!.isVideoInitialized();
     if (visibleFraction >= widget.playFraction) {
       if (widget.autoPlay && initialized! && !isPlaying! && !_isDisposing) {
-        _betterPlayerController!.play();
+        await _betterPlayerController!.play();
       }
     } else {
       if (widget.autoPause && initialized! && isPlaying! && !_isDisposing) {
-        _betterPlayerController!.pause();
+        await _betterPlayerController!.pause();
       }
     }
   }

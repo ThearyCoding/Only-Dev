@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// YouTube / `double_tap_player_view` style double-tap seek overlay with a
 /// full-height curved oval backdrop, tap ripple, animated chevrons, and
@@ -91,8 +91,9 @@ class _BetterPlayerDoubleTapSeekOverlayState
                   );
 
             return Align(
-              alignment:
-                  widget.isLeft ? Alignment.centerLeft : Alignment.centerRight,
+              alignment: widget.isLeft
+                  ? Alignment.centerLeft
+                  : Alignment.centerRight,
               child: SizedBox(
                 width: ovalWidth,
                 height: constraints.maxHeight,
@@ -101,9 +102,7 @@ class _BetterPlayerDoubleTapSeekOverlayState
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
-                      Container(
-                        color: Colors.white.withValues(alpha: 0.14),
-                      ),
+                      Container(color: Colors.white.withValues(alpha: 0.14)),
                       if (widget.tapLocalPosition != null)
                         AnimatedBuilder(
                           animation: _rippleController,
@@ -111,8 +110,9 @@ class _BetterPlayerDoubleTapSeekOverlayState
                             return CustomPaint(
                               painter: _TapRipplePainter(
                                 center: widget.tapLocalPosition!,
-                                progress: Curves.easeOutCubic
-                                    .transform(_rippleController.value),
+                                progress: Curves.easeOutCubic.transform(
+                                  _rippleController.value,
+                                ),
                                 isLeft: widget.isLeft,
                                 parentWidth: widget.parentWidth,
                               ),
@@ -129,19 +129,20 @@ class _BetterPlayerDoubleTapSeekOverlayState
                                 return Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: List.generate(3, (index) {
-                                    final int directionalIndex =
-                                        widget.isLeft ? (2 - index) : index;
+                                    final int directionalIndex = widget.isLeft
+                                        ? (2 - index)
+                                        : index;
                                     final double phaseOffset =
                                         directionalIndex * 0.25;
                                     final double phase =
                                         ((_chevronController.value -
-                                                    phaseOffset) %
-                                                1.0) *
-                                            2 *
-                                            math.pi;
+                                                phaseOffset) %
+                                            1.0) *
+                                        2 *
+                                        math.pi;
                                     final double wave =
                                         (math.sin(phase - math.pi / 2) + 1.0) /
-                                            2.0;
+                                        2.0;
                                     final double opacity = 0.25 + (0.75 * wave);
                                     final double scale = 0.9 + (0.15 * wave);
                                     return Transform.scale(
@@ -169,10 +170,7 @@ class _BetterPlayerDoubleTapSeekOverlayState
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600,
                                 shadows: [
-                                  Shadow(
-                                    color: Colors.black54,
-                                    blurRadius: 4,
-                                  ),
+                                  Shadow(color: Colors.black54, blurRadius: 4),
                                 ],
                               ),
                             ),
@@ -207,8 +205,9 @@ class _TapRipplePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (progress <= 0 || progress >= 1) return;
-    final double localX =
-        isLeft ? center.dx : (center.dx - (parentWidth - size.width));
+    final double localX = isLeft
+        ? center.dx
+        : (center.dx - (parentWidth - size.width));
     final Offset adjustedCenter = Offset(
       localX.clamp(0.0, size.width),
       center.dy.clamp(0.0, size.height),

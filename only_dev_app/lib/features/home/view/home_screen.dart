@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:only_dev_app/features/home/view/main_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:only_dev_app/core/app_style.dart';
 
@@ -9,15 +10,13 @@ import 'package:only_dev_app/features/enrollments/provider/registration_provider
 import 'package:only_dev_app/widgets/tabs-widget/tab_item.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:go_router/go_router.dart';
-import 'package:iconly/iconly.dart';
+import 'package:flutter/cupertino.dart';
 
 import 'package:only_dev_app/di/dependency_injection.dart';
 import 'package:only_dev_app/generated/l10n.dart';
 import 'package:only_dev_app/routes/app_routes.dart';
 import 'package:only_dev_app/widgets/banner-widget/banner_widget.dart';
-import 'package:only_dev_app/widgets/tabs-widget/tab_item_lessons_widget.dart';
-import 'package:only_dev_app/widgets/tabs-widget/tab_item_popular_widger.dart';
-import 'package:only_dev_app/widgets/tabs-widget/tab_item_recent_widget.dart';
+import 'package:only_dev_app/widgets/tabs-widget/home_course_list_tab.dart';
 import 'package:only_dev_app/widgets/user-profile/profile_image.dart';
 import 'package:only_dev_app/widgets/categories-widget/category_widget.dart';
 import 'package:flutter/scheduler.dart';
@@ -99,9 +98,10 @@ class HomePageState extends ConsumerState<HomePage>
             splashRadius: 20,
             padding: EdgeInsets.zero,
             color: Theme.of(context).iconTheme.color,
-            icon: const Icon(IconlyBold.notification, color: Colors.grey),
+            icon: const Icon(CupertinoIcons.bell_fill, color: Colors.grey),
             onPressed: () {
-              ref.read(bottomNavIndexProvider.notifier).state = 2;
+              ref.read(bottomNavIndexProvider.notifier).state =
+                  MainPage.notificationsIndex;
               ref.read(notificationNotifierProvider).markAllAsRead();
             },
           ),
@@ -112,7 +112,8 @@ class HomePageState extends ConsumerState<HomePage>
                 if (user != null) {
                   return ProfileImage(
                     onTap: () {
-                      ref.read(bottomNavIndexProvider.notifier).state = 3;
+                      ref.read(bottomNavIndexProvider.notifier).state =
+                          MainPage.profileIndex;
                     },
                   );
                 } else {
@@ -166,6 +167,8 @@ class HomePageState extends ConsumerState<HomePage>
                         backgroundColor:
                             Theme.of(context).scaffoldBackgroundColor,
                         pinned: true,
+                        primary: false,
+                        toolbarHeight: 0,
                         automaticallyImplyLeading: false,
                         expandedHeight: expandedHeight + 50,
                         flexibleSpace: FlexibleSpaceBar(
@@ -188,7 +191,7 @@ class HomePageState extends ConsumerState<HomePage>
                           ),
                         ),
                         bottom: PreferredSize(
-                          preferredSize: const Size.fromHeight(60),
+                          preferredSize: const Size.fromHeight(64),
                           child: Container(
                             color: Theme.of(context).scaffoldBackgroundColor,
                             padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
@@ -252,9 +255,9 @@ class HomePageState extends ConsumerState<HomePage>
                   body: TabBarView(
                     controller: _tabController,
                     children: const [
-                      TabItemLessonsWidget(),
-                      TabItemRecentWidget(),
-                      TabItemPopularWidget(),
+                      HomeCourseListTab(type: HomeCourseTabType.all),
+                      HomeCourseListTab(type: HomeCourseTabType.recent),
+                      HomeCourseListTab(type: HomeCourseTabType.popular),
                     ],
                   ),
                 ),

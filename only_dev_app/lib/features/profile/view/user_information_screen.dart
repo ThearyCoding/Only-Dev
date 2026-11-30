@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:iconly/iconly.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:only_dev_app/core/providers/app_providers.dart';
 import 'package:only_dev_app/features/profile/widgets/profile_header_card.dart';
 import 'package:only_dev_app/features/profile/widgets/profile_menu_group.dart';
@@ -226,7 +226,7 @@ class _UserInformationScreenState extends ConsumerState<UserInformationScreen> {
           ),
           IconButton(
             tooltip: localization.editProfile,
-            icon: const Icon(IconlyLight.edit, size: 20),
+            icon: const Icon(CupertinoIcons.pencil, size: 20),
             onPressed: () async {
               if (currentUser != null) {
                 userProviderState.setUserData(currentUser);
@@ -411,7 +411,7 @@ class _UserInformationScreenState extends ConsumerState<UserInformationScreen> {
           title: localization.yourAccount,
           items: [
             ProfileMenuItem(
-              icon: IconlyLight.profile,
+              icon: CupertinoIcons.person,
               iconColor: const Color(0xFF3B82F6),
               title: localization.editProfile,
               subtitle: 'Update your name, headline and bio',
@@ -560,7 +560,7 @@ class _UserInformationScreenState extends ConsumerState<UserInformationScreen> {
           title: localization.yourAccount,
           items: [
             ProfileMenuItem(
-              icon: IconlyLight.profile,
+              icon: CupertinoIcons.person,
               iconColor: const Color(0xFF3B82F6),
               title: localization.editProfile,
               subtitle: 'Update your name, headline and bio',
