@@ -34,6 +34,7 @@ class MyAppState extends ConsumerState<MyApp> {
       ref.read(internetConnectionNotifierProvider);
       ref.read(authNotifierProvider).loadUserLoginStatus();
       ref.read(userProfileProvider.notifier).loadProfile();
+      FirebaseMessagingService.syncFcmToken();
     });
   }
 

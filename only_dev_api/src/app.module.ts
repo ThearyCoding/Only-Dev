@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
 import { RedisModule } from './common/redis/redis.module.js';
+import { NotificationsModule } from './common/notifications/notifications.module.js';
 import { RolesModule } from './features/roles/roles.module.js';
 import { UsersModule } from './features/users/users.module.js';
 import { AuthModule } from './features/auth/auth.module.js';
@@ -10,6 +11,7 @@ import { EnrollmentsModule } from './features/enrollments/enrollments.module.js'
 import { QuizzesModule } from './features/quizzes/quizzes.module.js';
 import { StorageModule } from './features/storage/storage.module.js';
 import { HomeModule } from './features/home/home.module.js';
+import { DevicesModule } from './features/devices/devices.module.js';
 import { SeedModule } from './seed/seed.module.js';
 import { AppController } from './app.controller.js';
 
@@ -40,6 +42,7 @@ import { AppController } from './app.controller.js';
 
     // Global Redis caching & token blacklist
     RedisModule,
+    NotificationsModule,
 
     // Feature Modules
     RolesModule,
@@ -50,6 +53,7 @@ import { AppController } from './app.controller.js';
     QuizzesModule,
     StorageModule,
     HomeModule,
+    DevicesModule,
     SeedModule,
   ],
   controllers: [AppController],

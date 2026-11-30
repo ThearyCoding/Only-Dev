@@ -341,9 +341,10 @@ This document tracks all completed milestones, current architectural implementat
 
 1. [x] **Automated Jenkins CI/CD Pipelines**:
    - Provisioned multi-environment pipelines (`Jenkinsfile`, `jenkins/Jenkinsfile.backend`, `jenkins/Jenkinsfile.web`, `jenkins/Jenkinsfile.android`, `jenkins/Jenkinsfile.ios`) and production multi-stage `only_dev_api/Dockerfile`.
-2. [ ] **Push Notifications (FCM) End-to-End**:
-   - Save FCM device tokens to user document (`PATCH /api/v1/users/me` with `fcmToken`).
-   - Trigger push notifications from NestJS backend on enrollment confirmation and course updates.
+2. [x] **Push Notifications (FCM) End-to-End**:
+   - Dedicated `Device` collection (`DevicesModule`, `GET /api/v1/devices`, `POST /api/v1/devices/register`, `DELETE /api/v1/devices/:deviceId`) managing multi-device sessions and FCM tokens.
+   - NestJS `NotificationsService` (`firebase-admin` multicast) sends non-blocking enrollment push notifications to all active user devices and deactivates stale tokens.
+   - Flutter `DeviceModel`, `DeviceRepository`, and `FirebaseMessagingService.syncFcmToken()` / `unregisterFcmToken()` sync per-device tokens on startup, login, register, and token refresh.
 3. [x] **Offline Caching & Performance**:
    - Implemented SQLite-backed `SqfliteCourseCacheService` (`lib/service/local/course_cache_service.dart`) integrated into `CourseRepositoryImpl` for offline course catalog and curriculum access.
 

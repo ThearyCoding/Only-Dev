@@ -14,6 +14,7 @@ import '../data/datasources/auth_remote_data_source.dart';
 import '../data/datasources/storage_remote_data_source.dart';
 import '../data/datasources/user_remote_data_source.dart';
 import '../data/datasources/quiz_remote_data_source.dart';
+import '../data/datasources/device_remote_data_source.dart';
 import '../data/repositories/course_repository.dart';
 import '../data/repositories/enrollment_repository.dart';
 import '../data/repositories/auth_repository.dart';
@@ -21,6 +22,7 @@ import '../data/repositories/storage_repository.dart';
 import '../data/repositories/user_repository.dart';
 import '../data/repositories/quiz_repository.dart';
 import '../data/repositories/post_repository.dart';
+import '../data/repositories/device_repository.dart';
 import '../features/courses/viewmodel/courses_viewmodel.dart';
 import '../features/courses/viewmodel/course_detail_viewmodel.dart';
 import '../features/enrollments/viewmodel/enrollments_viewmodel.dart';
@@ -54,6 +56,8 @@ Future<void> setupLocator() async {
       () => UserRemoteDataSourceImpl(locator<DioClient>()));
   locator.registerLazySingleton<QuizRemoteDataSource>(
       () => QuizRemoteDataSourceImpl(locator<DioClient>()));
+  locator.registerLazySingleton<DeviceRemoteDataSource>(
+      () => DeviceRemoteDataSourceImpl(locator<DioClient>()));
 
   // Local Offline Cache Services
   locator.registerLazySingleton<CourseCacheService>(
@@ -79,6 +83,8 @@ Future<void> setupLocator() async {
       () => QuizRepositoryImpl(locator<QuizRemoteDataSource>()));
   locator.registerLazySingleton<PostRepository>(
       () => PostRepositoryImpl());
+  locator.registerLazySingleton<DeviceRepository>(
+      () => DeviceRepositoryImpl(locator<DeviceRemoteDataSource>()));
 
   // MVVM ViewModels (Factories provide fresh instance per screen lifecycle)
   locator.registerFactory<CoursesViewModel>(

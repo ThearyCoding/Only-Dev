@@ -10,6 +10,8 @@ import { UserCourseProgress, UserCourseProgressDocument } from '../schemas/progr
 import { Course, CourseDocument } from '../../courses/schemas/course.schema.js';
 import { CreateEnrollmentDto, UpdateProgressDto } from '../dto/enrollment.dto.js';
 import { RedisService } from '../../../common/redis/redis.service.js';
+import { NotificationsService } from '../../../common/notifications/notifications.service.js';
+import { DevicesService } from '../../devices/service/devices.service.js';
 
 @Injectable()
 export class EnrollmentsService {
@@ -19,6 +21,8 @@ export class EnrollmentsService {
     private progressModel: Model<UserCourseProgressDocument>,
     @InjectModel(Course.name) private courseModel: Model<CourseDocument>,
     private readonly redisService: RedisService,
+    private readonly notificationsService: NotificationsService,
+    private readonly devicesService: DevicesService,
   ) {}
 
   async enroll(userId: string, dto: CreateEnrollmentDto): Promise<EnrollmentDocument> {
@@ -81,7 +85,37 @@ export class EnrollmentsService {
     await this.redisService.del(`user:${userId}:enrolled_courses`);
     await this.redisService.delByPattern('catalog:courses:*');
 
+    // Non-blocking multi-device push notification
+    void this.sendEnrollmentNotification(userId, course);
+
     return saved;
+  }
+
+  private async sendEnrollmentNotification(
+    userId: string,
+    course: CourseDocument,
+  ): Promise<void> {
+    try {
+      const tokens = await this.devicesService.getActiveTokensForUser(userId);
+      if (tokens.length === 0) return;
+
+      const result = await this.notificationsService.sendPushToTokens({
+        tokens,
+        title: 'Enrolled Successfully!',
+        body: `You are now enrolled in ${course.title}. Start learning!`,
+        data: {
+          courseId: course._id.toString(),
+          categoryId: course.category ?? '',
+          title: course.title,
+        },
+      });
+
+      if (result.invalidTokens.length > 0) {
+        await this.devicesService.deactivateTokens(result.invalidTokens);
+      }
+    } catch {
+      // Never fail enrollment when push notification delivery fails.
+    }
   }
 
   async isEnrolled(userId: string, courseId: string): Promise<{ isEnrolled: boolean; isRegistered: boolean; enrollmentId?: string }> {

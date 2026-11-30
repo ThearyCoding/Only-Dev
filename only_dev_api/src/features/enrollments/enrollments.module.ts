@@ -5,6 +5,7 @@ import { UserCourseProgress, UserCourseProgressSchema } from './schemas/progress
 import { EnrollmentsService } from './service/enrollments.service.js';
 import { EnrollmentsController } from './controller/enrollments.controller.js';
 import { CoursesModule } from '../courses/courses.module.js';
+import { DevicesModule } from '../devices/devices.module.js';
 
 @Module({
   imports: [
@@ -13,6 +14,7 @@ import { CoursesModule } from '../courses/courses.module.js';
       { name: UserCourseProgress.name, schema: UserCourseProgressSchema },
     ]),
     CoursesModule,
+    DevicesModule,
   ],
   controllers: [EnrollmentsController],
   providers: [EnrollmentsService],

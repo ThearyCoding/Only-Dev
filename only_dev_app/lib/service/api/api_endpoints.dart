@@ -18,6 +18,11 @@ class ApiEndpoints {
   static const String users = '/users';
   static const String userProfile = '/users/me';
 
+  // Devices (Multi-Device Sessions & FCM)
+  static const String devices = '/devices';
+  static const String registerDevice = '/devices/register';
+  static String unregisterDevice(String deviceId) => '/devices/$deviceId';
+
   // Roles (Dynamic RBAC)
   static const String roles = '/roles';
   static const String availablePermissions = '/roles/permissions/available';

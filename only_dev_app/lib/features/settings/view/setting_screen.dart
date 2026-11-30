@@ -47,6 +47,25 @@ class SettingsScreen extends ConsumerWidget {
               },
             ),
           ),
+          const SizedBox(height: 12),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+            child: Text(
+              'Security & Sessions',
+              style: Theme.of(context).textTheme.bodyLarge,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: CustomListTile(
+              trailingText: 'Manage',
+              leadingIcon: const Icon(Icons.devices_rounded),
+              title: 'Device Management',
+              onTap: () {
+                context.push(RoutesPath.deviceManagementScreen);
+              },
+            ),
+          ),
         ],
       ),
     );

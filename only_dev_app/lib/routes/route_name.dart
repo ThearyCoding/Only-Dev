@@ -23,4 +23,5 @@ class RouteName {
   static const String resultquizscreen = "result-quiz-screen";
   static const String reviewquestionscreen = "review-question-screen";
   static const String languageSelectionScreen = 'language-selection-screen';
+  static const String deviceManagementScreen = 'device-management';
 }
