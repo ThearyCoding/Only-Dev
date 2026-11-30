@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:only_dev_app/core/providers/app_providers.dart';
 import 'package:only_dev_app/core/viewmodel/base_view.dart';
 import 'package:only_dev_app/data/models/models.dart';
 import 'package:only_dev_app/generated/l10n.dart';
@@ -131,12 +133,20 @@ class _CoursesViewState extends State<CoursesView> {
                 final course = model.courses[index];
                 final admin = UserModel.empty();
 
-                return CourseCardV2(
-                  course: course,
-                  admin: admin,
-                  quizCount: 0,
-                  isRegistered: false,
-                  totalLectures: course.totalLessons ?? 0,
+                return Consumer(
+                  builder: (context, ref, _) {
+                    final enrollmentProvider =
+                        ref.watch(enrollmentNotifierProvider);
+                    final isEnrolled = course.isRegistered ||
+                        enrollmentProvider.isEnrolled(course.id);
+                    return CourseCardV2(
+                      course: course,
+                      admin: admin,
+                      quizCount: 0,
+                      isRegistered: isEnrolled,
+                      totalLectures: course.totalLessons ?? 0,
+                    );
+                  },
                 );
               },
             ),

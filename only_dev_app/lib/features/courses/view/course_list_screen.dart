@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:tab_indicator_styler/tab_indicator_styler.dart';
+import 'package:only_dev_app/core/app_style.dart';
 import 'package:only_dev_app/core/providers/app_providers.dart';
-import 'package:only_dev_app/generated/l10n.dart';
 import 'package:only_dev_app/widgets/course-widget/course_list_widget.dart';
 import 'package:only_dev_app/widgets/loadings-widget/build_shimmer_course_card_v2.dart';
 import 'package:only_dev_app/widgets/loadings-widget/build_tap_shimmer_widget.dart';
-import 'package:only_dev_app/features/search/view/search_page.dart';
 
 class CourseListScreen extends ConsumerStatefulWidget {
   const CourseListScreen({super.key});
@@ -33,41 +31,30 @@ class _CourseListScreenState extends ConsumerState<CourseListScreen>
   @override
   Widget build(BuildContext context) {
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
-    final localization = AppLocalizations.of(context);
-    final registrationProvider = ref.watch(registrationNotifierProvider);
+    final enrollmentProvider = ref.watch(enrollmentNotifierProvider);
     final provider = ref.watch(courseListNotifierProvider);
     return Scaffold(
       appBar: AppBar(
         elevation: 0,
+        scrolledUnderElevation: 0,
         automaticallyImplyLeading: false,
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         title: Text(
-          localization.allCourses,
+          'Explore',
           style: TextStyle(
-            color: isDarkMode ? Colors.white : Colors.black,
+            fontSize: 20,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.3,
+            color: isDarkMode ? Colors.white : const Color(0xFF0F172A),
           ),
         ),
-        actions: [
-          IconButton(
-            tooltip: localization.searchCourses,
-            splashRadius: 20,
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                    builder: (context) => const SearchPage()),
-              );
-            },
-            icon: const Icon(Icons.search, size: 26),
-          ),
-        ],
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(kToolbarHeight),
+          preferredSize: const Size.fromHeight(52),
           child: Builder(
             builder: (context) {
               if (provider.isLoadingCategories) {
                 return const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 15),
+                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                   child: BuildTapShimmerWidget(),
                 );
               }
@@ -76,34 +63,56 @@ class _CourseListScreenState extends ConsumerState<CourseListScreen>
                 return const SizedBox.shrink();
               }
 
-              return TabBar(
-                onTap: (index) {
-                  provider.onTabTapped(index);
-                },
-                splashFactory: NoSplash.splashFactory,
-                overlayColor: WidgetStateProperty.resolveWith<Color?>(
-                    (Set<WidgetState> states) {
-                  return states.contains(WidgetState.focused)
-                      ? null
-                      : Colors.transparent;
-                }),
-                indicator: RectangularIndicator(
-                    bottomLeftRadius: 10,
-                    bottomRightRadius: 10,
-                    topLeftRadius: 10,
-                    topRightRadius: 10,
-                    verticalPadding: 5,
-                    horizontalPadding: 5,
-                    color: Colors.blueAccent.shade400.withOpacity(.3)),
-                indicatorColor: Colors.blueAccent[500],
-                controller: provider.tabController,
-                isScrollable: true,
-                tabs: provider.categories
-                    .map((category) => Tab(
-                          text: category.title,
-                          height: 40,
-                        ))
-                    .toList(),
+              return Container(
+                alignment: Alignment.centerLeft,
+                padding: const EdgeInsets.only(top: 6, bottom: 10),
+                decoration: BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(
+                      color: isDarkMode ? Colors.white10 : Colors.grey.shade200,
+                    ),
+                  ),
+                ),
+                child: TabBar(
+                  controller: provider.tabController,
+                  isScrollable: true,
+                  tabAlignment: TabAlignment.start,
+                  onTap: provider.onTabTapped,
+                  dividerColor: Colors.transparent,
+                  indicatorSize: TabBarIndicatorSize.tab,
+                  splashFactory: NoSplash.splashFactory,
+                  overlayColor: WidgetStateProperty.all(Colors.transparent),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  labelPadding: const EdgeInsets.symmetric(horizontal: 16),
+                  labelColor: Colors.white,
+                  unselectedLabelColor:
+                      isDarkMode ? Colors.white60 : const Color(0xFF64748B),
+                  labelStyle: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  unselectedLabelStyle: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                  ),
+                  indicator: BoxDecoration(
+                    color: AppStyle.primaryColor,
+                    borderRadius: BorderRadius.circular(20),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppStyle.primaryColor.withValues(alpha: 0.28),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  tabs: provider.categories
+                      .map((category) => Tab(
+                            text: category.title,
+                            height: 36,
+                          ))
+                      .toList(),
+                ),
               );
             },
           ),
@@ -125,7 +134,7 @@ class _CourseListScreenState extends ConsumerState<CourseListScreen>
                 return CourseListWidget(
                   categoryId: category.id,
                   index: index,
-                  registrationProvider: registrationProvider,
+                  enrollmentProvider: enrollmentProvider,
                   allCoursesProvider: provider,
                 );
               }).toList(),

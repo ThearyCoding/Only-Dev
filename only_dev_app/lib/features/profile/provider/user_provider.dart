@@ -8,6 +8,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:only_dev_app/core/global_navigation.dart';
+import 'package:only_dev_app/messaging/firebase_messaging_service.dart';
 import 'package:only_dev_app/routes/app_routes.dart';
 import 'package:only_dev_app/model/user_model.dart';
 import 'package:only_dev_app/features/auth/provider/auth_provider.dart';
@@ -186,6 +187,13 @@ class UserProvider with ChangeNotifier {
     _userModel = null;
     _isLoading = false;
     notifyListeners();
+
+    // Unregister this device session from backend before clearing JWT
+    try {
+      await FirebaseMessagingService.unregisterFcmToken();
+    } catch (e) {
+      log('Error unregistering device FCM token: $e');
+    }
 
     // Clear backend JWT tokens
     try {

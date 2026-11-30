@@ -734,6 +734,7 @@ class _CourseDetailViewState extends ConsumerState<CourseDetailView> {
                     stopLoading();
 
                     if (success) {
+                      ref.read(enrollmentNotifierProvider).fetchMyEnrollments();
                       AppToastUtils.success('Successfully enrolled!');
                     }
                   },

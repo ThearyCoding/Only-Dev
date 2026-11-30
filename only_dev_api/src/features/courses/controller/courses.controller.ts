@@ -33,8 +33,12 @@ export class CoursesController {
     @Query('level') level?: string,
     @Query('search') search?: string,
     @Query('status') status?: string,
+    @CurrentUser() user?: CurrentUserPayload,
   ) {
-    return this.coursesService.findAll({ page, limit, category, level, search, status });
+    return this.coursesService.findAll(
+      { page, limit, category, level, search, status },
+      user?.userId,
+    );
   }
 
   @Public()

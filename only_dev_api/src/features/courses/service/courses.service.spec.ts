@@ -40,6 +40,7 @@ describe('CoursesService - findById with Enrollment Check', () => {
 
     mockEnrollmentModel = {
       findOne: vi.fn(),
+      find: vi.fn(),
     };
 
     mockRedisService = {
@@ -185,6 +186,45 @@ describe('CoursesService - findById with Enrollment Check', () => {
       });
 
       await expect(service.findById(validCourseId, true)).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  describe('findAll with isEnrolled flag', () => {
+    it('sets isEnrolled=true for enrolled courses and false for others when userId is provided', async () => {
+      const otherCourseId = new mongoose.Types.ObjectId().toString();
+      mockRedisService.get.mockResolvedValue({
+        courses: [
+          { _id: validCourseId, title: 'Enrolled Course' },
+          { _id: otherCourseId, title: 'Not Enrolled Course' },
+        ],
+        total: 2,
+        page: 1,
+        totalPages: 1,
+      });
+
+      mockEnrollmentModel.find.mockReturnValue({
+        select: vi.fn().mockReturnValue({
+          lean: vi.fn().mockReturnValue({
+            exec: vi.fn().mockResolvedValue([{ courseId: validCourseId }]),
+          }),
+        }),
+      });
+
+      const result = await service.findAll({}, validUserId);
+      expect(result.courses[0].isEnrolled).toBe(true);
+      expect(result.courses[1].isEnrolled).toBe(false);
+    });
+
+    it('sets isEnrolled=false for all courses when no userId is provided', async () => {
+      mockRedisService.get.mockResolvedValue({
+        courses: [{ _id: validCourseId, title: 'Course 1' }],
+        total: 1,
+        page: 1,
+        totalPages: 1,
+      });
+
+      const result = await service.findAll({});
+      expect(result.courses[0].isEnrolled).toBe(false);
     });
   });
 });

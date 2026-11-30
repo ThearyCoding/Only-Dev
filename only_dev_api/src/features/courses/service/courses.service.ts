@@ -29,14 +29,17 @@ export class CoursesService {
       .replace(/^-+|-+$/g, '');
   }
 
-  async findAll(query: {
-    page?: number;
-    limit?: number;
-    category?: string;
-    level?: string;
-    search?: string;
-    status?: string;
-  }): Promise<{ courses: any[]; total: number; page: number; totalPages: number }> {
+  async findAll(
+    query: {
+      page?: number;
+      limit?: number;
+      category?: string;
+      level?: string;
+      search?: string;
+      status?: string;
+    },
+    userId?: string,
+  ): Promise<{ courses: any[]; total: number; page: number; totalPages: number }> {
     const page = Math.max(1, Number(query.page || 1));
     const limit = Math.max(1, Math.min(100, Number(query.limit || 20)));
 
@@ -56,30 +59,86 @@ export class CoursesService {
     }
 
     const cacheKey = `catalog:courses:${JSON.stringify(filter)}:p${page}:l${limit}`;
-    const cached = await this.redisService.get<any>(cacheKey);
-    if (cached) return cached;
+    let result = await this.redisService.get<any>(cacheKey);
 
-    const [courses, total] = await Promise.all([
-      this.courseModel
-        .find(filter)
-        .populate('instructorId', 'fullName avatarUrl headline bio')
-        .sort({ createdAt: -1 })
-        .skip((page - 1) * limit)
-        .limit(limit)
-        .lean()
-        .exec(),
-      this.courseModel.countDocuments(filter),
-    ]);
+    if (!result) {
+      const [courses, total] = await Promise.all([
+        this.courseModel
+          .find(filter)
+          .populate('instructorId', 'fullName avatarUrl headline bio')
+          .sort({ createdAt: -1 })
+          .skip((page - 1) * limit)
+          .limit(limit)
+          .lean()
+          .exec(),
+        this.courseModel.countDocuments(filter),
+      ]);
 
-    const result = {
-      courses,
-      total,
-      page,
-      totalPages: Math.ceil(total / limit),
+      result = {
+        courses,
+        total,
+        page,
+        totalPages: Math.ceil(total / limit),
+      };
+
+      await this.redisService.set(cacheKey, result, 300); // 5 minutes cache
+    }
+
+    const enrichedCourses = await this.attachEnrollmentFlags(
+      result.courses ?? [],
+      userId,
+    );
+
+    return {
+      ...result,
+      courses: enrichedCourses,
     };
+  }
 
-    await this.redisService.set(cacheKey, result, 300); // 5 minutes cache
-    return result;
+  async getEnrolledCourseIdSet(
+    courseIds: string[],
+    userId?: string,
+  ): Promise<Set<string>> {
+    if (
+      !userId ||
+      courseIds.length === 0 ||
+      !mongoose.isValidObjectId(userId)
+    ) {
+      return new Set<string>();
+    }
+
+    const validCourseObjectIds = courseIds
+      .filter((id) => mongoose.isValidObjectId(id))
+      .map((id) => new mongoose.Types.ObjectId(id));
+
+    if (validCourseObjectIds.length === 0) {
+      return new Set<string>();
+    }
+
+    const enrollments = await this.enrollmentModel
+      .find({
+        userId: new mongoose.Types.ObjectId(userId),
+        courseId: { $in: validCourseObjectIds },
+        status: 'active',
+      })
+      .select('courseId')
+      .lean()
+      .exec();
+
+    return new Set(
+      enrollments.map((e: any) => e.courseId?.toString()).filter(Boolean),
+    );
+  }
+
+  async attachEnrollmentFlags(courses: any[], userId?: string): Promise<any[]> {
+    if (courses.length === 0) return courses;
+    const courseIds = courses.map((c) => c._id?.toString() ?? '').filter(Boolean);
+    const enrolledIds = await this.getEnrolledCourseIdSet(courseIds, userId);
+
+    return courses.map((c) => ({
+      ...c,
+      isEnrolled: enrolledIds.has(c._id?.toString() ?? ''),
+    }));
   }
 
   async findById(courseId: string, includeCurriculum = true, userId?: string): Promise<any> {

@@ -6,6 +6,7 @@ import 'package:only_dev_app/model/registration_model.dart';
 import 'package:only_dev_app/service/api/api_endpoints.dart';
 import 'package:only_dev_app/service/api/dio_client.dart';
 import 'package:only_dev_app/utils/app_toast_utils.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class EnrollmentProvider extends ChangeNotifier {
   final DioClient _dioClient = locator<DioClient>();
@@ -22,12 +23,29 @@ class EnrollmentProvider extends ChangeNotifier {
   List<RegistrationModel> get registeredCourses =>
       enrolledCourses.map((e) => RegistrationModel.fromEnrollment(e)).toList();
 
+  bool isEnrolled(String courseId) {
+    return enrolledCourses.any((e) => e.courseId == courseId);
+  }
+
   bool isUserRegisteredForCourse(String courseId) {
     return enrolledCourses.any((e) => e.courseId == courseId && e.isRegistered);
   }
 
   /// Fetch all active course enrollments with progress from NestJS backend
   Future<void> fetchMyEnrollments() async {
+    try {
+      final prefs = locator.isRegistered<SharedPreferences>()
+          ? locator<SharedPreferences>()
+          : await SharedPreferences.getInstance();
+      final jwt = prefs.getString('jwt_access_token');
+      if (jwt == null || jwt.isEmpty) {
+        enrolledCourses = [];
+        isLoading = false;
+        notifyListeners();
+        return;
+      }
+    } catch (_) {}
+
     isLoading = true;
     errorMessage = null;
     notifyListeners();

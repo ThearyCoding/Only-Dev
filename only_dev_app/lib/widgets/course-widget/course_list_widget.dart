@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../generated/l10n.dart';
 import '../../model/user_model.dart';
 import 'package:only_dev_app/features/courses/provider/course_list_provider.dart';
-import 'package:only_dev_app/features/enrollments/provider/registration_provider.dart';
+import 'package:only_dev_app/features/enrollments/provider/enrollment_provider.dart';
 import 'package:only_dev_app/widgets/loadings-widget/build_shimmer_course_card_v2.dart';
 import '../cards/build_course_card_widget_ui_v2.dart';
 
@@ -11,14 +11,14 @@ class CourseListWidget extends StatefulWidget {
   final String categoryId;
   final int index;
   final CourseListProvider allCoursesProvider;
-  final RegistrationProvider registrationProvider;
+  final EnrollmentProvider enrollmentProvider;
 
   const CourseListWidget({
     super.key,
     required this.categoryId,
     required this.index,
     required this.allCoursesProvider,
-    required this.registrationProvider,
+    required this.enrollmentProvider,
   });
 
   @override
@@ -68,6 +68,7 @@ class CourseListWidgetState extends State<CourseListWidget> {
         }
 
         if (widget.allCoursesProvider.courses.isEmpty) {
+          final isDark = Theme.of(context).brightness == Brightness.dark;
           return RefreshIndicator(
             onRefresh: _onRefresh,
             child: SingleChildScrollView(
@@ -75,7 +76,52 @@ class CourseListWidgetState extends State<CourseListWidget> {
               child: SizedBox(
                 height: MediaQuery.of(context).size.height * 0.6,
                 child: Center(
-                  child: Text(localization.noCoursesAvailable),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 32),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 64,
+                          height: 64,
+                          decoration: BoxDecoration(
+                            color: isDark
+                                ? const Color(0xFF1E293B)
+                                : const Color(0xFFF1F5F9),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.school_outlined,
+                            size: 30,
+                            color: isDark
+                                ? Colors.white54
+                                : const Color(0xFF64748B),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        Text(
+                          localization.noCoursesAvailable,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            color: isDark ? Colors.white : Colors.black87,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Pull down to refresh or choose another category.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: isDark
+                                ? Colors.white54
+                                : const Color(0xFF64748B),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -87,45 +133,40 @@ class CourseListWidgetState extends State<CourseListWidget> {
 
         return RefreshIndicator(
           onRefresh: _onRefresh,
-          child: Scrollbar(
-            thumbVisibility: true,
-            interactive: true,
+          child: ListView.separated(
             controller: _scrollController,
-            child: ListView.builder(
-              controller: _scrollController,
-              physics: const AlwaysScrollableScrollPhysics(),
-              key: PageStorageKey<String>(widget.categoryId),
-              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
-              itemCount: itemCount,
-              itemBuilder: (context, idx) {
-                if (idx == widget.allCoursesProvider.courses.length) {
-                  return const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 16.0),
-                    child: Center(
-                      child: CircularProgressIndicator(strokeWidth: 2.5),
-                    ),
-                  );
-                }
-
-                final course = widget.allCoursesProvider.courses[idx];
-                final quizCount =
-                    widget.allCoursesProvider.quizCounts[course.id] ?? 0;
-                final admin = course.instructor ??
-                    widget.allCoursesProvider.adminMap[course.adminId] ??
-                    UserModel.empty();
-                final isRegistered = widget
-                    .registrationProvider.registeredCourses
-                    .any((register) => register.courseId == course.id);
-
-                return CourseCardV2(
-                  course: course,
-                  admin: admin,
-                  quizCount: quizCount,
-                  isRegistered: isRegistered,
-                  totalLectures: course.totalLessons ?? 10,
+            physics: const AlwaysScrollableScrollPhysics(),
+            key: PageStorageKey<String>(widget.categoryId),
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
+            itemCount: itemCount,
+            separatorBuilder: (_, __) => const SizedBox(height: 10),
+            itemBuilder: (context, idx) {
+              if (idx == widget.allCoursesProvider.courses.length) {
+                return const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 16.0),
+                  child: Center(
+                    child: CircularProgressIndicator(strokeWidth: 2.5),
+                  ),
                 );
-              },
-            ),
+              }
+
+              final course = widget.allCoursesProvider.courses[idx];
+              final quizCount =
+                  widget.allCoursesProvider.quizCounts[course.id] ?? 0;
+              final admin = course.instructor ??
+                  widget.allCoursesProvider.adminMap[course.adminId] ??
+                  UserModel.empty();
+              final isEnrolled = course.isRegistered ||
+                  widget.enrollmentProvider.isEnrolled(course.id);
+
+              return CourseCardV2(
+                course: course,
+                admin: admin,
+                quizCount: quizCount,
+                isRegistered: isEnrolled,
+                totalLectures: course.totalLessons ?? 10,
+              );
+            },
           ),
         );
       },

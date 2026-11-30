@@ -67,7 +67,7 @@ class SearchPageState extends ConsumerState<SearchPage> {
         builder: (context) {
           final provider = ref.watch(searchEngineNotifierProvider);
           final adminProvider = ref.watch(adminNotifierProvider);
-          final registrationProvider = ref.watch(registrationNotifierProvider);
+          final enrollmentProvider = ref.watch(enrollmentNotifierProvider);
           return Column(
             children: [
               Padding(
@@ -120,22 +120,19 @@ class SearchPageState extends ConsumerState<SearchPage> {
                                 itemCount: provider.courses.length,
                                 itemBuilder: (context, index) {
                                   final course = provider.courses[index];
-                                  final admin = adminProvider.admins.firstWhere(
-                                    (admin) => admin.id == course.adminId,
-                                    orElse: () => UserModel.empty(),
-                                  );
-                                  final isRegistered = registrationProvider
-                                      .registeredCourses
-                                      .any(
-                                    (register) =>
-                                        register.courseId == course.id,
-                                  );
+                                  final admin = course.instructor ??
+                                      adminProvider.admins.firstWhere(
+                                        (admin) => admin.id == course.adminId,
+                                        orElse: () => UserModel.empty(),
+                                      );
+                                  final isEnrolled = course.isRegistered ||
+                                      enrollmentProvider.isEnrolled(course.id);
 
                                   return CourseCardV2(
                                     course: course,
                                     admin: admin,
                                     quizCount: 10,
-                                    isRegistered: isRegistered,
+                                    isRegistered: isEnrolled,
                                     totalLectures: 20,
                                   );
                                 },

@@ -1,5 +1,7 @@
 import 'package:dio/dio.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../service/api/api_endpoints.dart';
+import '../../service/api/auth_interceptor.dart';
 import '../../service/api/dio_client.dart';
 import '../models/models.dart';
 
@@ -71,6 +73,10 @@ class EnrollmentRemoteDataSourceImpl implements EnrollmentRemoteDataSource {
     int? positionSeconds,
     bool? markCompleted,
   }) async {
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString(AuthInterceptor.tokenKey);
+    if (token == null || token.isEmpty) return;
+
     await _dioClient.post(
       ApiEndpoints.courseProgress(courseId),
       data: {
@@ -78,6 +84,7 @@ class EnrollmentRemoteDataSourceImpl implements EnrollmentRemoteDataSource {
         if (positionSeconds != null) 'positionSeconds': positionSeconds,
         if (markCompleted != null) 'markCompleted': markCompleted,
       },
+      options: Options(extra: {'silent': true}),
     );
   }
 }

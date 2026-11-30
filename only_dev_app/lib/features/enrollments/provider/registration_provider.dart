@@ -5,6 +5,7 @@ import 'package:only_dev_app/data/repositories/enrollment_repository.dart';
 import 'package:only_dev_app/di/dependency_injection.dart';
 import 'package:only_dev_app/model/registration_model.dart';
 import 'package:only_dev_app/messaging/local_notification_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class RegistrationProvider extends ChangeNotifier {
   final EnrollmentRepository _enrollmentRepository =
@@ -23,8 +24,16 @@ class RegistrationProvider extends ChangeNotifier {
 
   Future<void> init() async {
     final uid = user?.uid;
-    if (uid != null) {
-      await fetchAllRegistrations(uid);
+    String? jwt;
+    try {
+      final prefs = locator.isRegistered<SharedPreferences>()
+          ? locator<SharedPreferences>()
+          : await SharedPreferences.getInstance();
+      jwt = prefs.getString('jwt_access_token');
+    } catch (_) {}
+
+    if (uid != null || (jwt != null && jwt.isNotEmpty)) {
+      await fetchAllRegistrations(uid ?? '');
     } else {
       isLoading = false;
       notifyListeners();
