@@ -17,7 +17,7 @@ Make lesson videos start (almost) instantly in the Feed tab and on the course pa
 | Phase | Effort | Impact | Status |
 | :--- | :---: | :---: | :---: |
 | [0. Measure baseline](#phase-0--measure-baseline) | ½ day | Baseline | 🟡 Wi-Fi done, LTE pending |
-| [1. Faststart + 720p re-encode](#phase-1--quick-fix-existing-videos) | 1 day | 🔥🔥🔥 | 🟡 Tooling ready — run the script |
+| [1. Faststart + 720p re-encode](#phase-1--quick-fix-existing-videos) | 1 day | 🔥🔥🔥 | ✅ Done (dev) |
 | [2. CDN + cache headers](#phase-2--cdn--cache-headers) | ½ day | 🔥🔥 | ⬜ Not started |
 | [3. `GET /api/v1/feed` endpoint](#phase-3--get-apiv1feed-endpoint) | 1–2 days | 🔥🔥 | ⬜ Not started |
 | [4. App preload + buffering](#phase-4--app-preload--buffering) | ½ day | 🔥🔥🔥 | ⬜ Not started |
@@ -91,16 +91,31 @@ Re-encode the current lesson videos so they never need a full download and are p
 
 **To run (you):**
 
-- [ ] Install ffmpeg: `brew install ffmpeg` (or set `FFMPEG_PATH` / `FFPROBE_PATH`).
-- [ ] Dry run (encode + verify, no upload): `cd only_dev_api && npm run videos:reencode -- --dry-run`
-- [ ] Encode + upload: `npm run videos:reencode` (uses `.env.development`; `NODE_ENV=uat` → `.env.uat`).
-- [ ] Check an uploaded file is publicly readable (expect `200`, `Accept-Ranges: bytes`):
+- [x] Install ffmpeg: `brew install ffmpeg` (or set `FFMPEG_PATH` / `FFPROBE_PATH`).
+- [x] Dry run (encode + verify, no upload): `cd only_dev_api && npm run videos:reencode -- --dry-run`
+- [x] Encode + upload: `npm run videos:reencode` (uses `.env.development`; `NODE_ENV=uat` → `.env.uat`).
+- [x] Check an uploaded file is publicly readable (expect `200`, `Accept-Ranges: bytes`):
   ```bash
   curl -sI "$R2_PUBLIC_URL/videos/sintel/fast.mp4"
   ```
-  ⚠️ On 2026-11-30 the custom domain answered **403** for a missing object — if the real file also returns 403, enable public access for the bucket's custom domain first (Phase 2).
-- [ ] Add `SEED_VIDEO_BASE_URL=<R2_PUBLIC_URL>` to `only_dev_api/.env.development`, then `npm run seed`.
-- [ ] Re-run `integration_test/feed_start_time_test.dart` and fill the "After Phase 1+2+4" column (or a Phase 1 note).
+  ✅ 2026-11-30: all 6 videos + posters return `200`, ranges `206`, `Cache-Control: public, max-age=31536000, immutable`, moov first.
+  (The earlier 403 came from a placeholder custom domain in `.env.development`; it now uses the bucket `onlydev` and its `r2.dev` URL.)
+- [x] Add `SEED_VIDEO_BASE_URL=<R2_PUBLIC_URL>` to `only_dev_api/.env.development`, then `npm run seed`.
+- [x] Re-run `integration_test/feed_start_time_test.dart` and fill the "After Phase 1" column.
+- [ ] UAT / production: repeat with `NODE_ENV=uat` / `production` once those buckets and keys are configured.
+
+**Run log (2026-11-30, dev bucket `onlydev`, ffmpeg 9.0.2):**
+
+| Key | Source | Output | Resolution | Duration |
+| :--- | ---: | ---: | :---: | ---: |
+| `oceans` | 23.0 MB | 12.1 MB | 960×400 | 47 s |
+| `sintel` | 4.4 MB (moov at end) | 3.6 MB | 854×480 | 52 s |
+| `surf720p` | 72.8 MB | 49.6 MB | 1280×720 | 183 s |
+| `surf576p` | 49.9 MB | 36.0 MB | 720×576 | 183 s |
+| `flower` | 1.1 MB | 0.4 MB | 960×540 | 5 s |
+| `friday` | 0.5 MB | 0.5 MB | 640×480 | 6 s |
+
+All 18 seeded lessons now use `rawUrl` / `thumbnailUrl` on `pub-c7a2c45b465b414e915ffe5409a91c84.r2.dev`.
 
 ## Phase 2 — CDN + cache headers
 
@@ -270,16 +285,16 @@ How to read: **first video** = tap the Feed tab → first video playing (include
 **Swipe** = fling → next video playing (includes the ~300 ms page animation).
 Measured with `integration_test/feed_start_time_test.dart` on an iPhone 16 Pro simulator (iOS 18.6), local API, Mac on Wi-Fi.
 
-| Measurement | Network | Baseline (Phase 0) | After Phase 1+2+4 | Final (Phase 6) |
-| :--- | :--- | :---: | :---: | :---: |
-| First video, tab → playing | Wi-Fi, empty cache | **3438 ms** (feed ready 541 ms + player 2896 ms) | | |
-| First video, tab → playing | Wi-Fi, warm cache | **2267 ms** (feed ready 278 ms + player 1987 ms) | | |
-| Swipe → playing (median of 8) | Wi-Fi, empty cache | **1227 ms** (min 577, max 5095) | | |
-| Swipe → playing (median of 8) | Wi-Fi, warm cache | **853 ms** (min 581, max 12428) | | |
-| Swipes served from preload | Wi-Fi | **2 of 8** | | |
-| Rebuffers per 8 videos | Wi-Fi | 0 | | |
-| First video, tab → playing | LTE (throttled) | *pending* | | |
-| Swipe → playing (median) | LTE (throttled) | *pending* | | |
+| Measurement | Network | Baseline (Phase 0) | After Phase 1 | After Phase 1+2+4 | Final (Phase 6) |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| First video, tab → playing | Wi-Fi, empty cache | **3438 ms** (feed ready 541 ms + player 2896 ms) | **1767 ms** (394 + 1371) | | |
+| First video, tab → playing | Wi-Fi, warm cache | **2267 ms** (feed ready 278 ms + player 1987 ms) | **1631 ms** (270 + 1359) | | |
+| Swipe → playing (median of 8) | Wi-Fi, empty cache | **1227 ms** (min 577, max 5095) | **655 ms** (min 544, max 949) | | |
+| Swipe → playing (median of 8) | Wi-Fi, warm cache | **853 ms** (min 581, max 12428) | **681 ms** (min 577, max 1231) | | |
+| Swipes served from preload | Wi-Fi | **2 of 8** | 2 of 8 | | |
+| Rebuffers per 8 videos | Wi-Fi | 0 | 0 | | |
+| First video, tab → playing | LTE (throttled) | *pending* | *pending* | | |
+| Swipe → playing (median) | LTE (throttled) | *pending* | *pending* | | |
 
 ### Baseline details (2026-11-30)
 
@@ -294,7 +309,9 @@ Measured with `integration_test/feed_start_time_test.dart` on an iPhone 16 Pro s
 | 6 → 7 | `friday.mp4` | 0.5 MB | 916 ms | 853 ms |
 | 7 → 8 | `oceans.mp4` (1080p) | 23 MB | 651 ms | 666 ms |
 
-**Takeaways**
+**Phase 1 takeaways (2026-11-30):** first video **−49 %** (3.4 s → 1.8 s, empty cache); median swipe **−47 %** (1.2 s → 0.65 s); worst swipe **5.1 s / 12.4 s → ≤ 1.2 s**. A swipe still costs ~0.55 s minimum (≈300 ms page animation + the test waits for playback to advance 100 ms), and only 2 of 8 swipes hit a preloaded player → Phase 4. `r2.dev` has no edge cache (first byte 350–670 ms) → Phase 2.
+
+**Baseline takeaways**
 
 - The API is not the bottleneck (`FEED_LOAD api` 82–116 ms locally); **the player start of the first video (2–3 s) is**.
 - The worst swipes are the files Phase 1 fixes: the 72.8 MB trailer (5.1 s) and the moov-at-end Sintel file (12.4 s once).
