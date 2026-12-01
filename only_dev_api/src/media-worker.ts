@@ -11,6 +11,7 @@ import { Worker } from 'bullmq';
 import { AppModule } from './app.module.js';
 import { VIDEO_JOB_ATTEMPTS, VIDEO_PROCESSING_QUEUE, VideoJobData } from './features/media/media.constants.js';
 import { VideoProcessorService } from './features/media/service/video-processor.service.js';
+import { HlsCleanupService } from './features/media/service/hls-cleanup.service.js';
 import { bullConnection } from './features/media/service/video-queue.service.js';
 
 async function bootstrap() {
@@ -34,6 +35,8 @@ async function bootstrap() {
   worker.on('completed', (job, result) => logger.log(`Job ${job.id} done: ${JSON.stringify(result)}`));
   worker.on('failed', (job, err) => logger.warn(`Job ${job?.id} attempt failed: ${err.message}`));
   logger.log(`Listening on queue '${VIDEO_PROCESSING_QUEUE}' (concurrency ${concurrency})`);
+  // Hourly: delete HLS versions replaced by a re-process (after a grace period).
+  app.get(HlsCleanupService).startSchedule();
 
   const shutdown = async () => {
     logger.log('Shutting down…');

@@ -275,7 +275,7 @@ class TabItemContentWidgetState extends ConsumerState<TabItemContentWidget> {
       }
       // Retrieve saved progress for the lecture
       final progress = await sharedPreferencesService!
-          .getSavedVideoProgress(lecture.videoUrl);
+          .getSavedVideoProgress(lecture.videoUrl, lectureId: lecture.id);
 
       await sharedPreferencesService!.saveCurrentVideoUrl(lecture.videoUrl);
 

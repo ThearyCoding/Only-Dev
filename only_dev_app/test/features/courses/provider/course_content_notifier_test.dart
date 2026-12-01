@@ -117,7 +117,11 @@ class MockSharedPreferencesService extends SharedPreferencesService {
   Future<Map<String, dynamic>?> getSectionExpanded(String courseId) async => null;
 
   @override
-  Future<Map<String, dynamic>?> getSavedVideoProgress(String videoUrl) async => null;
+  Future<Map<String, dynamic>?> getSavedVideoProgress(
+    String videoUrl, {
+    String? lectureId,
+  }) async =>
+      null;
 
   @override
   Future<void> saveSectionExpanded(

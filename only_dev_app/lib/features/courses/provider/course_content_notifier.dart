@@ -226,7 +226,7 @@ class CourseContentNotifier extends StateNotifier<CourseContentState> {
     int startPosition = 0;
     try {
       final progress = await _sharedPreferencesService
-          .getSavedVideoProgress(lecture.videoUrl);
+          .getSavedVideoProgress(lecture.videoUrl, lectureId: lecture.id);
       startPosition = (progress?['position'] as int?) ?? 0;
       if (startPosition < 0 ||
           (lecture.videoDuration > 0 && startPosition > lecture.videoDuration)) {

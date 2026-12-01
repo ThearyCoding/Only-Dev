@@ -56,6 +56,25 @@ export class LessonVideoRepository {
     return ids;
   }
 
+  /**
+   * Converted lessons (`lectureId` + current `hlsUrl`), optionally only those
+   * processed since [since].
+   */
+  async findProcessed(since?: Date): Promise<{ lectureId: string; hlsUrl: string }[]> {
+    const filter: Record<string, unknown> = { 'lessons.video.hlsUrl': { $exists: true, $ne: '' } };
+    if (since) filter['lessons.video.processedAt'] = { $gte: since };
+    const sections: any[] = await this.sectionModel.find(filter, { lessons: 1 }).lean().exec();
+    const out: { lectureId: string; hlsUrl: string }[] = [];
+    for (const s of sections) {
+      for (const l of s.lessons ?? []) {
+        if (!l.video?.hlsUrl) continue;
+        if (since && !(l.video.processedAt && new Date(l.video.processedAt) >= since)) continue;
+        out.push({ lectureId: l._id.toString(), hlsUrl: l.video.hlsUrl });
+      }
+    }
+    return out;
+  }
+
   async setStatus(lectureId: string, status: 'uploaded' | 'processing' | 'ready' | 'failed'): Promise<boolean> {
     return this.update(lectureId, { 'video.status': status }, ['video.errorMessage']);
   }

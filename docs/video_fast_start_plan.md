@@ -208,6 +208,7 @@ Every uploaded video becomes adaptive HLS automatically.
 - [x] `jenkins/Jenkinsfile.backend` builds and pushes `only_dev_api_worker` next to the API image (deploy line commented like the API one).
 - [x] Backfill: `npm run videos:backfill-hls` (`-- --force`, `-- --only <ids>`); waits for completion with the inline driver.
 - [x] Vitest (31 new tests): argument builder / ladder / probe parsing, processor (ready, versioned keys + content types, playlists last, legacy kept live, retry vs final failure, temp dir cleanup, deleted lesson), queue (driver choice, BullMQ job options, inline retries, one-at-a-time, auto-enqueue), feed visibility rules, `addLessonToSection` status + announce.
+- [x] Old versions: a re-process leaves the previous `hls/<version>/` folder behind. `HlsCleanupService` deletes a version once a **newer** one has been live for `MEDIA_HLS_RETENTION_HOURS` (default 24 h, so nobody is mid-playback on it); versions newer than the current one (an upload in progress) are never touched. The version name is its base-36 creation time, so no extra state is stored. Runs hourly in the media worker (and in the API with the inline driver) over lessons processed in the last 7 days; `npm run videos:cleanup-hls [-- --grace-hours 0]` checks every lesson. Verified on dev: deleted the one replaced version (284 files), current version untouched.
 - [ ] Deploy: run the worker image next to the API in uat / prod (needs Redis ≥ 6.2 there) and run the backfill once per environment.
 
 ### App
@@ -215,7 +216,7 @@ Every uploaded video becomes adaptive HLS automatically.
 - [x] `Lecture.fromMap` prefers `hls_url` over `raw_url` (course pages); the feed API already returns HLS first.
 - [x] Feed data sources: `.m3u8` → `VideoFormat.hls`, no file cache and no `preCache` (those only handle single files).
 - [ ] Instructor upload UI: the app has no upload screen yet — when it gets one, poll `GET /lessons/:id/video/status` and show "Processing…" until `ready`.
-- Note: saved watch positions are keyed by video URL, so a lesson's position resets once when it switches from MP4 to HLS.
+- [x] Watch positions are saved per lesson (`<user>_lecture_<id>_progress`) as well as per URL, so they survive the switch to HLS and later re-processing; positions saved by older app versions (URL keys only) are found by the lesson id stored inside them.
 
 **Done when:** a new upload becomes HLS on its own and appears in the feed once `ready`.
 

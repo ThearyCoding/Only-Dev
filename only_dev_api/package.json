@@ -32,7 +32,8 @@
     "videos:reencode": "node scripts/reencode-seed-videos.mjs",
     "worker:dev": "cross-env NODE_ENV=development nest build && node dist/media-worker.js",
     "worker:prod": "cross-env NODE_ENV=production node dist/media-worker.js",
-    "videos:backfill-hls": "cross-env NODE_ENV=development nest build && node dist/features/media/cli/backfill-hls.cli.js"
+    "videos:backfill-hls": "cross-env NODE_ENV=development nest build && node dist/features/media/cli/backfill-hls.cli.js",
+    "videos:cleanup-hls": "cross-env NODE_ENV=development nest build && node dist/features/media/cli/cleanup-hls.cli.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1152.0",

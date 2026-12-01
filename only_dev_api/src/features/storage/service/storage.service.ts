@@ -5,6 +5,8 @@ import {
   PutObjectCommand,
   DeleteObjectCommand,
   GetObjectCommand,
+  ListObjectsV2Command,
+  DeleteObjectsCommand,
 } from '@aws-sdk/client-s3';
 import { createReadStream, createWriteStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
@@ -147,5 +149,51 @@ export class StorageService implements OnModuleInit {
       }),
     );
     return this.publicUrlFor(r2Key);
+  }
+
+  /** Direct "sub-folders" of [prefix] (which must end with `/`). */
+  async listSubPrefixes(prefix: string): Promise<string[]> {
+    const result: string[] = [];
+    let token: string | undefined;
+    do {
+      const res = await this.s3Client.send(
+        new ListObjectsV2Command({
+          Bucket: this.bucketName,
+          Prefix: prefix,
+          Delimiter: '/',
+          ContinuationToken: token,
+        }),
+      );
+      for (const p of res.CommonPrefixes ?? []) if (p.Prefix) result.push(p.Prefix);
+      token = res.IsTruncated ? res.NextContinuationToken : undefined;
+    } while (token);
+    return result;
+  }
+
+  /** Deletes every object under [prefix] (must end with `/`); returns the count. */
+  async deletePrefix(prefix: string): Promise<number> {
+    if (!prefix.endsWith('/') || prefix.split('/').filter(Boolean).length < 2) {
+      throw new Error(`Refusing to delete suspiciously broad prefix '${prefix}'`);
+    }
+    let deleted = 0;
+    let token: string | undefined;
+    do {
+      const res = await this.s3Client.send(
+        new ListObjectsV2Command({ Bucket: this.bucketName, Prefix: prefix, ContinuationToken: token }),
+      );
+      const keys = (res.Contents ?? []).map((o) => o.Key).filter((k): k is string => !!k);
+      for (let i = 0; i < keys.length; i += 1000) {
+        const batch = keys.slice(i, i + 1000);
+        await this.s3Client.send(
+          new DeleteObjectsCommand({
+            Bucket: this.bucketName,
+            Delete: { Objects: batch.map((Key) => ({ Key })), Quiet: true },
+          }),
+        );
+        deleted += batch.length;
+      }
+      token = res.IsTruncated ? res.NextContinuationToken : undefined;
+    } while (token);
+    return deleted;
   }
 }

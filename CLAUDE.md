@@ -25,6 +25,7 @@ npm run start:dev
 # HLS media pipeline (docs/video_fast_start_plan.md, Phase 5)
 npm run videos:backfill-hls   # convert existing video lessons (inline locally, no Redis needed)
 npm run worker:dev            # BullMQ worker (only when MEDIA_QUEUE_DRIVER=bullmq + Redis)
+npm run videos:cleanup-hls    # delete HLS versions replaced by a re-process (24 h grace)
 
 # Run Vitest test suite
 npm test

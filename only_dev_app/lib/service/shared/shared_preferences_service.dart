@@ -5,9 +5,19 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../di/dependency_injection.dart';
 
 class SharedPreferencesService {
-  String get userId => locator<FirebaseAuth>().currentUser?.uid ?? 'guest';
+  String get userId =>
+      _userIdOverride?.call() ??
+      locator<FirebaseAuth>().currentUser?.uid ??
+      'guest';
 
-  SharedPreferencesService();
+  final String Function()? _userIdOverride;
+
+  /// [userId] is for tests; the app reads the signed-in Firebase user.
+  SharedPreferencesService({String Function()? userId})
+      : _userIdOverride = userId;
+
+  String _lectureProgressKey(String lectureId) =>
+      '${userId}_lecture_${lectureId}_progress';
 
   /// Save expanded section and lecture with specific indices
   Future<void> saveSectionExpanded(
@@ -71,18 +81,24 @@ class SharedPreferencesService {
     String courseId,
   ) async {
     final prefs = await SharedPreferences.getInstance();
-    String userKey = '${userId}_${videoUrl}_progress';
+    final value = [
+      sectionId,
+      sectionIndex.toString(),
+      lectureId,
+      lectureIndex.toString(),
+      position.toString(),
+      duration.toString(),
+      courseId,
+    ];
 
     try {
-      await prefs.setStringList(userKey, [
-        sectionId,
-        sectionIndex.toString(),
-        lectureId,
-        lectureIndex.toString(),
-        position.toString(),
-        duration.toString(),
-        courseId,
-      ]);
+      // Per lesson: survives the video URL changing (MP4 -> HLS, re-processed
+      // HLS gets a new versioned URL).
+      if (lectureId.isNotEmpty) {
+        await prefs.setStringList(_lectureProgressKey(lectureId), value);
+      }
+      // Per URL: still read by the "last watched video" flow.
+      await prefs.setStringList('${userId}_${videoUrl}_progress', value);
 
       //    log('Saved video progress: sectionId=$sectionId, sectionIndex=$sectionIndex, lectureId=$lectureId, lectureIndex=$lectureIndex, position=$position, duration=$duration');
     } catch (e) {
@@ -90,13 +106,21 @@ class SharedPreferencesService {
     }
   }
 
-  /// Retrieve saved video progress for a specific section and lecture
-  Future<Map<String, dynamic>?> getSavedVideoProgress(String videoUrl) async {
+  /// Retrieve saved video progress. With [lectureId] the per-lesson entry
+  /// wins, so the position is kept when the lesson's video URL changes; older
+  /// URL-keyed entries of that lesson are found by the lesson id they store.
+  Future<Map<String, dynamic>?> getSavedVideoProgress(
+    String videoUrl, {
+    String? lectureId,
+  }) async {
     final prefs = await SharedPreferences.getInstance();
-    String userKey =
-        '${userId}_${videoUrl}_progress'; // Ensure you're using the right key
+    List<String>? progress;
+    if (lectureId != null && lectureId.isNotEmpty) {
+      progress = prefs.getStringList(_lectureProgressKey(lectureId)) ??
+          _legacyProgressForLecture(prefs, lectureId);
+    }
+    progress ??= prefs.getStringList('${userId}_${videoUrl}_progress');
 
-    List<String>? progress = prefs.getStringList(userKey);
     if (progress != null && progress.length == 7) {
       try {
         String sectionId = progress[0];
@@ -124,6 +148,28 @@ class SharedPreferencesService {
     }
 
     log('No saved video progress for videoUrl=$videoUrl');
+    return null;
+  }
+
+  /// Entries saved before progress was keyed per lesson
+  /// (`<user>_<videoUrl>_progress`), matched on the lecture id they contain.
+  List<String>? _legacyProgressForLecture(
+    SharedPreferences prefs,
+    String lectureId,
+  ) {
+    final prefix = '${userId}_';
+    final lecturePrefix = '${userId}_lecture_';
+    for (final key in prefs.getKeys()) {
+      if (!key.startsWith(prefix) ||
+          key.startsWith(lecturePrefix) ||
+          !key.endsWith('_progress')) {
+        continue;
+      }
+      final value = prefs.get(key);
+      if (value is List && value.length == 7 && value[2] == lectureId) {
+        return value.cast<String>();
+      }
+    }
     return null;
   }
 
