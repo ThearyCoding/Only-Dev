@@ -296,7 +296,8 @@ class FeedNotifier extends StateNotifier<FeedState> {
       final i = controller.currentIndex + offset;
       if (i >= items.length) continue;
       final url = items[i].lecture.videoUrl;
-      if (!_preCachedUrls.add(url)) continue;
+      // HLS is streamed segment by segment; preCache only handles files.
+      if (isHlsUrl(url) || !_preCachedUrls.add(url)) continue;
       unawaited(
           player.preCache(_dataSourceFor(items[i])).catchError((Object e) {
         _preCachedUrls.remove(url);
@@ -316,10 +317,17 @@ class FeedNotifier extends StateNotifier<FeedState> {
         '${m.errorMessage != null ? ' error=${m.errorMessage}' : ''}');
   }
 
+  /// `.m3u8` playlists (Phase 5 HLS) vs. progressive MP4 files.
+  static bool isHlsUrl(String url) =>
+      Uri.tryParse(url)?.path.toLowerCase().endsWith('.m3u8') ?? false;
+
   PlayerDataSource _dataSourceFor(FeedItem item) {
+    final url = item.lecture.videoUrl;
+    final hls = isHlsUrl(url);
     return PlayerDataSource(
       DataSourceType.network,
-      item.lecture.videoUrl,
+      url,
+      videoFormat: hls ? VideoFormat.hls : null,
       // Start as soon as ~0.5 s is buffered (Android/ExoPlayer; iOS
       // AVPlayer manages its own buffer).
       bufferingConfiguration: const BufferingConfiguration(
@@ -328,8 +336,10 @@ class FeedNotifier extends StateNotifier<FeedState> {
         bufferForPlaybackMs: 500,
         bufferForPlaybackAfterRebufferMs: 1500,
       ),
+      // The disk cache is for single files; HLS segments use the player's
+      // own HTTP cache.
       cacheConfiguration: CacheConfiguration(
-        useCache: true,
+        useCache: !hls,
         key: item.lecture.videoUrl,
         maxCacheSize: 300 * 1024 * 1024,
         maxCacheFileSize: 60 * 1024 * 1024,

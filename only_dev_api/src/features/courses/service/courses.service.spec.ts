@@ -189,6 +189,58 @@ describe('CoursesService - findById with Enrollment Check', () => {
     });
   });
 
+  describe('addLessonToSection (Phase 5 auto HLS)', () => {
+    const makeSection = () => {
+      const lessons: any[] = [];
+      const section: any = {
+        courseId: new mongoose.Types.ObjectId(validCourseId),
+        lessons,
+        save: vi.fn(async () => {
+          lessons.forEach((l) => (l._id ??= new mongoose.Types.ObjectId()));
+          return section;
+        }),
+      };
+      return section;
+    };
+
+    beforeEach(() => {
+      mockSectionModel.find.mockResolvedValue([]);
+      mockCourseModel.findByIdAndUpdate = vi.fn().mockResolvedValue({});
+    });
+
+    it('marks a new video upload as uploaded and announces it for processing', async () => {
+      const section = makeSection();
+      mockSectionModel.findById = vi.fn().mockResolvedValue(section);
+      const announced: string[] = [];
+      service.lessonVideoAdded$.subscribe((id) => announced.push(id));
+
+      await service.addLessonToSection('sec1', {
+        title: 'Intro',
+        type: 'video',
+        video: { rawUrl: 'https://cdn/raw.mp4' },
+      } as any);
+
+      expect(section.lessons[0].video.status).toBe('uploaded');
+      expect(announced).toEqual([section.lessons[0]._id.toString()]);
+    });
+
+    it('does not process lessons without an upload or that already have HLS', async () => {
+      const announced: string[] = [];
+      service.lessonVideoAdded$.subscribe((id) => announced.push(id));
+
+      for (const dto of [
+        { title: 'Read me', type: 'article' },
+        { title: 'HLS', type: 'video', video: { rawUrl: 'https://cdn/a.mp4', hlsUrl: 'https://cdn/a.m3u8' } },
+      ]) {
+        const section = makeSection();
+        mockSectionModel.findById = vi.fn().mockResolvedValue(section);
+        await service.addLessonToSection('sec1', dto as any);
+        expect(section.lessons[0].video?.status).toBeUndefined();
+      }
+      expect(announced).toEqual([]);
+    });
+  });
+
   describe('findAll with isEnrolled flag', () => {
     it('sets isEnrolled=true for enrolled courses and false for others when userId is provided', async () => {
       const otherCourseId = new mongoose.Types.ObjectId().toString();

@@ -10,9 +10,17 @@ import { Section, SectionDocument } from '../schemas/section.schema.js';
 import { CreateCourseDto, UpdateCourseDto, CreateSectionDto, CreateLessonDto } from '../dto/course.dto.js';
 import { Enrollment, EnrollmentDocument } from '../../enrollments/schemas/enrollment.schema.js';
 import { RedisService } from '../../../common/redis/redis.service.js';
+import { Subject } from 'rxjs';
 
 @Injectable()
 export class CoursesService {
+  /**
+   * Emits the id of every new lesson with an uploaded video. The media module
+   * subscribes and queues HLS processing (keeps Courses free of a Media
+   * dependency, so there is no circular import).
+   */
+  readonly lessonVideoAdded$ = new Subject<string>();
+
   constructor(
     @InjectModel(Course.name) private courseModel: Model<CourseDocument>,
     @InjectModel(Section.name) private sectionModel: Model<SectionDocument>,
@@ -273,12 +281,15 @@ export class CoursesService {
     const section = await this.sectionModel.findById(sectionId);
     if (!section) throw new NotFoundException('Section not found');
 
+    // New uploads stay out of the feed until the HLS pipeline marks them
+    // 'ready' (Phase 5, docs/video_fast_start_plan.md).
+    const needsProcessing = dto.type === 'video' && !!dto.video?.rawUrl && !dto.video?.hlsUrl;
     section.lessons.push({
       title: dto.title,
       type: dto.type,
       order: dto.order ?? section.lessons.length,
       isFreePreview: !!dto.isFreePreview,
-      video: dto.video as any,
+      video: (needsProcessing ? { ...dto.video, status: 'uploaded' } : dto.video) as any,
       article: dto.article as any,
       resources: (dto.resources as any) || [],
       quizId: dto.quizId ? new mongoose.Types.ObjectId(dto.quizId) : undefined,
@@ -286,10 +297,14 @@ export class CoursesService {
 
     const saved = await section.save();
     await this.recalculateCourseStats(section.courseId.toString());
+    if (needsProcessing) {
+      const lessonId = saved.lessons[saved.lessons.length - 1]?._id?.toString();
+      if (lessonId) this.lessonVideoAdded$.next(lessonId);
+    }
     return saved;
   }
 
-  private async recalculateCourseStats(courseId: string): Promise<void> {
+  async recalculateCourseStats(courseId: string): Promise<void> {
     const sections = await this.sectionModel.find({ courseId: new mongoose.Types.ObjectId(courseId) });
     let totalLessons = 0;
     let totalDuration = 0;

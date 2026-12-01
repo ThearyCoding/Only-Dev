@@ -1,5 +1,6 @@
 import 'package:better_player/better_player.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:only_dev_app/data/models/models.dart';
 import 'package:only_dev_app/data/repositories/feed_repository.dart';
 import 'package:only_dev_app/features/feed/model/feed_item.dart';
 import 'package:only_dev_app/features/feed/provider/feed_provider.dart';
@@ -184,6 +185,43 @@ void main() {
     await notifier.loadMore();
     expect(notifier.state.items.length, FeedNotifier.pageSize);
     notifier.dispose();
+  });
+
+  test('HLS items stream without the file cache; MP4 items use it', () async {
+    final hls = FeedItem.fromMap({
+      ..._itemMap('h', 'h1'),
+      'video_url': 'https://cdn/videos/h1/hls/abc/master.m3u8',
+    });
+    final notifier = notifierFor(_FakeFeedRepository([hls, _item('a', 'a1')]));
+    await notifier.load();
+
+    final sources = notifier.state.controller!.entries
+        .take(2)
+        .map((e) => e.dataSource)
+        .toList();
+    expect(sources[0].videoFormat, VideoFormat.hls);
+    expect(sources[0].cacheConfiguration?.useCache, isFalse);
+    expect(sources[1].videoFormat, isNull);
+    expect(sources[1].cacheConfiguration?.useCache, isTrue);
+    expect(FeedNotifier.isHlsUrl('https://cdn/x/master.m3u8?sig=1'), isTrue);
+    expect(FeedNotifier.isHlsUrl('https://cdn/x/fast.mp4'), isFalse);
+    notifier.dispose();
+  });
+
+  test('Lecture.fromMap prefers the processed HLS url over the raw upload', () {
+    final both = Lecture.fromMap({
+      'id': 'l1',
+      'video': {
+        'raw_url': 'https://cdn/raw.mp4',
+        'hls_url': 'https://cdn/hls/master.m3u8',
+      },
+    });
+    expect(both.videoUrl, 'https://cdn/hls/master.m3u8');
+    final rawOnly = Lecture.fromMap({
+      'id': 'l2',
+      'video': {'rawUrl': 'https://cdn/raw.mp4'},
+    });
+    expect(rawOnly.videoUrl, 'https://cdn/raw.mp4');
   });
 
   test('pool keeps two videos ahead and one behind prepared', () {

@@ -63,7 +63,12 @@ class Lecture {
     if (json['video'] is Map) {
       final vMap = json['video'] as Map<String, dynamic>;
       if (vUrl.isEmpty) {
-        vUrl = (vMap['raw_url'] ?? vMap['rawUrl'] ?? vMap['hls_url'] ?? vMap['hlsUrl'] ?? '').toString();
+        // Adaptive HLS (server-side processed) first, the original upload
+        // as fallback.
+        final hls = (vMap['hls_url'] ?? vMap['hlsUrl'] ?? '').toString();
+        vUrl = hls.isNotEmpty
+            ? hls
+            : (vMap['raw_url'] ?? vMap['rawUrl'] ?? '').toString();
       }
       if (tUrl.isEmpty) {
         tUrl = (vMap['thumbnail_url'] ?? vMap['thumbnailUrl'] ?? '').toString();

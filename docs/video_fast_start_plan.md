@@ -142,7 +142,7 @@ One aggregated request instead of `1 + N` (follows the Screen Aggregation rule i
 - [x] `src/features/feed/` (`controller/`, `service/`, `dto/`, `feed.module.ts`), registered in `app.module.ts`.
 - [x] `@Public()` `GET /api/v1/feed?cursor=&limit=`; `@CurrentUser()` (when signed in) → `course.is_enrolled`.
 - [x] `FeedQueryDto`: `cursor` (opaque, digits only), `limit` 1–30 (default 10); `limit=99` → 400.
-- [x] Only `type: 'video'` lessons with `video.hlsUrl` or `video.rawUrl` (HLS preferred). *Once Phase 5 lands: also `video.status === 'ready'`.*
+- [x] Only `type: 'video'` lessons with `video.hlsUrl`, or legacy lessons (no `video.status`) with `video.rawUrl`. Since Phase 5, new uploads stay hidden until `status: 'ready'`.
 - [x] Round-robin across published courses (most enrolled first): 1st lesson of every course, then the 2nd, …
 - [x] Response (snake_case via `TransformInterceptor`): `items[]` with `id`, `lecture_id`, `section_id`, `title`, `description`, `section_title`, `video_url`, `poster_url` (lesson poster, falls back to course image), `blur_hash`, `duration_seconds`, `views`, `course { id, title, thumbnail_url, blur_hash, category_id, is_enrolled, instructor { id, full_name, avatar_url } }`, plus `next_cursor` (`null` on the last page).
 - [x] Redis: **one** key `feed:sequence` (TTL 60 s) holds the whole interleaved sequence; every page and every user is a slice of it, and `is_enrolled` is applied after the cache read. (Changed from the per-page key `feed:page:<cursor>:<limit>`: one build serves all pages, and pages never overlap or skip when they come from different builds.) Built from at most 200 courses; beyond that, move to a precomputed feed collection.
@@ -178,59 +178,44 @@ File: `only_dev_app/lib/features/feed/provider/feed_provider.dart`
 
 ---
 
-## Phase 5 — Automatic HLS processing pipeline
+## Phase 5 — Automatic HLS processing pipeline ✅ Done (2026-12-01, dev)
 
 Every uploaded video becomes adaptive HLS automatically.
 
 ### Schema
 
-- [ ] Extend `VideoSub` in `only_dev_api/src/features/courses/schemas/section.schema.ts`:
-  - `status: 'uploaded' | 'processing' | 'ready' | 'failed'` (default `'uploaded'`)
-  - `processedAt?: Date`, `errorMessage?: string`
-  - (already present: `rawUrl`, `hlsUrl`, `thumbnailUrl`, `durationSeconds`)
+- [x] `VideoSub` (`only_dev_api/src/features/courses/schemas/section.schema.ts`): `status?: 'uploaded' | 'processing' | 'ready' | 'failed'`, `processedAt?`, `errorMessage?`.
+  - **No schema default** (deviation from the plan): *unset* means a legacy lesson whose `rawUrl` is already a fast-start MP4 (all seeded lessons). It stays playable and in the feed while it is converted, and a failed conversion only records `errorMessage`. New uploads are created with `status: 'uploaded'` by `CoursesService.addLessonToSection` and only reach the feed once `ready`.
 
 ### Queue + API
 
-- [ ] `npm i bullmq` (Redis already available via `ioredis`).
-- [ ] `src/features/media/` with `VideoProcessingQueue` (producer) and DTOs.
-- [ ] `POST /api/v1/lessons/:id/video/process` (instructor/admin permission): sets `status = 'processing'`, enqueues `{ lectureId, rawKey }`. The app calls this after the presigned PUT upload completes.
+- [x] `bullmq` 5 (`npm i bullmq`), connection from `REDIS_HOST` / `REDIS_PORT` / `REDIS_PASSWORD`.
+- [x] `src/features/media/`: `VideoQueueService` (producer), `VideoProcessorService` (job), `LessonVideoRepository` (positional updates of the lesson inside its section), `FfmpegRunner`, pure argument builders in `ffmpeg/hls-ladder.ts`.
+- [x] **Automatic:** `CoursesService.lessonVideoAdded$` announces every new lesson with a `rawUrl`; the media module subscribes and enqueues it (no circular module import).
+- [x] `POST /api/v1/lessons/:id/video/process` (`courses:update_own`): re-process / retry. `GET /api/v1/lessons/:id/video/status` for an upload UI. Param validated by `LessonIdParamDto` (`@IsMongoId`).
+- [x] Two drivers (`MEDIA_QUEUE_DRIVER`, default by `NODE_ENV`):
+  - `bullmq` (uat / production): jobs in Redis, run by the separate worker.
+  - `inline` (local dev — no Redis or Docker needed): same processor and retry policy inside the API process, one job at a time.
 
 ### Worker (separate process / Docker service)
 
-- [ ] Docker image with `ffmpeg` + `ffprobe`; run the BullMQ worker outside the API process (encoding is CPU-heavy).
-- [ ] Job steps:
-  1. Download the original from R2 to a temp dir.
-  2. `ffprobe` → `durationSeconds`.
-  3. Encode HLS:
-     ```bash
-     ffmpeg -i input.mp4 \
-       -filter_complex "[0:v]split=3[a][b][c];[a]scale=-2:360[v0];[b]scale=-2:540[v1];[c]scale=-2:720[v2]" \
-       -map "[v0]" -map 0:a -map "[v1]" -map 0:a -map "[v2]" -map 0:a \
-       -c:v libx264 -preset veryfast -profile:v high -pix_fmt yuv420p -r 30 \
-       -g 60 -keyint_min 60 -sc_threshold 0 \
-       -b:v:0 500k  -maxrate:v:0 550k  -bufsize:v:0 1000k \
-       -b:v:1 1000k -maxrate:v:1 1100k -bufsize:v:1 2000k \
-       -b:v:2 2000k -maxrate:v:2 2200k -bufsize:v:2 4000k \
-       -c:a aac -b:a 96k -ar 48000 -ac 2 \
-       -f hls -hls_time 2 -hls_playlist_type vod \
-       -hls_segment_type fmp4 -hls_fmp4_init_filename init.mp4 \
-       -hls_segment_filename 'v%v/seg_%03d.m4s' \
-       -master_pl_name master.m3u8 \
-       -var_stream_map "v:0,a:0 v:1,a:1 v:2,a:2" 'v%v/index.m3u8'
-     ffmpeg -i input.mp4 -vframes 1 -vf scale=-2:640 -q:v 4 poster.jpg
-     ```
-  4. Upload output to `videos/<lectureId>/hls/` (correct `Content-Type`: `application/vnd.apple.mpegurl` for `.m3u8`, `video/iso.segment` for `.m4s`, `video/mp4` for `init.mp4`).
-  5. Update the lesson: `hlsUrl`, `thumbnailUrl`, `durationSeconds`, `status = 'ready'`, `processedAt`.
-  6. Invalidate Redis keys `feed:page:*`.
-- [ ] Retries: 3 attempts with exponential backoff; on final failure set `status = 'failed'` + `errorMessage`.
-- [ ] Add the worker image to `jenkins/Jenkinsfile.backend`.
-- [ ] Backfill script: enqueue every existing video lesson.
-- [ ] Vitest: FFmpeg argument builder, status transitions (ready / failed), retry behaviour, cache invalidation.
+- [x] `src/media-worker.ts` (`npm run worker:dev` / `worker:prod`), `MEDIA_WORKER_CONCURRENCY` (default 1). Image: `only_dev_api/Dockerfile.worker` (API build + `apk add ffmpeg`).
+- [x] Job steps: download (R2 `GetObject` for our own objects, HTTP otherwise) → `ffprobe` (size, duration, audio) → HLS → poster → upload → `markReady` → drop `feed:sequence` → refresh course duration totals.
+  - Ladder 360 / 540 / 720p (500k / 1000k / 2000k), sized on the **short side** (portrait phone videos stay sharp), never upscaled; a source clearly between rungs (e.g. 480p) also gets a rung at its own size.
+  - `-force_key_frames expr:gte(t,n_forced*2)` (time-based, so 2 s segments for any frame rate) instead of `-r 30 -g 60`; `-fpsmax 30`; fMP4 segments, `independent_segments`; silent videos supported.
+  - Output under a **versioned** prefix `videos/<lectureId>/hls/<version>/` (`master.m3u8`, `v<n>/index.m3u8`, `v<n>/init_<n>.mp4`, `v<n>/seg_###.m4s`, `poster.jpg`), all `Cache-Control: public, max-age=31536000, immutable` — a re-process never mixes old and new segments. Media files are uploaded 8 in parallel, playlists last.
+- [x] Retries: 3 attempts, exponential backoff (30 s, 60 s); `failed` + `errorMessage` only after the final attempt.
+- [x] `jenkins/Jenkinsfile.backend` builds and pushes `only_dev_api_worker` next to the API image (deploy line commented like the API one).
+- [x] Backfill: `npm run videos:backfill-hls` (`-- --force`, `-- --only <ids>`); waits for completion with the inline driver.
+- [x] Vitest (31 new tests): argument builder / ladder / probe parsing, processor (ready, versioned keys + content types, playlists last, legacy kept live, retry vs final failure, temp dir cleanup, deleted lesson), queue (driver choice, BullMQ job options, inline retries, one-at-a-time, auto-enqueue), feed visibility rules, `addLessonToSection` status + announce.
+- [ ] Deploy: run the worker image next to the API in uat / prod (needs Redis ≥ 6.2 there) and run the backfill once per environment.
 
 ### App
 
-- [ ] Prefer `hlsUrl` over `rawUrl` everywhere (`Lecture.fromMap`, feed model, course page).
-- [ ] Instructor upload UI: show "Processing…" until `status == 'ready'`.
+- [x] `Lecture.fromMap` prefers `hls_url` over `raw_url` (course pages); the feed API already returns HLS first.
+- [x] Feed data sources: `.m3u8` → `VideoFormat.hls`, no file cache and no `preCache` (those only handle single files).
+- [ ] Instructor upload UI: the app has no upload screen yet — when it gets one, poll `GET /lessons/:id/video/status` and show "Processing…" until `ready`.
+- Note: saved watch positions are keyed by video URL, so a lesson's position resets once when it switches from MP4 to HLS.
 
 **Done when:** a new upload becomes HLS on its own and appears in the feed once `ready`.
 
@@ -251,16 +236,16 @@ How to read: **first video** = tap the Feed tab → first video playing (include
 **Swipe** = fling → next video playing (includes the ~300 ms page animation).
 Measured with `integration_test/feed_start_time_test.dart` on an iPhone 16 Pro simulator (iOS 18.6), local API, Mac on Wi-Fi.
 
-| Measurement | Network | Baseline (Phase 0) | After Phase 1 | After Phase 1+4 | After Phase 1+3+4 | Final (Phase 6) |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| First video, tab → playing | Wi-Fi, empty cache | **3438 ms** (feed ready 541 ms + player 2896 ms) | **1767 ms** (394 + 1371) | **1769–3016 ms** (median ≈ 2.3 s of 4 runs; network-bound → Phase 2) | **1351–1733 ms** (median 1636 of 3; feed request 62–80 ms) | |
-| First video, tab → playing | Wi-Fi, warm cache | **2267 ms** (feed ready 278 ms + player 1987 ms) | **1631 ms** (270 + 1359) | **1950 / 1984 ms** | **1043 / 1937 ms** | |
-| Swipe → playing (median of 8) | Wi-Fi, empty cache | **1227 ms** (min 577, max 5095) | **655 ms** (min 544, max 949) | **266–298 ms** (min 255, max 309) | **275–281 ms** (min 246, max 473) | |
-| Swipe → playing (median of 8) | Wi-Fi, warm cache | **853 ms** (min 581, max 12428) | **681 ms** (min 577, max 1231) | **281 / 283 ms** (min 263, max 298) | **281–296 ms** over 12 swipes incl. page 2 (min 257, max 578) | |
-| Swipes served from preload | Wi-Fi | **2 of 8** | 2 of 8 | **8 of 8** (every run) | **all** (8/8, and 12/12 across the page boundary) | |
-| Rebuffers per 8 videos | Wi-Fi | 0 | 0 | 0 | 0 | |
-| First video, tab → playing | LTE (throttled) | *pending* | *pending* | | | |
-| Swipe → playing (median) | LTE (throttled) | *pending* | *pending* | | | |
+| Measurement | Network | Baseline (Phase 0) | After Phase 1 | After Phase 1+4 | After Phase 1+3+4 | After Phase 5 (HLS) | Final (Phase 6) |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| First video, tab → playing | Wi-Fi, empty cache | **3438 ms** (feed ready 541 ms + player 2896 ms) | **1767 ms** (394 + 1371) | **1769–3016 ms** (median ≈ 2.3 s of 4 runs; network-bound → Phase 2) | **1351–1733 ms** (median 1636 of 3; feed request 62–80 ms) | **1350–1634 ms** (median 1400 of 3; feed request 24–48 ms) | |
+| First video, tab → playing | Wi-Fi, warm cache | **2267 ms** (feed ready 278 ms + player 1987 ms) | **1631 ms** (270 + 1359) | **1950 / 1984 ms** | **1043 / 1937 ms** | **1969 ms** | |
+| Swipe → playing (median of 8) | Wi-Fi, empty cache | **1227 ms** (min 577, max 5095) | **655 ms** (min 544, max 949) | **266–298 ms** (min 255, max 309) | **275–281 ms** (min 246, max 473) | **263–265 ms** (12 swipes, min 245, max 281) | |
+| Swipe → playing (median of 8) | Wi-Fi, warm cache | **853 ms** (min 581, max 12428) | **681 ms** (min 577, max 1231) | **281 / 283 ms** (min 263, max 298) | **281–296 ms** over 12 swipes incl. page 2 (min 257, max 578) | **276 ms** (12 swipes, min 262, max 298) | |
+| Swipes served from preload | Wi-Fi | **2 of 8** | 2 of 8 | **8 of 8** (every run) | **all** (8/8, and 12/12 across the page boundary) | **12 of 12** (every run) | |
+| Rebuffers per 8 videos | Wi-Fi | 0 | 0 | 0 | 0 | 0 | |
+| First video, tab → playing | LTE (throttled) | *pending* | *pending* | | | | |
+| Swipe → playing (median) | LTE (throttled) | *pending* | *pending* | | | | |
 
 ### Baseline details (2026-11-30)
 
@@ -274,6 +259,8 @@ Measured with `integration_test/feed_start_time_test.dart` on an iPhone 16 Pro s
 | 5 → 6 | `flower.mp4` | 1.1 MB | 1267 ms | 1134 ms |
 | 6 → 7 | `friday.mp4` | 0.5 MB | 916 ms | 853 ms |
 | 7 → 8 | `oceans.mp4` (1080p) | 23 MB | 651 ms | 666 ms |
+
+**Phase 5 takeaways (2026-12-01, 4 runs, all 18 dev lessons on HLS):** HLS is **not slower** than the fast-start MP4s despite the extra requests (master → variant playlist → init → segment): first video 1.35–1.63 s cold (median 1.40 s vs. 1.64 s on MP4), swipes ~265 ms, 12/12 preloaded, 0 rebuffers. The player starts on the 360p rung (first in the master playlist) and steps up, so each start downloads ~150 KB instead of the first MB of a 720p file — that is where HLS pays off on slow networks (LTE rows still pending). Pipeline: converting all 18 lessons took 11.7 min with sequential uploads; with 8 parallel uploads the largest lesson (3 min 720p, 284 files) takes **34 s** end to end. One of 5 measurement runs hung right after an app rebuild (the app stayed open, no output) and could not be reproduced in 4 further runs with a watchdog.
 
 **Phase 3 takeaways (2026-12-01, 6 runs):** the Feed tab now makes **one** request (`FEED_LOAD api` 62–83 ms locally, a cached page is served in ~5 ms) instead of 1 + 10. Locally the API was never the bottleneck, so the measured gain is small; on a phone network it saves a full extra round trip and 10 requests before the first frame. First video, empty cache: 1.35–1.73 s (median 1.64 s) vs. 1.8–3.0 s after Phase 4 — some of that is `r2.dev` run-to-run variance, so treat it as "no worse, probably better". What the user *sees* changed most: the sharp poster (the video's own first frame) appears together with the feed (~250 ms after tapping the tab) instead of a blurred image with a spinner; the test only measures when playback starts, not when the poster shows. Swipes stay ~280 ms, including into the second page (`loadMore` appends without a hitch).
 

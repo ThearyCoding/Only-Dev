@@ -19,6 +19,21 @@ export class VideoSub {
 
   @Prop()
   thumbnailUrl?: string;
+
+  /**
+   * HLS processing state (Phase 5, docs/video_fast_start_plan.md).
+   * Unset = legacy lesson whose `rawUrl` is already a fast-start MP4: it
+   * stays playable (and in the feed) while it is being converted. New uploads
+   * start at 'uploaded' and only reach the feed once 'ready'.
+   */
+  @Prop({ enum: ['uploaded', 'processing', 'ready', 'failed'] })
+  status?: 'uploaded' | 'processing' | 'ready' | 'failed';
+
+  @Prop()
+  processedAt?: Date;
+
+  @Prop()
+  errorMessage?: string;
 }
 
 @Schema({ _id: false })

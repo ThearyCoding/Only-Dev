@@ -1,6 +1,15 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { S3Client, PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
+import {
+  S3Client,
+  PutObjectCommand,
+  DeleteObjectCommand,
+  GetObjectCommand,
+} from '@aws-sdk/client-s3';
+import { createReadStream, createWriteStream } from 'node:fs';
+import { stat } from 'node:fs/promises';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { PresignRequestDto } from '../dto/presign.dto.js';
 import crypto from 'crypto';
@@ -84,5 +93,59 @@ export class StorageService implements OnModuleInit {
       this.logger.warn(`Failed to delete R2 object '${r2Key}': ${err.message}`);
     }
   }
-}
 
+  /** Public URL for an object key (inverse of [keyFromPublicUrl]). */
+  publicUrlFor(r2Key: string): string {
+    return `${this.publicBaseUrl.replace(/\/+$/, '')}/${r2Key.replace(/^\/+/, '')}`;
+  }
+
+  /** Object key when [url] points into this bucket's public URL, else `null`. */
+  keyFromPublicUrl(url: string): string | null {
+    const base = `${this.publicBaseUrl.replace(/\/+$/, '')}/`;
+    if (!url.startsWith(base)) return null;
+    const key = decodeURIComponent(url.slice(base.length).split('?')[0]);
+    return key || null;
+  }
+
+  /**
+   * Downloads [url] to [destPath]: straight from R2 when it is one of our
+   * objects (works for private buckets too), otherwise over HTTP.
+   */
+  async downloadToFile(url: string, destPath: string): Promise<void> {
+    const key = this.keyFromPublicUrl(url);
+    if (key) {
+      const res = await this.s3Client.send(
+        new GetObjectCommand({ Bucket: this.bucketName, Key: key }),
+      );
+      if (!res.Body) throw new Error(`R2 object '${key}' has no body`);
+      await pipeline(res.Body as Readable, createWriteStream(destPath));
+      return;
+    }
+    const res = await fetch(url);
+    if (!res.ok || !res.body) {
+      throw new Error(`Download failed (${res.status}) for ${url}`);
+    }
+    await pipeline(Readable.fromWeb(res.body as any), createWriteStream(destPath));
+  }
+
+  /** Uploads a local file; immutable caching by default (keys are versioned). */
+  async uploadFile(
+    r2Key: string,
+    filePath: string,
+    contentType: string,
+    cacheControl = 'public, max-age=31536000, immutable',
+  ): Promise<string> {
+    const { size } = await stat(filePath);
+    await this.s3Client.send(
+      new PutObjectCommand({
+        Bucket: this.bucketName,
+        Key: r2Key,
+        Body: createReadStream(filePath),
+        ContentLength: size,
+        ContentType: contentType,
+        CacheControl: cacheControl,
+      }),
+    );
+    return this.publicUrlFor(r2Key);
+  }
+}

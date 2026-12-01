@@ -22,6 +22,10 @@ npm run seed
 # Run backend development server (port 4000)
 npm run start:dev
 
+# HLS media pipeline (docs/video_fast_start_plan.md, Phase 5)
+npm run videos:backfill-hls   # convert existing video lessons (inline locally, no Redis needed)
+npm run worker:dev            # BullMQ worker (only when MEDIA_QUEUE_DRIVER=bullmq + Redis)
+
 # Run Vitest test suite
 npm test
 
@@ -68,6 +72,7 @@ flutter run
 - **Video & Media Pipeline**:
   - Local patched package: `only_dev_app/packages/better_player` = upstream 1.39.0 + Only Dev patches (double-tap seek, long-press 2x, scrub preview, dark overflow sheet, feed `overlayBuilder`, pool preload recycling). See `packages/better_player/ONLY_DEV_PATCHES.md` before upgrading.
   - TikTok-style Feed tab: `lib/features/feed/` (uses `BetterPlayerFeed` + `BetterPlayerPool`), fed by one paged request `GET /api/v1/feed?cursor=&limit=` (`only_dev_api/src/features/feed/`, Redis `feed:sequence`, 60 s). Speed-up history and measurements: `docs/video_fast_start_plan.md`.
+  - HLS pipeline: new video lessons are converted automatically (`src/features/media/`, worker image `Dockerfile.worker`, ffmpeg via `FFMPEG_PATH` / `FFPROBE_PATH`). `video.status` unset = legacy fast-start MP4 (still shown); new uploads stay out of the feed until `ready`. Re-process: `POST /api/v1/lessons/:id/video/process`.
   - Universal Image Component: Always use `AppImageWidget` / `AppCircleAvatar` (`lib/widgets/app_widgets/app_image_widget.dart`). Never call raw `CachedNetworkImage` or `Image.network` in UI widgets.
   - Native Pull-To-Refresh: Use native `RefreshIndicator` and `ScrollController` threshold pagination. Never use third-party `pull_to_refresh` packages.
 

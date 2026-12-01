@@ -171,10 +171,17 @@ export class FeedService {
     };
   }
 
-  /** Playable video lessons only (HLS preferred over the progressive MP4). */
+  /**
+   * Playable video lessons only. HLS (Phase 5) wins; the raw MP4 is used only
+   * for legacy lessons without a processing status (already fast-start). New
+   * uploads ('uploaded' / 'processing' / 'failed', no HLS yet) stay out of
+   * the feed until the pipeline marks them 'ready'.
+   */
   private toFeedItem(lesson: any, section: any, course: FeedCourse): FeedItem | null {
     if (lesson.type !== 'video') return null;
-    const videoUrl = lesson.video?.hlsUrl || lesson.video?.rawUrl;
+    const video = lesson.video ?? {};
+    const isLegacy = video.status === undefined || video.status === null;
+    const videoUrl = video.hlsUrl || (isLegacy ? video.rawUrl : undefined);
     if (!videoUrl) return null;
     const lectureId = lesson._id?.toString() ?? '';
     return {

@@ -119,6 +119,35 @@ describe('FeedService', () => {
     delete (sections[1].lessons[0].video as any).hlsUrl;
   });
 
+  it('hides new uploads until HLS is ready, keeps legacy and ready lessons', async () => {
+    const extra = {
+      _id: oid('sB2'),
+      courseId: oid('B'),
+      title: 'More B',
+      order: 1,
+      lessons: [
+        { ...video('up', 0), video: { rawUrl: 'https://cdn/up.mp4', status: 'uploaded' } },
+        { ...video('pr', 1), video: { rawUrl: 'https://cdn/pr.mp4', status: 'processing' } },
+        { ...video('fa', 2), video: { rawUrl: 'https://cdn/fa.mp4', status: 'failed' } },
+        {
+          ...video('ok', 3),
+          video: { rawUrl: 'https://cdn/ok.mp4', hlsUrl: 'https://cdn/ok/master.m3u8', status: 'ready' },
+        },
+      ],
+    };
+    sectionModel.find.mockReturnValue(query([...sections, extra]));
+
+    const page = await service.getFeed(undefined, 30);
+    const ids = page.items.map((i) => i.lectureId);
+
+    expect(ids).toContain('a1'); // legacy (no status) raw MP4
+    expect(ids).toContain('ok');
+    expect(page.items.find((i) => i.lectureId === 'ok')?.videoUrl).toBe('https://cdn/ok/master.m3u8');
+    expect(ids).not.toContain('up');
+    expect(ids).not.toContain('pr');
+    expect(ids).not.toContain('fa');
+  });
+
   it('paginates with an opaque cursor', async () => {
     const p1 = await service.getFeed(undefined, 3);
     expect(p1.items.map((i) => i.lectureId)).toEqual(['a1', 'b1', 'a2']);
