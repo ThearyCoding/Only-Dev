@@ -17,6 +17,8 @@ When merging a newer upstream release, re-apply these:
 
 Pubspec: `resolution: workspace` removed; `example/` and `skills/` dropped.
 
+Android platform package: `better_player_android` comes from the patched copy in `../better_player_android` (path dependency) because upstream ignores `BufferingConfiguration`; see `../better_player_android/ONLY_DEV_PATCHES.md`.
+
 Fixes that the old 0.0.84 fork carried and that upstream now ships itself
 (no need to re-apply): progress bar NaN clamping, iterating a copy of event
 listeners, aspect-ratio fallback, iOS player view reuse / aspect gravity /

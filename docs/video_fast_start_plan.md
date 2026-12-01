@@ -283,7 +283,18 @@ Android 16 emulator (`Medium_Phone_API_36`, software GPU), `--flavor prod` (the 
 - *Cap off-screen preloads at ~360p (`setTrackParameters(bitrate:)`), lift when shown* — **harmful on Android, reverted.** Swipe → playing went from ~0.3 s to **2.6–2.7 s** and data went *up* (83.8 MB, 40 connections): changing ExoPlayer's track constraints re-selects tracks and discards the preloaded buffer.
 - *Lower `BufferingConfiguration.maxBufferMs` 10 s → 4 s* — **no effect** (R2 data 69.6 / 76.1 MB → 71.3 / 71.7 MB on LTE).
 - **Root cause:** `better_player_android` 1.14.0 (latest) **ignores `BufferingConfiguration`**: `create()` never passes it on and the Kotlin `BetterPlayerApi.createPlayer` builds every player with ExoPlayer defaults — **50 s** buffered ahead per player (paused preloads keep filling it at 720p → ~70 MB per 90 s on LTE) and **2.5 s** buffered before playback starts (our 0.5 s is ignored → slow first video on weak networks). The `CustomDefaultLoadControl` JNI binding is only a stub, so the Dart side cannot pass one.
-- **Fix (not done yet, needs a decision):** vendor `better_player_android` next to `packages/better_player` and patch `createPlayer` to accept the four buffer values (Kotlin + a hand-written JNI binding), then re-measure with `net_shaper.mjs`.
+- **Fixed (2026-12-01):** `only_dev_app/packages/better_player_android` = upstream 1.14.0 + `createPlayerWithBuffering` (Kotlin + hand-written JNI binding); non-default `BufferingConfiguration`s now reach ExoPlayer (defaults/invalid values keep ExoPlayer's own). A/B on one emulator boot, A = ExoPlayer defaults (before), B = feed values 2 s / 10 s / 0.5 s / 1.5 s (after):
+
+  | Network | | A: before | B: after |
+  | :--- | :--- | :---: | :---: |
+  | LTE | First video | 7.9 / 12.9 s | **6.5 / 11.2 s** |
+  | LTE | Swipe median | 747 / 346 ms | 478 / 393 ms |
+  | LTE | **Video data (R2)** | **58.5 / 75.6 MB** | **17.7 / 15.8 MB (−75 %)** |
+  | Weak 4G | First video | 9.9 / 9.3 s | **9.4 / 6.1 s** |
+  | Weak 4G | Swipe median (worst) | 427 / 437 ms (0.9 / 2.9 s) | 457 / 769 ms (**2.6 / 6.6 s**) |
+  | Weak 4G | Video data | 12.7 / 13.5 MB | 12.4 / 14.0 MB |
+
+  Clear data win on fast networks and a slightly faster first video; on weak networks the slowest swipes got worse in this small sample (2 runs each, high emulator variance) — a smaller forward buffer leaves less for the next video. **Watch item:** confirm on a real Android phone; if the tail persists, try `minBufferMs` 4–5 s (more buffered while watching, still far below the old 50 s).
 
 **Phase 5 takeaways (2026-12-01, 4 runs, all 18 dev lessons on HLS):** HLS is **not slower** than the fast-start MP4s despite the extra requests (master → variant playlist → init → segment): first video 1.35–1.63 s cold (median 1.40 s vs. 1.64 s on MP4), swipes ~265 ms, 12/12 preloaded, 0 rebuffers. The player starts on the 360p rung (first in the master playlist) and steps up, so each start downloads ~150 KB instead of the first MB of a 720p file — that is where HLS pays off on slow networks (LTE rows still pending). Pipeline: converting all 18 lessons took 11.7 min with sequential uploads; with 8 parallel uploads the largest lesson (3 min 720p, 284 files) takes **34 s** end to end. One of 5 measurement runs hung right after an app rebuild (the app stayed open, no output) and could not be reproduced in 4 further runs with a watchdog.
 

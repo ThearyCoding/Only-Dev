@@ -31,7 +31,9 @@ environment:
   flutter: ">=3.47.0"
 
 dependencies:
-  better_player_android: ^1.14.0
+  # Only Dev fork: applies BufferingConfiguration on Android (see ONLY_DEV_PATCHES.md).
+  better_player_android:
+    path: ../better_player_android
   better_player_ios: ^1.16.0
   better_player_linux: ^1.1.1
   better_player_macos: ^1.10.0

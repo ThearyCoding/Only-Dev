@@ -72,6 +72,7 @@ flutter run
   - Mux Adaptive HLS Stream: `https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8`
 - **Video & Media Pipeline**:
   - Local patched package: `only_dev_app/packages/better_player` = upstream 1.39.0 + Only Dev patches (double-tap seek, long-press 2x, scrub preview, dark overflow sheet, feed `overlayBuilder`, pool preload recycling). See `packages/better_player/ONLY_DEV_PATCHES.md` before upgrading.
+  - Local patched Android plugin: `only_dev_app/packages/better_player_android` = upstream 1.14.0 + `BufferingConfiguration` actually applied to ExoPlayer (see its `ONLY_DEV_PATCHES.md`).
   - TikTok-style Feed tab: `lib/features/feed/` (uses `BetterPlayerFeed` + `BetterPlayerPool`), fed by one paged request `GET /api/v1/feed?cursor=&limit=` (`only_dev_api/src/features/feed/`, Redis `feed:sequence`, 60 s). Speed-up history and measurements: `docs/video_fast_start_plan.md`.
   - HLS pipeline: new video lessons are converted automatically (`src/features/media/`, worker image `Dockerfile.worker`, ffmpeg via `FFMPEG_PATH` / `FFPROBE_PATH`). `video.status` unset = legacy fast-start MP4 (still shown); new uploads stay out of the feed until `ready`. Re-process: `POST /api/v1/lessons/:id/video/process`.
   - Universal Image Component: Always use `AppImageWidget` / `AppCircleAvatar` (`lib/widgets/app_widgets/app_image_widget.dart`). Never call raw `CachedNetworkImage` or `Image.network` in UI widgets.

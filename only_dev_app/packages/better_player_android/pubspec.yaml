@@ -1,0 +1,38 @@
+name: better_player_android
+description: The Android implementation of the better_player plugin, providing high-performance video playback using ExoPlayer (Media3) and FFI for seamless integration in Flutter apps.
+version: 1.14.0
+homepage: https://github.com/jhomlala/betterplayer/tree/master/packages/better_player_android
+documentation: https://jhomlala.github.io/betterplayer/
+topics:
+  - video
+  - video-player
+  - android
+  - exoplayer
+  - media3
+
+environment:
+  sdk: "^3.12.0"
+  flutter: ">=3.47.0"
+
+dependencies:
+  better_player_platform_interface: ^1.8.0
+  flutter:
+    sdk: flutter
+  jni: ^1.0.3
+  jni_flutter: ^1.0.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  jnigen: ^0.17.0
+  mocktail: ^1.0.5
+  very_good_analysis: ^10.3.0
+
+flutter:
+  plugin:
+    implements: better_player
+    platforms:
+      android:
+        package: pl.hasoft.better_player
+        pluginClass: BetterPlayerPlugin
+        dartPluginClass: BetterPlayerAndroid

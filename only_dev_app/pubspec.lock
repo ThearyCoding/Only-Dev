@@ -83,10 +83,9 @@ packages:
   better_player_android:
     dependency: transitive
     description:
-      name: better_player_android
-      sha256: "9e074251038a087c31683d371ee573c39f200d3e6f85454ea612320dba65688f"
-      url: "https://pub.dev"
-    source: hosted
+      path: "packages/better_player_android"
+      relative: true
+    source: path
     version: "1.14.0"
   better_player_ios:
     dependency: transitive
