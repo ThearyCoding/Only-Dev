@@ -4,9 +4,9 @@ import 'package:better_player/better_player.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:only_dev_app/core/providers/app_providers.dart';
-import 'package:only_dev_app/data/models/models.dart';
-import 'package:only_dev_app/data/repositories/course_repository.dart';
+import 'package:only_dev_app/data/repositories/feed_repository.dart';
 import 'package:only_dev_app/features/feed/model/feed_item.dart';
 
 class FeedState {
@@ -48,15 +48,29 @@ class FeedState {
 /// [BetterPlayerFeedController] and handles play / pause when the tab is
 /// shown or hidden.
 class FeedNotifier extends StateNotifier<FeedState> {
-  FeedNotifier({required CourseRepository courseRepository})
-      : _courseRepository = courseRepository,
+  FeedNotifier({
+    required FeedRepository feedRepository,
+    Future<void> Function(String url)? prefetchPoster,
+  })  : _feedRepository = feedRepository,
+        _prefetchPoster = prefetchPoster ?? _defaultPrefetchPoster,
         super(const FeedState());
 
-  final CourseRepository _courseRepository;
+  final FeedRepository _feedRepository;
+  final Future<void> Function(String url) _prefetchPoster;
 
-  /// How many courses to pull lessons from, and how many lessons per course.
-  static const int _courseLimit = 10;
-  static const int _lessonsPerCourse = 3;
+  /// Items per `GET /feed` page, and how close to the end (in items) the
+  /// next page is requested.
+  static const int pageSize = 10;
+  static const int loadMoreThreshold = 3;
+
+  /// Posters downloaded ahead of the current index, so the next videos show
+  /// their first frame instantly even before the player is ready.
+  static const int posterPrefetchAhead = 4;
+
+  /// Warms the same disk cache `AppImageWidget` (CachedNetworkImage) reads.
+  static Future<void> _defaultPrefetchPoster(String url) async {
+    await DefaultCacheManager().downloadFile(url);
+  }
 
   /// Phase 4 (docs/video_fast_start_plan.md): keep the next two videos
   /// prepared and the previous one around; one extra slot so a swipe back
@@ -91,6 +105,12 @@ class FeedNotifier extends StateNotifier<FeedState> {
   static const List<int> preCacheOffsets = [3];
 
   bool _isVisible = false;
+  String? _nextCursor;
+  bool _isLoadingMore = false;
+
+  /// How many times the feed has wrapped around to the first page.
+  int _round = 0;
+  final Set<String> _prefetchedPosters = {};
   final Set<String> _preCachedUrls = {};
   Timer? _preCacheTimer;
   StreamSubscription<PlayerFeedItemMetrics>? _metricsSubscription;
@@ -114,35 +134,12 @@ class FeedNotifier extends StateNotifier<FeedState> {
     state = state.copyWith(isLoading: true, clearError: true);
     final loadWatch = Stopwatch()..start();
     try {
-      final courses = await _courseRepository.getCourses(limit: _courseLimit);
-      final details = await Future.wait(courses.map((c) => _safeDetail(c.id)));
-
-      // Round-robin across courses so consecutive videos come from
-      // different courses, like a real discovery feed.
-      final perCourse = <List<FeedItem>>[];
-      for (final detail in details) {
-        if (detail == null) continue;
-        final items = <FeedItem>[];
-        for (final section in detail.sections ?? const []) {
-          for (final lecture in section.lectures) {
-            if (lecture.videoUrl.isEmpty) continue;
-            items.add(FeedItem(
-              lecture: lecture,
-              course: detail,
-              sectionTitle: section.title,
-            ));
-            if (items.length >= _lessonsPerCourse) break;
-          }
-          if (items.length >= _lessonsPerCourse) break;
-        }
-        if (items.isNotEmpty) perCourse.add(items);
-      }
-      final feed = <FeedItem>[];
-      for (var i = 0; i < _lessonsPerCourse; i++) {
-        for (final list in perCourse) {
-          if (i < list.length) feed.add(list[i]);
-        }
-      }
+      // Phase 3: one request before the first frame (was 1 + N calls).
+      final page = await _feedRepository.getFeed(limit: pageSize);
+      final feed = page.items;
+      _nextCursor = page.nextCursor;
+      _round = 0;
+      _prefetchPosters(feed, from: 0);
 
       final controller = BetterPlayerFeedController(
         dataSources: feed.map(_dataSourceFor).toList(),
@@ -163,6 +160,10 @@ class FeedNotifier extends StateNotifier<FeedState> {
         isPaused: false,
       );
       _schedulePreCache(controller);
+      // Tiny first page: fetch more right away so swiping never hits the end.
+      if (feed.isNotEmpty && feed.length <= loadMoreThreshold) {
+        unawaited(loadMore());
+      }
     } catch (e) {
       debugPrint('FeedNotifier.load failed: $e');
       state = state.copyWith(
@@ -179,6 +180,9 @@ class FeedNotifier extends StateNotifier<FeedState> {
     _metricsSubscription = null;
     _preCacheTimer?.cancel();
     _preCachedUrls.clear();
+    _prefetchedPosters.clear();
+    _nextCursor = null;
+    _isLoadingMore = false;
     _lastIndex = 0;
     state = const FeedState();
     old?.dispose();
@@ -212,6 +216,61 @@ class FeedNotifier extends StateNotifier<FeedState> {
       if (state.isPaused) state = state.copyWith(isPaused: false);
       if (!_isVisible) controller.pause();
       _schedulePreCache(controller);
+      _prefetchPosters(state.items, from: controller.currentIndex + 1);
+      if (controller.currentIndex >= state.items.length - loadMoreThreshold) {
+        unawaited(loadMore());
+      }
+    }
+  }
+
+  /// Appends the next page without touching the playing video. When the
+  /// server has no more pages the feed starts over, so it never ends.
+  Future<void> loadMore() async {
+    final controller = state.controller;
+    if (controller == null || _isLoadingMore || state.items.isEmpty) return;
+    _isLoadingMore = true;
+    try {
+      final wrapping = _nextCursor == null;
+      final page = await _feedRepository.getFeed(
+        cursor: _nextCursor,
+        limit: pageSize,
+      );
+      // Disposed or refreshed while the request was in flight.
+      if (!mounted || state.controller != controller) return;
+      if (wrapping) _round++;
+      final existing = state.items.map((i) => i.id).toSet();
+      final added = <FeedItem>[];
+      for (final item in page.items) {
+        final unique = _round == 0 ? item : item.repeated(_round);
+        if (existing.add(unique.id)) added.add(unique);
+      }
+      _nextCursor = page.nextCursor;
+      if (added.isEmpty) return;
+      // Items first: the feed reads them by index as soon as the controller
+      // announces the new entries.
+      state = state.copyWith(items: [...state.items, ...added]);
+      controller.addAll(
+        added.map(_dataSourceFor).toList(),
+        ids: added.map((i) => i.id).toList(),
+      );
+      _prefetchPosters(state.items, from: controller.currentIndex + 1);
+    } catch (e) {
+      // Keep the cursor; the next swipe near the end retries.
+      debugPrint('FeedNotifier.loadMore failed: $e');
+    } finally {
+      _isLoadingMore = false;
+    }
+  }
+
+  void _prefetchPosters(List<FeedItem> items, {required int from}) {
+    final end = (from + posterPrefetchAhead).clamp(0, items.length);
+    for (var i = from.clamp(0, items.length); i < end; i++) {
+      final url = items[i].posterUrl;
+      if (url.isEmpty || !_prefetchedPosters.add(url)) continue;
+      unawaited(_prefetchPoster(url).catchError((Object e) {
+        _prefetchedPosters.remove(url);
+        debugPrint('FeedNotifier: poster prefetch failed for $url: $e');
+      }));
     }
   }
 
@@ -257,16 +316,6 @@ class FeedNotifier extends StateNotifier<FeedState> {
         '${m.errorMessage != null ? ' error=${m.errorMessage}' : ''}');
   }
 
-  /// One failing course should not break the whole feed.
-  Future<CourseModel?> _safeDetail(String id) async {
-    try {
-      return await _courseRepository.getCourseById(id);
-    } catch (e) {
-      debugPrint('FeedNotifier: skipping course $id: $e');
-      return null;
-    }
-  }
-
   PlayerDataSource _dataSourceFor(FeedItem item) {
     return PlayerDataSource(
       DataSourceType.network,
@@ -302,5 +351,5 @@ class FeedNotifier extends StateNotifier<FeedState> {
 
 final feedNotifierProvider =
     StateNotifierProvider.autoDispose<FeedNotifier, FeedState>((ref) {
-  return FeedNotifier(courseRepository: ref.watch(courseRepositoryProvider));
+  return FeedNotifier(feedRepository: ref.watch(feedRepositoryProvider));
 });

@@ -29,6 +29,7 @@ class ApiEndpoints {
 
   // Courses
   static const String courses = '/courses';
+  static const String feed = '/feed';
   static String courseDetail(String id) => '/courses/get-detail/$id';
   static String courseSections(String id) => '/courses/$id/sections';
   static String sectionLessons(String sectionId) => '/courses/sections/$sectionId/lessons';

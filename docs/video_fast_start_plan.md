@@ -133,43 +133,30 @@ All 18 seeded lessons now use `rawUrl` / `thumbnailUrl` on `pub-c7a2c45b465b414e
 
 ---
 
-## Phase 3 — `GET /api/v1/feed` endpoint
+## Phase 3 — `GET /api/v1/feed` endpoint ✅ Done (2026-12-01)
 
 One aggregated request instead of `1 + N` (follows the Screen Aggregation rule in `CLAUDE.md`).
 
 ### Backend (`only_dev_api`)
 
-- [ ] Create `src/features/feed/` with `controller/`, `service/`, `dto/`, `feed.module.ts`; register in `app.module.ts`.
-- [ ] `@Public()` route, but read `@CurrentUser()` when present to compute `is_enrolled`.
-- [ ] Query DTO (`class-validator`): `cursor?: string`, `limit?: number` (default 10, max 30).
-- [ ] Only return lessons with `type: 'video'` **and** (`video.hlsUrl` or `video.rawUrl`); once Phase 5 lands, only `video.status === 'ready'`.
-- [ ] Interleave lessons across courses server-side (round-robin), so consecutive items come from different courses.
-- [ ] Response (snake_case via `TransformInterceptor`):
-  ```json
-  {
-    "items": [{
-      "lecture_id": "…", "title": "…", "section_title": "…",
-      "video_url": "<hlsUrl ?? rawUrl>", "poster_url": "…", "blur_hash": "…",
-      "duration_seconds": 42, "views": 120,
-      "course": {
-        "id": "…", "title": "…", "category_id": "…", "is_enrolled": false,
-        "instructor": { "name": "…", "photo_url": "…" }
-      }
-    }],
-    "next_cursor": "…"
-  }
-  ```
-- [ ] Cache anonymous pages in Redis: key `feed:page:<cursor>:<limit>`, TTL 60 s (compute `is_enrolled` per user after the cache read).
-- [ ] Vitest: pagination/cursor, skips lessons without video, enrolled vs anonymous, cache hit path.
+- [x] `src/features/feed/` (`controller/`, `service/`, `dto/`, `feed.module.ts`), registered in `app.module.ts`.
+- [x] `@Public()` `GET /api/v1/feed?cursor=&limit=`; `@CurrentUser()` (when signed in) → `course.is_enrolled`.
+- [x] `FeedQueryDto`: `cursor` (opaque, digits only), `limit` 1–30 (default 10); `limit=99` → 400.
+- [x] Only `type: 'video'` lessons with `video.hlsUrl` or `video.rawUrl` (HLS preferred). *Once Phase 5 lands: also `video.status === 'ready'`.*
+- [x] Round-robin across published courses (most enrolled first): 1st lesson of every course, then the 2nd, …
+- [x] Response (snake_case via `TransformInterceptor`): `items[]` with `id`, `lecture_id`, `section_id`, `title`, `description`, `section_title`, `video_url`, `poster_url` (lesson poster, falls back to course image), `blur_hash`, `duration_seconds`, `views`, `course { id, title, thumbnail_url, blur_hash, category_id, is_enrolled, instructor { id, full_name, avatar_url } }`, plus `next_cursor` (`null` on the last page).
+- [x] Redis: **one** key `feed:sequence` (TTL 60 s) holds the whole interleaved sequence; every page and every user is a slice of it, and `is_enrolled` is applied after the cache read. (Changed from the per-page key `feed:page:<cursor>:<limit>`: one build serves all pages, and pages never overlap or skip when they come from different builds.) Built from at most 200 courses; beyond that, move to a precomputed feed collection.
+- [x] Vitest `src/features/feed/service/feed.service.spec.ts` (6 tests): interleaving + skipping non-playable lessons, HLS preferred, cursor pagination, enrolled vs anonymous, cache hit (no DB queries), empty catalog.
 
 ### App (`only_dev_app`)
 
-- [ ] `lib/data/datasources/feed_remote_data_source.dart` + `lib/data/repositories/feed_repository.dart` (use `locator<DioClient>()`; register in `lib/di/dependency_injection.dart`).
-- [ ] `FeedItemModel.fromMap` parsing snake_case with camelCase fallback (per `CLAUDE.md` rule 5).
-- [ ] `FeedNotifier.load()` → single `FeedRepository.getFeed()` call (remove the per-course detail calls).
-- [ ] `FeedNotifier.loadMore()` when `currentIndex >= items.length - 3`; append with `BetterPlayerFeedController.addAll(...)` (no playback reset).
-- [ ] `_FeedPlaceholder` uses `poster_url` + `blur_hash` via `AppImageWidget`.
-- [ ] Update `test/features/feed/feed_notifier_test.dart` (fake `FeedRepository`, pagination test).
+- [x] `lib/data/datasources/feed_remote_data_source.dart` + `lib/data/repositories/feed_repository.dart` (`locator<DioClient>()`, registered in `lib/di/dependency_injection.dart`, `feedRepositoryProvider` in `app_providers.dart`, `ApiEndpoints.feed`).
+- [x] `FeedItem.fromMap` / `FeedPage.fromMap` (`lib/features/feed/model/feed_item.dart`): snake_case with camelCase fallback; items without a video URL are dropped.
+- [x] `FeedNotifier.load()` → a single `FeedRepository.getFeed()` call (the `getCourses` + N × `getCourseById` calls are gone).
+- [x] `FeedNotifier.loadMore()` when `currentIndex >= items.length - 3`, appended with `BetterPlayerFeedController.addAll(...)` (same controller, playback is not reset). When the server runs out of pages the feed **starts over** (ids get a `~<round>` suffix so the pool keys stay unique) → endless.
+- [x] **Instant poster:** `_FeedPlaceholder` shows `poster_url` *sharp* with the same `BoxFit.contain` framing as the video (over a blurred copy + `blur_hash`), so the first frame replaces it seamlessly; the spinner only appears after 0.8 s. Posters of the next 4 items are downloaded ahead into the `CachedNetworkImage` disk cache (`DefaultCacheManager`).
+- [x] `test/features/feed/feed_notifier_test.dart` (8 tests): parsing, one request on load + poster prefetch, `loadMore` appends without a new controller, wrap-around with unique ids, error paths, pool config, play/pause.
+- [x] `integration_test/feed_start_time_test.dart` now swipes **12** times (was 8) to cross the first page.
 
 **Done when:** one API request before the first frame, and the feed scrolls endlessly.
 
@@ -264,16 +251,16 @@ How to read: **first video** = tap the Feed tab → first video playing (include
 **Swipe** = fling → next video playing (includes the ~300 ms page animation).
 Measured with `integration_test/feed_start_time_test.dart` on an iPhone 16 Pro simulator (iOS 18.6), local API, Mac on Wi-Fi.
 
-| Measurement | Network | Baseline (Phase 0) | After Phase 1 | After Phase 1+4 | Final (Phase 6) |
-| :--- | :--- | :---: | :---: | :---: | :---: |
-| First video, tab → playing | Wi-Fi, empty cache | **3438 ms** (feed ready 541 ms + player 2896 ms) | **1767 ms** (394 + 1371) | **1769–3016 ms** (median ≈ 2.3 s of 4 runs; network-bound → Phase 2) | |
-| First video, tab → playing | Wi-Fi, warm cache | **2267 ms** (feed ready 278 ms + player 1987 ms) | **1631 ms** (270 + 1359) | **1950 / 1984 ms** | |
-| Swipe → playing (median of 8) | Wi-Fi, empty cache | **1227 ms** (min 577, max 5095) | **655 ms** (min 544, max 949) | **266–298 ms** (min 255, max 309) | |
-| Swipe → playing (median of 8) | Wi-Fi, warm cache | **853 ms** (min 581, max 12428) | **681 ms** (min 577, max 1231) | **281 / 283 ms** (min 263, max 298) | |
-| Swipes served from preload | Wi-Fi | **2 of 8** | 2 of 8 | **8 of 8** (every run) | |
-| Rebuffers per 8 videos | Wi-Fi | 0 | 0 | 0 | |
-| First video, tab → playing | LTE (throttled) | *pending* | *pending* | | |
-| Swipe → playing (median) | LTE (throttled) | *pending* | *pending* | | |
+| Measurement | Network | Baseline (Phase 0) | After Phase 1 | After Phase 1+4 | After Phase 1+3+4 | Final (Phase 6) |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| First video, tab → playing | Wi-Fi, empty cache | **3438 ms** (feed ready 541 ms + player 2896 ms) | **1767 ms** (394 + 1371) | **1769–3016 ms** (median ≈ 2.3 s of 4 runs; network-bound → Phase 2) | **1351–1733 ms** (median 1636 of 3; feed request 62–80 ms) | |
+| First video, tab → playing | Wi-Fi, warm cache | **2267 ms** (feed ready 278 ms + player 1987 ms) | **1631 ms** (270 + 1359) | **1950 / 1984 ms** | **1043 / 1937 ms** | |
+| Swipe → playing (median of 8) | Wi-Fi, empty cache | **1227 ms** (min 577, max 5095) | **655 ms** (min 544, max 949) | **266–298 ms** (min 255, max 309) | **275–281 ms** (min 246, max 473) | |
+| Swipe → playing (median of 8) | Wi-Fi, warm cache | **853 ms** (min 581, max 12428) | **681 ms** (min 577, max 1231) | **281 / 283 ms** (min 263, max 298) | **281–296 ms** over 12 swipes incl. page 2 (min 257, max 578) | |
+| Swipes served from preload | Wi-Fi | **2 of 8** | 2 of 8 | **8 of 8** (every run) | **all** (8/8, and 12/12 across the page boundary) | |
+| Rebuffers per 8 videos | Wi-Fi | 0 | 0 | 0 | 0 | |
+| First video, tab → playing | LTE (throttled) | *pending* | *pending* | | | |
+| Swipe → playing (median) | LTE (throttled) | *pending* | *pending* | | | |
 
 ### Baseline details (2026-11-30)
 
@@ -287,6 +274,8 @@ Measured with `integration_test/feed_start_time_test.dart` on an iPhone 16 Pro s
 | 5 → 6 | `flower.mp4` | 1.1 MB | 1267 ms | 1134 ms |
 | 6 → 7 | `friday.mp4` | 0.5 MB | 916 ms | 853 ms |
 | 7 → 8 | `oceans.mp4` (1080p) | 23 MB | 651 ms | 666 ms |
+
+**Phase 3 takeaways (2026-12-01, 6 runs):** the Feed tab now makes **one** request (`FEED_LOAD api` 62–83 ms locally, a cached page is served in ~5 ms) instead of 1 + 10. Locally the API was never the bottleneck, so the measured gain is small; on a phone network it saves a full extra round trip and 10 requests before the first frame. First video, empty cache: 1.35–1.73 s (median 1.64 s) vs. 1.8–3.0 s after Phase 4 — some of that is `r2.dev` run-to-run variance, so treat it as "no worse, probably better". What the user *sees* changed most: the sharp poster (the video's own first frame) appears together with the feed (~250 ms after tapping the tab) instead of a blurred image with a spinner; the test only measures when playback starts, not when the poster shows. Swipes stay ~280 ms, including into the second page (`loadMore` appends without a hitch).
 
 **Phase 4 takeaways (2026-12-01, 6 runs):** swipe → playing **655 ms → ~280 ms** (−57 %, −77 % vs. baseline) and it is now flat: every swipe in every run is 255–309 ms, because **8 of 8** swipes land on an already-prepared player (`ttff=0`). ~280 ms is essentially the page animation plus the test's 100 ms "position moved" check — the player itself is instant. The **first video** did not improve (1.8–3.0 s cold, high run-to-run variance): it cannot be preloaded, and its `ttff` (0.9–1.8 s) is the `r2.dev` first byte + initial buffer → Phase 2 (CDN edge cache) and Phase 3 (poster + `/feed` with the first URL ready).
 

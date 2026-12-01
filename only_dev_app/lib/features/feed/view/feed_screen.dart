@@ -106,32 +106,52 @@ class _FeedHeader extends StatelessWidget {
   }
 }
 
-/// Lesson thumbnail shown while the video is buffering.
+/// Shown until the player renders its first frame: the lesson poster (the
+/// video's own first frame) sharp and framed exactly like the video, over a
+/// blurred copy, so the switch to playback is seamless. The spinner only
+/// appears if loading takes noticeably long.
 class _FeedPlaceholder extends StatelessWidget {
   const _FeedPlaceholder({required this.item});
 
   final FeedItem item;
 
+  /// Below this the user just sees the poster turn into the video.
+  static const Duration _spinnerDelay = Duration(milliseconds: 800);
+
   @override
   Widget build(BuildContext context) {
-    final thumb = item.lecture.thumbnailUrl.isNotEmpty
-        ? item.lecture.thumbnailUrl
-        : item.course.imageUrl;
     return Stack(
       fit: StackFit.expand,
       children: [
         ImageFiltered(
           imageFilter: ui.ImageFilter.blur(sigmaX: 28, sigmaY: 28),
           child: AppImageWidget(
-            imageUrl: thumb,
+            imageUrl: item.posterUrl,
             fit: BoxFit.cover,
-            blurHash: item.course.blurHash,
+            blurHash: item.blurHash,
             backgroundColor: Colors.black,
           ),
         ),
-        const ColoredBox(color: Color(0x8C000000)),
-        const Center(
-          child: CupertinoActivityIndicator(color: Colors.white, radius: 14),
+        const ColoredBox(color: Color(0x59000000)),
+        // Same fit as the player (BoxFit.contain).
+        AppImageWidget(
+          imageUrl: item.posterUrl,
+          fit: BoxFit.contain,
+          backgroundColor: Colors.transparent,
+          placeholder: (_, __) => const SizedBox.shrink(),
+          errorWidget: (_, __, ___) => const SizedBox.shrink(),
+        ),
+        Center(
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: 1),
+            duration: _spinnerDelay,
+            builder: (context, t, child) =>
+                t < 1 ? const SizedBox.shrink() : child!,
+            child: const CupertinoActivityIndicator(
+              color: Colors.white,
+              radius: 14,
+            ),
+          ),
         ),
       ],
     );

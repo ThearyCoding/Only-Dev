@@ -11,6 +11,7 @@ import { EnrollmentsModule } from './features/enrollments/enrollments.module.js'
 import { QuizzesModule } from './features/quizzes/quizzes.module.js';
 import { StorageModule } from './features/storage/storage.module.js';
 import { HomeModule } from './features/home/home.module.js';
+import { FeedModule } from './features/feed/feed.module.js';
 import { DevicesModule } from './features/devices/devices.module.js';
 import { SeedModule } from './seed/seed.module.js';
 import { AppController } from './app.controller.js';
@@ -53,6 +54,7 @@ import { AppController } from './app.controller.js';
     QuizzesModule,
     StorageModule,
     HomeModule,
+    FeedModule,
     DevicesModule,
     SeedModule,
   ],

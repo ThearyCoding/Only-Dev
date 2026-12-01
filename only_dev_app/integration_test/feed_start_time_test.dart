@@ -90,9 +90,12 @@ void main() {
 
     // ---- Swipes: fling -> next video playing ----
     final swipeMs = <int>[];
-    final count = (c.entries.length - 1).clamp(0, 8);
-    for (var i = 0; i < count; i++) {
+    // 12 swipes cross the first `/feed` page (10 items), so appending the
+    // next page while playing is measured too (Phase 3). Before Phase 3: 8.
+    const swipes = 12;
+    for (var i = 0; i < swipes; i++) {
       await wait(tester, 4000); // "watch" a bit, lets preloading happen
+      if (c.currentIndex >= c.entries.length - 1) break; // end of feed
       final from = c.currentIndex;
       await tester.fling(find.byType(PageView), const Offset(0, -500), 2000);
       final sw = Stopwatch()..start();

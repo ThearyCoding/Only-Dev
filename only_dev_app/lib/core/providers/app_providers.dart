@@ -5,6 +5,7 @@ import '../../service/api/dio_client.dart';
 import '../../data/repositories/user_repository.dart';
 import '../../data/repositories/storage_repository.dart';
 import '../../data/repositories/course_repository.dart';
+import '../../data/repositories/feed_repository.dart';
 import '../../data/repositories/enrollment_repository.dart';
 import '../../data/repositories/quiz_repository.dart';
 import '../../data/repositories/post_repository.dart';
@@ -43,6 +44,9 @@ final storageRepositoryProvider =
 
 final courseRepositoryProvider =
     Provider<CourseRepository>((ref) => locator<CourseRepository>());
+
+final feedRepositoryProvider =
+    Provider<FeedRepository>((ref) => locator<FeedRepository>());
 
 final enrollmentRepositoryProvider =
     Provider<EnrollmentRepository>((ref) => locator<EnrollmentRepository>());

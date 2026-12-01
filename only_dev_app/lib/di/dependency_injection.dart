@@ -9,6 +9,7 @@ import 'package:get_it/get_it.dart';
 
 import '../service/api/dio_client.dart';
 import '../data/datasources/course_remote_data_source.dart';
+import '../data/datasources/feed_remote_data_source.dart';
 import '../data/datasources/enrollment_remote_data_source.dart';
 import '../data/datasources/auth_remote_data_source.dart';
 import '../data/datasources/storage_remote_data_source.dart';
@@ -16,6 +17,7 @@ import '../data/datasources/user_remote_data_source.dart';
 import '../data/datasources/quiz_remote_data_source.dart';
 import '../data/datasources/device_remote_data_source.dart';
 import '../data/repositories/course_repository.dart';
+import '../data/repositories/feed_repository.dart';
 import '../data/repositories/enrollment_repository.dart';
 import '../data/repositories/auth_repository.dart';
 import '../data/repositories/storage_repository.dart';
@@ -44,6 +46,10 @@ Future<void> setupLocator() async {
   // MVVM DataSources
   locator.registerLazySingleton<CourseRemoteDataSource>(
       () => CourseRemoteDataSourceImpl(locator<DioClient>()));
+  locator.registerLazySingleton<FeedRemoteDataSource>(
+      () => FeedRemoteDataSourceImpl(locator<DioClient>()));
+  locator.registerLazySingleton<FeedRepository>(
+      () => FeedRepositoryImpl(locator<FeedRemoteDataSource>()));
   locator.registerLazySingleton<EnrollmentRemoteDataSource>(
       () => EnrollmentRemoteDataSourceImpl(locator<DioClient>()));
   locator.registerLazySingleton<AuthRemoteDataSource>(
