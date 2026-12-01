@@ -73,7 +73,7 @@ Phases 1 + 2 + 4 (~2 days) deliver most of the improvement; 3 + 5 make it scale.
 - [x] Log time-to-first-frame in `only_dev_app/lib/features/feed/provider/feed_provider.dart` using `BetterPlayerFeedController.metricsStream` (`PlayerFeedItemMetrics` has `timeToFirstFrame`, `wasPreloaded`, `rebufferCount`, `rebufferDuration`), e.g. `debugPrint('FEED_METRICS #${m.index} ttff=${m.timeToFirstFrame?.inMilliseconds}ms preloaded=${m.wasPreloaded} rebuffers=${m.rebufferCount}')`.
 - [x] Measurement script: `only_dev_app/integration_test/feed_start_time_test.dart` (opens the Feed tab, times the first video, then 8 swipes; prints `BASELINE` lines). Logs `FEED_LOAD` / `FEED_METRICS` in the app too.
 - [x] Record median start times on Wi-Fi (simulator, unthrottled) — see **Results**.
-- [ ] Test on throttled networks: iOS **Network Link Conditioner → LTE** (install via Xcode → *Additional Tools for Xcode*; needs admin), Android emulator **Network → LTE / 4G**. Re-run the script and fill the LTE rows.
+- [x] Test on throttled networks — **Android done** (2026-12-01) with `integration_test/tools/net_shaper.mjs`, see *Mobile-network results* (the emulator's own network presets do not throttle). iOS Network Link Conditioner (needs admin) still open.
 
 **Done when:** baseline numbers are recorded.
 
@@ -245,8 +245,8 @@ Measured with `integration_test/feed_start_time_test.dart` on an iPhone 16 Pro s
 | Swipe → playing (median of 8) | Wi-Fi, warm cache | **853 ms** (min 581, max 12428) | **681 ms** (min 577, max 1231) | **281 / 283 ms** (min 263, max 298) | **281–296 ms** over 12 swipes incl. page 2 (min 257, max 578) | **276 ms** (12 swipes, min 262, max 298) | |
 | Swipes served from preload | Wi-Fi | **2 of 8** | 2 of 8 | **8 of 8** (every run) | **all** (8/8, and 12/12 across the page boundary) | **12 of 12** (every run) | |
 | Rebuffers per 8 videos | Wi-Fi | 0 | 0 | 0 | 0 | 0 | |
-| First video, tab → playing | LTE (throttled) | *pending* | *pending* | | | | |
-| Swipe → playing (median) | LTE (throttled) | *pending* | *pending* | | | | |
+| First video, tab → playing | LTE (throttled) | *pending* | *pending* | | | Android: **6.2–7.8 s** → see *Mobile-network results* | |
+| Swipe → playing (median) | LTE (throttled) | *pending* | *pending* | | | Android: **275–316 ms** → see *Mobile-network results* | |
 
 ### Baseline details (2026-11-30)
 
@@ -260,6 +260,22 @@ Measured with `integration_test/feed_start_time_test.dart` on an iPhone 16 Pro s
 | 5 → 6 | `flower.mp4` | 1.1 MB | 1267 ms | 1134 ms |
 | 6 → 7 | `friday.mp4` | 0.5 MB | 916 ms | 853 ms |
 | 7 → 8 | `oceans.mp4` (1080p) | 23 MB | 651 ms | 666 ms |
+
+### Mobile-network results (Android, 2026-12-01, all lessons on HLS)
+
+Android 16 emulator (`Medium_Phone_API_36`, software GPU), `--flavor prod` (the `google-services.json` has no client for `com.onlydev.app.dev`, so the `dev` flavor does not build on Android), cold cache, 12 swipes. Network shaped with `integration_test/tools/net_shaper.mjs` (system HTTP proxy) — **the emulator's own `network speed` / `delay` presets turned out to have no effect** (2 MB downloaded in 1.3 s on "EDGE"), so runs using them count as unthrottled.
+
+| Network | First video, tab → playing | Swipe → playing (median) | Worst swipe | Preloaded | Rebuffers | Video data per run (~90 s) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| Unthrottled emulator (4 runs) | 3.8 / 4.3 / 4.6 / 5.3 s | 239–364 ms | 1.3 s | 12/12 | 0 | — |
+| LTE, 12 Mbit/s ↓, 60 ms RTT (2 runs) | **6.2 / 7.8 s** | **275 / 316 ms** | 1.2 s | 12/12 | 0 | **64–66 MB** |
+| Weak 4G / 3G, 1.5 Mbit/s ↓, 150 ms RTT (2 runs) | **8.8 / 12.1 s** | **338 / 554 ms** | 3.5 s | 12/12 | ~0 (10 ms) | 12–13 MB |
+
+**Mobile takeaways:**
+- **Swiping is protected** by preloading even on a weak network (every swipe lands on a prepared player, no stalls).
+- **The first video is the weak spot** (6–12 s on mobile, vs ~1.4 s on the iOS simulator over Wi-Fi). Its startup competes for bandwidth with the two videos the pool starts preloading right behind it. → Next: start preloads only once the visible video is playing.
+- **Data usage is too high on fast networks:** ~65 MB in a 90 s session on LTE (adaptive streaming picks 720p and every prepared player keeps buffering). → Next: cap how much a *preloaded* (not visible) player buffers and/or its quality (e.g. 360p until it becomes visible).
+- The emulator's software video path makes absolute numbers pessimistic; compare rows with each other, and confirm on a real device.
 
 **Phase 5 takeaways (2026-12-01, 4 runs, all 18 dev lessons on HLS):** HLS is **not slower** than the fast-start MP4s despite the extra requests (master → variant playlist → init → segment): first video 1.35–1.63 s cold (median 1.40 s vs. 1.64 s on MP4), swipes ~265 ms, 12/12 preloaded, 0 rebuffers. The player starts on the 360p rung (first in the master playlist) and steps up, so each start downloads ~150 KB instead of the first MB of a 720p file — that is where HLS pays off on slow networks (LTE rows still pending). Pipeline: converting all 18 lessons took 11.7 min with sequential uploads; with 8 parallel uploads the largest lesson (3 min 720p, 284 files) takes **34 s** end to end. One of 5 measurement runs hung right after an app rebuild (the app stayed open, no output) and could not be reproduced in 4 further runs with a watchdog.
 
