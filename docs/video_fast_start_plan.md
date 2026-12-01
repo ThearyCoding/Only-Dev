@@ -175,38 +175,17 @@ One aggregated request instead of `1 + N` (follows the Screen Aggregation rule i
 
 ---
 
-## Phase 4 — App preload + buffering
+## Phase 4 — App preload + buffering ✅ Done (2026-12-01)
 
 File: `only_dev_app/lib/features/feed/provider/feed_provider.dart`
 
-- [ ] Pool configuration:
-  ```dart
-  poolConfiguration: const PlayerPoolConfiguration(
-    poolSize: 4,
-    preloadForward: 2,
-    preloadBackward: 1,
-    preloadMode: PlayerPreloadMode.muted, // next video already running silently
-    playerConfiguration: PlayerConfiguration(/* keep current settings */),
-  ),
-  ```
-- [ ] Buffering + cache on each `PlayerDataSource`:
-  ```dart
-  bufferingConfiguration: const BufferingConfiguration(
-    minBufferMs: 2000,
-    maxBufferMs: 10000,
-    bufferForPlaybackMs: 500,
-    bufferForPlaybackAfterRebufferMs: 1500,
-  ),
-  cacheConfiguration: CacheConfiguration(
-    useCache: true,
-    key: url,
-    maxCacheSize: 300 * 1024 * 1024,
-    maxCacheFileSize: 30 * 1024 * 1024,
-    preCacheSize: 2 * 1024 * 1024, // ≈ first 5–10 s of 720p
-  ),
-  ```
-- [ ] On index change, `preCache()` items `+3 … +5` so their first seconds are on disk before the pool reaches them.
-- [ ] Check battery/data on a low-end Android with `muted` preload; if too heavy, fall back to `PlayerPreloadMode.prepared` but keep `preloadForward: 2`.
+- [x] **Pool bug fixed (root cause of "2 of 8 swipes preloaded")** — upstream `BetterPlayerPool` only preloads into a *free* slot and never recycles one, so after the first swipe the pool was full (previous / current / next) and the video after next was never prepared. Only Dev patch in `packages/better_player/lib/src/list/better_player_pool.dart`: when no slot is free, recycle the slot furthest outside `[active − preloadBackward, active + preloadForward]`. Regression test: `test/list/better_player_pool_test.dart` ("Only Dev: full pool recycles…", fails on the unpatched pool).
+- [x] Pool configuration (`FeedNotifier.poolConfiguration`): `poolSize: 4`, `preloadForward: 2`, `preloadBackward: 1`, `preloadMode: prepared`.
+  - Kept `prepared` instead of `muted`: with the pool fix every swipe already lands on a ready player (8/8), so silently *playing* two extra videos would only cost battery and data.
+- [x] Buffering + cache on each `PlayerDataSource`: `BufferingConfiguration(minBufferMs: 2000, maxBufferMs: 10000, bufferForPlaybackMs: 500, bufferForPlaybackAfterRebufferMs: 1500)` (ExoPlayer / Android; AVPlayer on iOS manages its own buffer); cache 300 MB total, 60 MB per file, `preCacheSize: 2 MB`.
+- [x] `preCache()` of item **+3** (one past the preload window), **Android only**, 1.5 s after the user settles on a video and only while it plays.
+  - Not on iOS: there `preCache` downloads the **whole file** (up to 50 MB) — too much mobile data for a video the user may never reach. The +2 preload window already covers normal swiping.
+- [ ] Check battery/data on a low-end Android device (preloads 3 players + 2 MB pre-cache per swipe).
 
 **Done when:** swiping 3–4 videos quickly never shows a spinner on Wi-Fi or 4G.
 
@@ -285,14 +264,14 @@ How to read: **first video** = tap the Feed tab → first video playing (include
 **Swipe** = fling → next video playing (includes the ~300 ms page animation).
 Measured with `integration_test/feed_start_time_test.dart` on an iPhone 16 Pro simulator (iOS 18.6), local API, Mac on Wi-Fi.
 
-| Measurement | Network | Baseline (Phase 0) | After Phase 1 | After Phase 1+2+4 | Final (Phase 6) |
+| Measurement | Network | Baseline (Phase 0) | After Phase 1 | After Phase 1+4 | Final (Phase 6) |
 | :--- | :--- | :---: | :---: | :---: | :---: |
-| First video, tab → playing | Wi-Fi, empty cache | **3438 ms** (feed ready 541 ms + player 2896 ms) | **1767 ms** (394 + 1371) | | |
-| First video, tab → playing | Wi-Fi, warm cache | **2267 ms** (feed ready 278 ms + player 1987 ms) | **1631 ms** (270 + 1359) | | |
-| Swipe → playing (median of 8) | Wi-Fi, empty cache | **1227 ms** (min 577, max 5095) | **655 ms** (min 544, max 949) | | |
-| Swipe → playing (median of 8) | Wi-Fi, warm cache | **853 ms** (min 581, max 12428) | **681 ms** (min 577, max 1231) | | |
-| Swipes served from preload | Wi-Fi | **2 of 8** | 2 of 8 | | |
-| Rebuffers per 8 videos | Wi-Fi | 0 | 0 | | |
+| First video, tab → playing | Wi-Fi, empty cache | **3438 ms** (feed ready 541 ms + player 2896 ms) | **1767 ms** (394 + 1371) | **1769–3016 ms** (median ≈ 2.3 s of 4 runs; network-bound → Phase 2) | |
+| First video, tab → playing | Wi-Fi, warm cache | **2267 ms** (feed ready 278 ms + player 1987 ms) | **1631 ms** (270 + 1359) | **1950 / 1984 ms** | |
+| Swipe → playing (median of 8) | Wi-Fi, empty cache | **1227 ms** (min 577, max 5095) | **655 ms** (min 544, max 949) | **266–298 ms** (min 255, max 309) | |
+| Swipe → playing (median of 8) | Wi-Fi, warm cache | **853 ms** (min 581, max 12428) | **681 ms** (min 577, max 1231) | **281 / 283 ms** (min 263, max 298) | |
+| Swipes served from preload | Wi-Fi | **2 of 8** | 2 of 8 | **8 of 8** (every run) | |
+| Rebuffers per 8 videos | Wi-Fi | 0 | 0 | 0 | |
 | First video, tab → playing | LTE (throttled) | *pending* | *pending* | | |
 | Swipe → playing (median) | LTE (throttled) | *pending* | *pending* | | |
 
@@ -308,6 +287,8 @@ Measured with `integration_test/feed_start_time_test.dart` on an iPhone 16 Pro s
 | 5 → 6 | `flower.mp4` | 1.1 MB | 1267 ms | 1134 ms |
 | 6 → 7 | `friday.mp4` | 0.5 MB | 916 ms | 853 ms |
 | 7 → 8 | `oceans.mp4` (1080p) | 23 MB | 651 ms | 666 ms |
+
+**Phase 4 takeaways (2026-12-01, 6 runs):** swipe → playing **655 ms → ~280 ms** (−57 %, −77 % vs. baseline) and it is now flat: every swipe in every run is 255–309 ms, because **8 of 8** swipes land on an already-prepared player (`ttff=0`). ~280 ms is essentially the page animation plus the test's 100 ms "position moved" check — the player itself is instant. The **first video** did not improve (1.8–3.0 s cold, high run-to-run variance): it cannot be preloaded, and its `ttff` (0.9–1.8 s) is the `r2.dev` first byte + initial buffer → Phase 2 (CDN edge cache) and Phase 3 (poster + `/feed` with the first URL ready).
 
 **Phase 1 takeaways (2026-11-30):** first video **−49 %** (3.4 s → 1.8 s, empty cache); median swipe **−47 %** (1.2 s → 0.65 s); worst swipe **5.1 s / 12.4 s → ≤ 1.2 s**. A swipe still costs ~0.55 s minimum (≈300 ms page animation + the test waits for playback to advance 100 ms), and only 2 of 8 swipes hit a preloaded player → Phase 4. `r2.dev` has no edge cache (first byte 350–670 ms) → Phase 2.
 

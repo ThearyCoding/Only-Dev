@@ -284,14 +284,21 @@ class BetterPlayerPool {
       return;
     }
 
-    final freeSlot = _findFreeSlot();
-    if (freeSlot == null) {
+    // Only Dev patch: when every slot is taken, recycle one that has left the
+    // preload window (e.g. the video two swipes back) instead of skipping the
+    // preload. Upstream only used free slots, so after the first swipe the
+    // pool was full and the next video was never preloaded.
+    final slot = _findFreeSlot() ?? _findSlotOutsidePreloadWindow();
+    if (slot == null) {
       return;
+    }
+    if (!slot.isFree) {
+      _evictSlot(slot);
     }
 
     unawaited(
       _bindSlot(
-        slot: freeSlot,
+        slot: slot,
         itemId: itemId,
         index: index,
         dataSource: dataSource,
@@ -307,6 +314,31 @@ class BetterPlayerPool {
       }
     }
     return null;
+  }
+
+  /// Non-busy slot holding an item outside
+  /// `[activeIndex - preloadBackward, activeIndex + preloadForward]`,
+  /// furthest from the active index first. Never returns the active slot.
+  _PlayerPoolSlot? _findSlotOutsidePreloadWindow() {
+    final low = _activeIndex - configuration.preloadBackward;
+    final high = _activeIndex + configuration.preloadForward;
+    _PlayerPoolSlot? candidate;
+    var maxDistance = -1;
+    for (final slot in _slots) {
+      final slotIndex = slot.currentIndex;
+      if (slot.isBusy || slotIndex == null) {
+        continue;
+      }
+      if (slotIndex >= low && slotIndex <= high) {
+        continue;
+      }
+      final distance = (slotIndex - _activeIndex).abs();
+      if (distance > maxDistance) {
+        maxDistance = distance;
+        candidate = slot;
+      }
+    }
+    return candidate;
   }
 
   _PlayerPoolSlot? _findFurthestSlot({required int targetIndex}) {

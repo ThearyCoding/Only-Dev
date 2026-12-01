@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:better_player/better_player.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:only_dev_app/core/providers/app_providers.dart';
@@ -57,7 +58,41 @@ class FeedNotifier extends StateNotifier<FeedState> {
   static const int _courseLimit = 10;
   static const int _lessonsPerCourse = 3;
 
+  /// Phase 4 (docs/video_fast_start_plan.md): keep the next two videos
+  /// prepared and the previous one around; one extra slot so a swipe back
+  /// and forth never has to wait for a free player.
+  static const PlayerPoolConfiguration poolConfiguration =
+      PlayerPoolConfiguration(
+    poolSize: 4,
+    preloadForward: 2,
+    preloadBackward: 1,
+    preloadMode: PlayerPreloadMode.prepared,
+    playerConfiguration: PlayerConfiguration(
+      autoDispose: false,
+      handleLifecycle: false,
+      looping: true,
+      // Lessons are mostly landscape (slides / code): show the whole
+      // frame over a blurred backdrop instead of cropping to 9:16.
+      fit: BoxFit.contain,
+      expandToFill: true,
+      controlsConfiguration: PlayerControlsConfiguration(
+        showControls: false,
+        backgroundColor: Colors.transparent,
+      ),
+    ),
+  );
+
+  /// Items beyond the pool's preload window whose first bytes are written to
+  /// the disk cache ahead of time (offsets from the current index).
+  ///
+  /// Android only: there `preCache` stops at [CacheConfiguration.preCacheSize]
+  /// (2 MB), while on iOS it downloads the whole file (up to 50 MB of the
+  /// user's data for a video they may never reach).
+  static const List<int> preCacheOffsets = [3];
+
   bool _isVisible = false;
+  final Set<String> _preCachedUrls = {};
+  Timer? _preCacheTimer;
   StreamSubscription<PlayerFeedItemMetrics>? _metricsSubscription;
   int _lastIndex = 0;
 
@@ -113,24 +148,7 @@ class FeedNotifier extends StateNotifier<FeedState> {
         dataSources: feed.map(_dataSourceFor).toList(),
         idGetter: (index) => feed[index].id,
         autoPlay: _isVisible,
-        poolConfiguration: const PlayerPoolConfiguration(
-          poolSize: 3,
-          preloadForward: 1,
-          preloadBackward: 1,
-          playerConfiguration: PlayerConfiguration(
-            autoDispose: false,
-            handleLifecycle: false,
-            looping: true,
-            // Lessons are mostly landscape (slides / code): show the whole
-            // frame over a blurred backdrop instead of cropping to 9:16.
-            fit: BoxFit.contain,
-            expandToFill: true,
-            controlsConfiguration: PlayerControlsConfiguration(
-              showControls: false,
-              backgroundColor: Colors.transparent,
-            ),
-          ),
-        ),
+        poolConfiguration: poolConfiguration,
       );
       controller.addListener(_onControllerChanged);
       // Phase 0 (docs/video_fast_start_plan.md): log start-up metrics.
@@ -144,6 +162,7 @@ class FeedNotifier extends StateNotifier<FeedState> {
         controller: controller,
         isPaused: false,
       );
+      _schedulePreCache(controller);
     } catch (e) {
       debugPrint('FeedNotifier.load failed: $e');
       state = state.copyWith(
@@ -158,6 +177,9 @@ class FeedNotifier extends StateNotifier<FeedState> {
     old?.removeListener(_onControllerChanged);
     await _metricsSubscription?.cancel();
     _metricsSubscription = null;
+    _preCacheTimer?.cancel();
+    _preCachedUrls.clear();
+    _lastIndex = 0;
     state = const FeedState();
     old?.dispose();
     await load();
@@ -189,6 +211,38 @@ class FeedNotifier extends StateNotifier<FeedState> {
       _lastIndex = controller.currentIndex;
       if (state.isPaused) state = state.copyWith(isPaused: false);
       if (!_isVisible) controller.pause();
+      _schedulePreCache(controller);
+    }
+  }
+
+  /// Pre-caches once the user has settled on a video and it is playing, so
+  /// the download never competes with the video they are watching.
+  void _schedulePreCache(BetterPlayerFeedController controller) {
+    if (defaultTargetPlatform != TargetPlatform.android) return;
+    _preCacheTimer?.cancel();
+    final index = controller.currentIndex;
+    _preCacheTimer = Timer(const Duration(milliseconds: 1500), () {
+      if (controller.currentIndex == index) _preCacheAhead(controller);
+    });
+  }
+
+  /// Writes the first [CacheConfiguration.preCacheSize] bytes of upcoming
+  /// videos to disk so they start from cache once the pool reaches them.
+  void _preCacheAhead(BetterPlayerFeedController controller) {
+    final player = controller.activeController;
+    // Don't compete with the current video for bandwidth before it plays.
+    if (player == null || !(player.isPlaying() ?? false)) return;
+    final items = state.items;
+    for (final offset in preCacheOffsets) {
+      final i = controller.currentIndex + offset;
+      if (i >= items.length) continue;
+      final url = items[i].lecture.videoUrl;
+      if (!_preCachedUrls.add(url)) continue;
+      unawaited(
+          player.preCache(_dataSourceFor(items[i])).catchError((Object e) {
+        _preCachedUrls.remove(url);
+        debugPrint('FeedNotifier: preCache failed for $url: $e');
+      }));
     }
   }
 
@@ -217,18 +271,28 @@ class FeedNotifier extends StateNotifier<FeedState> {
     return PlayerDataSource(
       DataSourceType.network,
       item.lecture.videoUrl,
+      // Start as soon as ~0.5 s is buffered (Android/ExoPlayer; iOS
+      // AVPlayer manages its own buffer).
+      bufferingConfiguration: const BufferingConfiguration(
+        minBufferMs: 2000,
+        maxBufferMs: 10000,
+        bufferForPlaybackMs: 500,
+        bufferForPlaybackAfterRebufferMs: 1500,
+      ),
       cacheConfiguration: CacheConfiguration(
         useCache: true,
         key: item.lecture.videoUrl,
-        maxCacheSize: 200 * 1024 * 1024,
-        maxCacheFileSize: 50 * 1024 * 1024,
-        preCacheSize: 3 * 1024 * 1024,
+        maxCacheSize: 300 * 1024 * 1024,
+        maxCacheFileSize: 60 * 1024 * 1024,
+        // ≈ first 5–10 s of a 720p fast-start file.
+        preCacheSize: 2 * 1024 * 1024,
       ),
     );
   }
 
   @override
   void dispose() {
+    _preCacheTimer?.cancel();
     _metricsSubscription?.cancel();
     state.controller?.removeListener(_onControllerChanged);
     state.controller?.dispose();

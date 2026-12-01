@@ -13,6 +13,7 @@ When merging a newer upstream release, re-apply these:
 | Scrub preview | `lib/src/controls/better_player_progress_preview.dart` (new), `player_cupertino_progress_bar.dart`, `player_material_progress_bar.dart` | Dragging the progress bar shows a time bubble and seeks once on release instead of on every drag update. |
 | Dark overflow sheet | `lib/src/controls/player_overflow_theme_colors.dart` (new), `better_player_controls_state.dart`, `player_overflow_menu.dart`, `player_selection_list_item_widget.dart` | Default white/black overflow sheet colors switch to dark colors when the app is in dark mode. |
 | Feed overlay | `lib/src/list/player_feed_configuration.dart`, `lib/src/list/better_player_feed.dart` | `PlayerFeedConfiguration.overlayBuilder` draws custom UI on top of each feed item (used by the app's TikTok-style Feed tab). |
+| Pool preload recycling | `lib/src/list/better_player_pool.dart` (`_preloadItem`, `_findSlotOutsidePreloadWindow`), test in `test/list/better_player_pool_test.dart` | When no slot is free, a preload recycles the slot furthest outside the preload window instead of being skipped. Upstream never preloaded once the pool was full, so only ~2 of 8 feed swipes hit a prepared player. |
 
 Pubspec: `resolution: workspace` removed; `example/` and `skills/` dropped.
 

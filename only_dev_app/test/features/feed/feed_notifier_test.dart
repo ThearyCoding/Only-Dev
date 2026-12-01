@@ -105,6 +105,16 @@ void main() {
     notifier.dispose();
   });
 
+  test('pool keeps two videos ahead and one behind prepared', () {
+    const c = FeedNotifier.poolConfiguration;
+    expect(c.preloadForward, 2);
+    expect(c.preloadBackward, 1);
+    // Active + window must fit, or preloads would evict each other.
+    expect(c.poolSize, greaterThanOrEqualTo(1 + 2 + 1));
+    expect(FeedNotifier.preCacheOffsets.every((o) => o > c.preloadForward),
+        isTrue);
+  });
+
   test('togglePlay flips the paused flag', () async {
     final repo = _FakeCourseRepository([
       _course('a', [_lecture('a1', 'https://x/a1.mp4')]),

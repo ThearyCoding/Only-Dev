@@ -226,6 +226,63 @@ void main() {
       },
     );
 
+    test(
+      'Only Dev: full pool recycles a slot outside the preload window',
+      () async {
+        final pool = BetterPlayerPool(
+          configuration: const PlayerPoolConfiguration(
+            poolSize: 3,
+            preloadForward: 1,
+            preloadBackward: 1,
+          ),
+        );
+        final dataSources = List.generate(
+          4,
+          (i) => PlayerDataSource.network('https://example.com/$i.mp4'),
+        );
+        String id(int i) => 'item_$i';
+
+        // Viewing 0 → preload 1. Swipe to 1 → preload 2. Pool now holds 0,1,2.
+        await pool.acquire(itemId: id(0), index: 0, dataSource: dataSources[0]);
+        pool.updatePreloads(
+          currentIndex: 0,
+          dataSources: dataSources,
+          idGetter: id,
+        );
+        await pool.acquire(itemId: id(1), index: 1, dataSource: dataSources[1]);
+        pool.updatePreloads(
+          currentIndex: 1,
+          dataSources: dataSources,
+          idGetter: id,
+        );
+        final lease2 = await pool.acquire(
+          itemId: id(2),
+          index: 2,
+          dataSource: dataSources[2],
+        );
+        expect(lease2.wasPreloaded, isTrue);
+
+        // Swipe to 2: item 0 is outside [1, 3] and must make room for item 3.
+        pool.updatePreloads(
+          currentIndex: 2,
+          dataSources: dataSources,
+          idGetter: id,
+        );
+        expect(pool.getController(id(0)), isNull);
+        expect(pool.getController(id(3)), isNotNull);
+        expect(pool.getController(id(1)), isNotNull);
+
+        final lease3 = await pool.acquire(
+          itemId: id(3),
+          index: 3,
+          dataSource: dataSources[3],
+        );
+        expect(lease3.wasPreloaded, isTrue);
+
+        pool.dispose();
+      },
+    );
+
     test('retries setupDataSource after a failed bind', () async {
       final mockPlatform = MockBetterPlayerPlatform();
       BetterPlayerPlatform.instance = mockPlatform;
