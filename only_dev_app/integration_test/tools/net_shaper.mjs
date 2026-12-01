@@ -30,6 +30,7 @@ function shaper(kbit) {
 const down = shaper(downK), up = shaper(upK);
 let bytesDown = 0, conns = 0;
 const hosts = new Map();
+const bytesByHost = new Map();
 net.createServer((client) => {
   client.once('data', (head) => {
     const line = head.toString('latin1').split('\r\n')[0];
@@ -40,11 +41,19 @@ net.createServer((client) => {
       // Handshake costs one RTT.
       setTimeout(() => client.write('HTTP/1.1 200 Connection Established\r\n\r\n'), rtt);
     });
-    upstream.on('data', (c) => { bytesDown += c.length; down(client, c); });
+    upstream.on('data', (c) => {
+      bytesDown += c.length;
+      bytesByHost.set(m[1], (bytesByHost.get(m[1]) ?? 0) + c.length);
+      down(client, c);
+    });
     client.on('data', (c) => up(upstream, c));
     const close = () => { client.destroy(); upstream.destroy(); };
     upstream.on('error', close); client.on('error', close);
     upstream.on('close', () => setTimeout(close, rtt + 50)); client.on('close', close);
   });
 }).listen(port, '127.0.0.1', () => console.log(`shaper :${port} down=${downK}k up=${upK}k rtt=${rtt}ms`));
-setInterval(() => console.log(`stats conns=${conns} MBdown=${(bytesDown / 1e6).toFixed(2)} hosts=${JSON.stringify(Object.fromEntries(hosts))}`), 10000).unref?.();
+// Every 10 s: totals, then MB per host (filter on the video host).
+setInterval(() => {
+  const mb = Object.fromEntries([...bytesByHost].map(([h, b]) => [h, +(b / 1e6).toFixed(2)]));
+  console.log(`stats conns=${conns} MBdown=${(bytesDown / 1e6).toFixed(2)} connsByHost=${JSON.stringify(Object.fromEntries(hosts))} MBByHost=${JSON.stringify(mb)}`);
+}, 10000).unref?.();
