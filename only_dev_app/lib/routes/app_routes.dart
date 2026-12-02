@@ -10,7 +10,9 @@ import 'package:only_dev_app/features/courses/view/course_detail_screen.dart';
 import 'package:only_dev_app/features/enrollments/view/my_courses_screen.dart';
 import 'package:only_dev_app/features/posts/view/display_post_screen.dart';
 import 'package:only_dev_app/features/common/view/error_screen.dart';
+import 'package:only_dev_app/features/home/view/banner_detail_screen.dart';
 import 'package:only_dev_app/features/home/view/main_screen.dart';
+import 'package:only_dev_app/model/banner_model.dart';
 import 'package:only_dev_app/features/notifications/view/dis_enable_notification_screen.dart';
 import 'package:only_dev_app/features/common/view/detail_image_screen.dart';
 import 'package:only_dev_app/features/quizzes/view/quiz_page.dart';
@@ -232,6 +234,16 @@ class AppRoutes {
             builder: (context, state) {
               return const LanguageSelectionScreen();
             }),
+        GoRoute(
+          path: RoutesPath.bannerDetailScreen,
+          builder: (context, state) {
+            final banner = state.extra as BannerModel?;
+            if (banner == null) {
+              return const ErrorScreen(message: 'Banner not found');
+            }
+            return BannerDetailScreen(banner: banner);
+          },
+        ),
       ],
       errorBuilder: (context, state) => ErrorScreen(message: state.name ?? ""),
   );

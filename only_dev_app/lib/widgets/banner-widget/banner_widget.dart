@@ -1,13 +1,59 @@
 import 'package:carousel_slider/carousel_slider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:only_dev_app/core/providers/app_providers.dart';
-import 'package:only_dev_app/utils/app_toast_utils.dart';
+import 'package:only_dev_app/model/banner_model.dart';
+import 'package:only_dev_app/routes/app_routes.dart';
 import 'package:shimmer/shimmer.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../app_widgets/app_image_widget.dart';
 
 class BannerWidget extends ConsumerWidget {
   const BannerWidget({super.key});
+
+  Future<void> _handleBannerTap(BuildContext context, BannerModel banner) async {
+    switch (banner.actionType) {
+      case 'course':
+        if (banner.targetId.isNotEmpty) {
+          context.push(
+            RoutesPath.detailCourseScreen,
+            extra: {
+              'categoryId': '',
+              'courseId': banner.targetId,
+            },
+          );
+        }
+        break;
+      case 'category':
+        if (banner.targetId.isNotEmpty) {
+          context.push(
+            RoutesPath.courseScreen,
+            extra: {
+              'cateogoryId': banner.targetId,
+              'title': banner.title.isNotEmpty ? banner.title : 'Courses',
+            },
+          );
+        }
+        break;
+      case 'webview':
+        final uri = Uri.tryParse(banner.targetUrl);
+        if (uri != null) {
+          await launchUrl(uri, mode: LaunchMode.inAppBrowserView);
+        }
+        break;
+      case 'route':
+        if (banner.targetUrl.isNotEmpty) {
+          context.push(banner.targetUrl);
+        }
+        break;
+      case 'detail':
+        context.push(RoutesPath.bannerDetailScreen, extra: banner);
+        break;
+      default:
+        break;
+    }
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -74,9 +120,7 @@ class BannerWidget extends ConsumerWidget {
               return Builder(
                 builder: (BuildContext context) {
                   return GestureDetector(
-                    onTap: () {
-                      AppToastUtils.info('tap on banner');
-                    },
+                    onTap: () => _handleBannerTap(context, banner),
                     child: Container(
                       width: constraints.maxWidth,
                       margin: const EdgeInsets.symmetric(horizontal: 2.0),

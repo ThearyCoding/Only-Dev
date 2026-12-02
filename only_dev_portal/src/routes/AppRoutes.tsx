@@ -35,6 +35,16 @@ const CategoryFormPage = lazy(() =>
     default: m.CategoryFormPage,
   })),
 );
+const BannersListPage = lazy(() =>
+  import('@/features/banners/pages/BannersListPage').then((m) => ({
+    default: m.BannersListPage,
+  })),
+);
+const BannerFormPage = lazy(() =>
+  import('@/features/banners/pages/BannerFormPage').then((m) => ({
+    default: m.BannerFormPage,
+  })),
+);
 const QuizzesListPage = lazy(() =>
   import('@/features/quizzes/pages/QuizzesListPage').then((m) => ({ default: m.QuizzesListPage })),
 );
@@ -111,6 +121,14 @@ export function AppRoutes() {
                 <Route path="/categories" element={<CategoriesListPage />} />
                 <Route path="/categories/new" element={<CategoryFormPage />} />
                 <Route path="/categories/:id/edit" element={<CategoryFormPage />} />
+              </Route>
+
+              <Route
+                element={<ProtectedRoute requiredPermissions={[PERMISSIONS.COURSES_PUBLISH]} />}
+              >
+                <Route path="/banners" element={<BannersListPage />} />
+                <Route path="/banners/new" element={<BannerFormPage />} />
+                <Route path="/banners/:id/edit" element={<BannerFormPage />} />
               </Route>
 
               <Route

@@ -16,6 +16,7 @@ import { MediaModule } from './features/media/media.module.js';
 import { DevicesModule } from './features/devices/devices.module.js';
 import { AnalyticsModule } from './features/analytics/analytics.module.js';
 import { CategoriesModule } from './features/categories/categories.module.js';
+import { BannersModule } from './features/banners/banners.module.js';
 import { SeedModule } from './seed/seed.module.js';
 import { AppController } from './app.controller.js';
 
@@ -62,6 +63,7 @@ import { AppController } from './app.controller.js';
     DevicesModule,
     AnalyticsModule,
     CategoriesModule,
+    BannersModule,
     SeedModule,
   ],
   controllers: [AppController],

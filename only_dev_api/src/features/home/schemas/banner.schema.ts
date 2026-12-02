@@ -5,8 +5,23 @@ export type BannerDocument = Banner & Document;
 
 @Schema({ timestamps: true })
 export class Banner {
+  @Prop({ default: '' })
+  title?: string;
+
+  @Prop({ default: '' })
+  description?: string;
+
   @Prop({ required: true })
   imageUrl: string;
+
+  @Prop({
+    enum: ['none', 'course', 'category', 'webview', 'route', 'detail'],
+    default: 'none',
+  })
+  actionType: string;
+
+  @Prop({ default: '' })
+  targetId?: string;
 
   @Prop({ default: '' })
   targetUrl?: string;

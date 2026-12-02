@@ -3,6 +3,7 @@ import {
   ClipboardCheck,
   FolderTree,
   GraduationCap,
+  Image as ImageIcon,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -54,6 +55,12 @@ const NAV_ITEMS: NavItem[] = [
     to: '/categories',
     icon: FolderTree,
     permission: [PERMISSIONS.COURSES_CREATE, PERMISSIONS.COURSES_PUBLISH],
+  },
+  {
+    label: 'Banners',
+    to: '/banners',
+    icon: ImageIcon,
+    permission: PERMISSIONS.COURSES_PUBLISH,
   },
   {
     label: 'Quizzes',
