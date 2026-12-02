@@ -1,6 +1,7 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import mongoose, { Model } from 'mongoose';
+import { AuditService } from '../../audit/service/audit.service.js';
 import { Course, CourseDocument } from '../../courses/schemas/course.schema.js';
 import { Enrollment, EnrollmentDocument } from '../../enrollments/schemas/enrollment.schema.js';
 import { CreatePayoutDto, UpdatePayoutStatusDto } from '../dto/payout.dto.js';
@@ -14,6 +15,7 @@ export class PayoutsService {
     @InjectModel(Payout.name) private readonly payoutModel: Model<PayoutDocument>,
     @InjectModel(Course.name) private readonly courseModel: Model<CourseDocument>,
     @InjectModel(Enrollment.name) private readonly enrollmentModel: Model<EnrollmentDocument>,
+    @Optional() private readonly auditService?: AuditService,
   ) {}
 
   async getEarningsSummary(userId: string, userRole: string) {
@@ -145,6 +147,14 @@ export class PayoutsService {
     payout.processedBy = new mongoose.Types.ObjectId(adminUserId);
     payout.processedAt = new Date();
 
-    return payout.save();
+    const saved = await payout.save();
+    await this.auditService?.log({
+      actorId: adminUserId,
+      action: `payout.${dto.status}`,
+      resourceType: 'payout',
+      resourceId: saved._id?.toString(),
+      summary: `Marked payout ${payoutId} as ${dto.status}`,
+    });
+    return saved;
   }
 }

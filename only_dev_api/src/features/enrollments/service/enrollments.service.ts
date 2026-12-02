@@ -2,9 +2,11 @@ import {
   Injectable,
   NotFoundException,
   ConflictException,
+  Optional,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import mongoose, { Model } from 'mongoose';
+import { AuditService } from '../../audit/service/audit.service.js';
 import { Enrollment, EnrollmentDocument } from '../schemas/enrollment.schema.js';
 import { UserCourseProgress, UserCourseProgressDocument } from '../schemas/progress.schema.js';
 import { Course, CourseDocument } from '../../courses/schemas/course.schema.js';
@@ -23,6 +25,7 @@ export class EnrollmentsService {
     private readonly redisService: RedisService,
     private readonly notificationsService: NotificationsService,
     private readonly devicesService: DevicesService,
+    @Optional() private readonly auditService?: AuditService,
   ) {}
 
   async enroll(userId: string, dto: CreateEnrollmentDto): Promise<EnrollmentDocument> {
@@ -295,7 +298,7 @@ export class EnrollmentsService {
   }
 
   async grantAccess(userId: string, courseId: string): Promise<EnrollmentDocument> {
-    return this.enroll(userId, {
+    const enrollment = await this.enroll(userId, {
       courseId,
       enrollmentType: 'admin_grant',
       pricePaid: {
@@ -304,6 +307,14 @@ export class EnrollmentsService {
         paymentMethod: 'admin_grant',
       },
     });
+    await this.auditService?.log({
+      action: 'enrollment.granted',
+      resourceType: 'enrollment',
+      resourceId: enrollment._id?.toString(),
+      summary: `Granted course ${courseId} access to user ${userId}`,
+      metadata: { userId, courseId },
+    });
+    return enrollment;
   }
 
   async revokeAccess(enrollmentId: string): Promise<EnrollmentDocument> {
@@ -325,6 +336,12 @@ export class EnrollmentsService {
 
       await this.redisService.del(`user:${enrollment.userId.toString()}:enrolled_courses`);
       await this.redisService.delByPattern('catalog:courses:*');
+      await this.auditService?.log({
+        action: 'enrollment.revoked',
+        resourceType: 'enrollment',
+        resourceId: enrollment._id?.toString(),
+        summary: `Revoked enrollment ${enrollmentId}`,
+      });
     }
 
     return enrollment;

@@ -1,6 +1,7 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import mongoose, { Model } from 'mongoose';
+import { AuditService } from '../../audit/service/audit.service.js';
 import { RedisService } from '../../../common/redis/redis.service.js';
 import { Course, CourseDocument } from '../../courses/schemas/course.schema.js';
 import { CreateReviewDto, ModerateReviewDto } from '../dto/review.dto.js';
@@ -12,6 +13,7 @@ export class ReviewsService {
     @InjectModel(Review.name) private readonly reviewModel: Model<ReviewDocument>,
     @InjectModel(Course.name) private readonly courseModel: Model<CourseDocument>,
     private readonly redisService: RedisService,
+    @Optional() private readonly auditService?: AuditService,
   ) {}
 
   private async recalculateCourseRating(courseId: mongoose.Types.ObjectId): Promise<void> {
@@ -129,6 +131,13 @@ export class ReviewsService {
     const saved = await review.save();
 
     await this.recalculateCourseRating(review.courseId);
+    await this.auditService?.log({
+      actorId: adminUserId,
+      action: 'review.moderated',
+      resourceType: 'review',
+      resourceId: reviewId,
+      summary: `Moderated review ${reviewId} to ${dto.status}`,
+    });
     return saved;
   }
 
@@ -138,6 +147,12 @@ export class ReviewsService {
 
     await this.reviewModel.findByIdAndDelete(reviewId);
     await this.recalculateCourseRating(review.courseId);
+    await this.auditService?.log({
+      action: 'review.deleted',
+      resourceType: 'review',
+      resourceId: reviewId,
+      summary: `Deleted review ${reviewId}`,
+    });
     return { success: true, message: 'Review deleted' };
   }
 }

@@ -2,9 +2,11 @@ import {
   Injectable,
   NotFoundException,
   ForbiddenException,
+  Optional,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import mongoose, { Model } from 'mongoose';
+import { AuditService } from '../../audit/service/audit.service.js';
 import { Course, CourseDocument } from '../schemas/course.schema.js';
 import { Section, SectionDocument } from '../schemas/section.schema.js';
 import {
@@ -33,6 +35,7 @@ export class CoursesService {
     @InjectModel(Section.name) private sectionModel: Model<SectionDocument>,
     @InjectModel(Enrollment.name) private enrollmentModel: Model<EnrollmentDocument>,
     private readonly redisService: RedisService,
+    @Optional() private readonly auditService?: AuditService,
   ) {}
 
   private slugify(text: string): string {
@@ -323,6 +326,12 @@ export class CoursesService {
     const updated = await course.save();
 
     await this.redisService.delByPattern('catalog:courses:*');
+    await this.auditService?.log({
+      action: 'course.published',
+      resourceType: 'course',
+      resourceId: courseId,
+      summary: `Published course "${course.title}"`,
+    });
     return updated;
   }
 
@@ -334,6 +343,12 @@ export class CoursesService {
     const updated = await course.save();
 
     await this.redisService.delByPattern('catalog:courses:*');
+    await this.auditService?.log({
+      action: 'course.published',
+      resourceType: 'course',
+      resourceId: courseId,
+      summary: `Published course "${course.title}"`,
+    });
     return updated;
   }
 
@@ -516,6 +531,12 @@ export class CoursesService {
     ]);
 
     await this.redisService.delByPattern('catalog:courses:*');
+    await this.auditService?.log({
+      action: 'course.deleted',
+      resourceType: 'course',
+      resourceId: courseId,
+      summary: `Deleted course "${course.title}"`,
+    });
     return { success: true, message: 'Course and curriculum successfully deleted' };
   }
 }

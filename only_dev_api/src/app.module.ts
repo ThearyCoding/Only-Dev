@@ -23,6 +23,7 @@ import { ReviewsModule } from './features/reviews/reviews.module.js';
 import { CertificatesModule } from './features/certificates/certificates.module.js';
 import { DiscussionsModule } from './features/discussions/discussions.module.js';
 import { AuditModule } from './features/audit/audit.module.js';
+import { CouponsModule } from './features/coupons/coupons.module.js';
 import { SeedModule } from './seed/seed.module.js';
 import { AppController } from './app.controller.js';
 
@@ -76,6 +77,7 @@ import { AppController } from './app.controller.js';
     CertificatesModule,
     DiscussionsModule,
     AuditModule,
+    CouponsModule,
     SeedModule,
   ],
   controllers: [AppController],

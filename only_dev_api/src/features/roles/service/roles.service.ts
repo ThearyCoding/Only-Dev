@@ -4,9 +4,11 @@ import {
   BadRequestException,
   OnModuleInit,
   Logger,
+  Optional,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
+import { AuditService } from '../../audit/service/audit.service.js';
 import { Role, RoleDocument } from '../schemas/role.schema.js';
 import { CreateRoleDto, UpdateRoleDto } from '../dto/create-role.dto.js';
 import { PLATFORM_PERMISSIONS } from '../constants/permissions.constant.js';
@@ -19,6 +21,7 @@ export class RolesService implements OnModuleInit {
   constructor(
     @InjectModel(Role.name) private roleModel: Model<RoleDocument>,
     private readonly redisService: RedisService,
+    @Optional() private readonly auditService?: AuditService,
   ) {}
 
   async onModuleInit() {
@@ -150,6 +153,13 @@ export class RolesService implements OnModuleInit {
       isSystem: false,
     });
 
+    await this.auditService?.log({
+      action: 'role.created',
+      resourceType: 'role',
+      resourceId: created._id?.toString(),
+      summary: `Created role ${upperName}`,
+    });
+
     return created;
   }
 
@@ -167,6 +177,12 @@ export class RolesService implements OnModuleInit {
 
     // Invalidate Redis cache
     await this.redisService.del(`rbac:role:${role.name}:perms`);
+    await this.auditService?.log({
+      action: 'role.updated',
+      resourceType: 'role',
+      resourceId: updated._id?.toString(),
+      summary: `Updated role ${role.name}`,
+    });
 
     return updated;
   }

@@ -68,5 +68,8 @@ class ApiEndpoints {
   static const String discussions = '/discussions';
   static String replyDiscussion(String id) => '/discussions/$id/reply';
   static String resolveDiscussion(String id) => '/discussions/$id/resolve';
+
+  // Coupons
+  static const String validateCoupon = '/coupons/validate';
 }
 

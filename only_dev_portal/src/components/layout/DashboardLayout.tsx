@@ -17,6 +17,7 @@ import {
   PanelLeftOpen,
   Shield,
   Sun,
+  Tag,
   User as UserIcon,
   Users,
   Wallet,
@@ -66,6 +67,12 @@ const NAV_ITEMS: NavItem[] = [
     label: 'Banners',
     to: '/banners',
     icon: ImageIcon,
+    permission: PERMISSIONS.COURSES_PUBLISH,
+  },
+  {
+    label: 'Coupons',
+    to: '/coupons',
+    icon: Tag,
     permission: PERMISSIONS.COURSES_PUBLISH,
   },
   {
