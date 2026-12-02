@@ -12,7 +12,14 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { CoursesService } from '../service/courses.service.js';
-import { CreateCourseDto, UpdateCourseDto, CreateSectionDto, CreateLessonDto } from '../dto/course.dto.js';
+import {
+  CreateCourseDto,
+  UpdateCourseDto,
+  CreateSectionDto,
+  UpdateSectionDto,
+  CreateLessonDto,
+  UpdateLessonDto,
+} from '../dto/course.dto.js';
 import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard.js';
 import { DynamicRbacGuard } from '../../../common/guards/roles.guard.js';
 import { Public } from '../../../common/decorators/public.decorator.js';
@@ -38,6 +45,24 @@ export class CoursesController {
     return this.coursesService.findAll(
       { page, limit, category, level, search, status },
       user?.userId,
+    );
+  }
+
+  @Get('manage')
+  @RequirePermissions('courses:create')
+  async getCoursesForManagement(
+    @CurrentUser() user: CurrentUserPayload,
+    @Query('page') page?: number,
+    @Query('limit') limit?: number,
+    @Query('category') category?: string,
+    @Query('level') level?: string,
+    @Query('search') search?: string,
+    @Query('status') status?: string,
+  ) {
+    return this.coursesService.findAllForManagement(
+      { page, limit, category, level, search, status },
+      user.userId,
+      user.role,
     );
   }
 
@@ -114,6 +139,52 @@ export class CoursesController {
     @Body() dto: CreateLessonDto,
   ) {
     return this.coursesService.addLessonToSection(sectionId, dto);
+  }
+
+  @Patch('sections/:sectionId')
+  @RequirePermissions('courses:update_own')
+  async updateSection(
+    @Param('sectionId') sectionId: string,
+    @CurrentUser() user: CurrentUserPayload,
+    @Body() dto: UpdateSectionDto,
+  ) {
+    return this.coursesService.updateSection(sectionId, dto, user.userId, user.role);
+  }
+
+  @Delete('sections/:sectionId')
+  @RequirePermissions('courses:update_own')
+  async deleteSection(
+    @Param('sectionId') sectionId: string,
+    @CurrentUser() user: CurrentUserPayload,
+  ) {
+    return this.coursesService.deleteSection(sectionId, user.userId, user.role);
+  }
+
+  @Patch('sections/:sectionId/lessons/:lessonId')
+  @RequirePermissions('courses:update_own')
+  async updateLesson(
+    @Param('sectionId') sectionId: string,
+    @Param('lessonId') lessonId: string,
+    @CurrentUser() user: CurrentUserPayload,
+    @Body() dto: UpdateLessonDto,
+  ) {
+    return this.coursesService.updateLesson(
+      sectionId,
+      lessonId,
+      dto,
+      user.userId,
+      user.role,
+    );
+  }
+
+  @Delete('sections/:sectionId/lessons/:lessonId')
+  @RequirePermissions('courses:update_own')
+  async deleteLesson(
+    @Param('sectionId') sectionId: string,
+    @Param('lessonId') lessonId: string,
+    @CurrentUser() user: CurrentUserPayload,
+  ) {
+    return this.coursesService.deleteLesson(sectionId, lessonId, user.userId, user.role);
   }
 
   @Delete(':id')

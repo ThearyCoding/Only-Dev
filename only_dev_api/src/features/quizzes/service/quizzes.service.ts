@@ -7,7 +7,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import mongoose, { Model } from 'mongoose';
 import { Quiz, QuizDocument } from '../schemas/quiz.schema.js';
 import { QuizSubmission, QuizSubmissionDocument } from '../schemas/quiz-submission.schema.js';
-import { CreateQuizDto, SubmitQuizDto } from '../dto/quiz.dto.js';
+import { CreateQuizDto, UpdateQuizDto, SubmitQuizDto } from '../dto/quiz.dto.js';
 
 @Injectable()
 export class QuizzesService {
@@ -160,6 +160,57 @@ export class QuizzesService {
       })
       .sort({ attemptNumber: -1 })
       .exec();
+  }
+
+  async findByIdForManagement(quizId: string): Promise<QuizDocument> {
+    const quiz = await this.quizModel.findById(quizId).exec();
+    if (!quiz) {
+      throw new NotFoundException('Quiz not found');
+    }
+    return quiz;
+  }
+
+  async update(quizId: string, dto: UpdateQuizDto): Promise<QuizDocument> {
+    const quiz = await this.quizModel.findById(quizId);
+    if (!quiz) {
+      throw new NotFoundException('Quiz not found');
+    }
+
+    if (dto.title !== undefined) quiz.title = dto.title;
+    if (dto.lessonId !== undefined) {
+      quiz.lessonId = dto.lessonId ? new mongoose.Types.ObjectId(dto.lessonId) : undefined;
+    }
+    if (dto.passingScorePercent !== undefined) {
+      quiz.passingScorePercent = dto.passingScorePercent;
+    }
+    if (dto.timeLimitMinutes !== undefined) {
+      quiz.timeLimitMinutes = dto.timeLimitMinutes;
+    }
+    if (dto.maxAttemptsAllowed !== undefined) {
+      quiz.maxAttemptsAllowed = dto.maxAttemptsAllowed;
+    }
+    if (dto.shuffleQuestions !== undefined) {
+      quiz.shuffleQuestions = dto.shuffleQuestions;
+    }
+    if (dto.questions !== undefined) {
+      quiz.questions = dto.questions as any;
+    }
+
+    return quiz.save();
+  }
+
+  async delete(quizId: string): Promise<{ success: boolean; message: string }> {
+    const quiz = await this.quizModel.findById(quizId);
+    if (!quiz) {
+      throw new NotFoundException('Quiz not found');
+    }
+
+    await Promise.all([
+      this.quizModel.findByIdAndDelete(quizId),
+      this.submissionModel.deleteMany({ quizId: new mongoose.Types.ObjectId(quizId) }),
+    ]);
+
+    return { success: true, message: 'Quiz successfully deleted' };
   }
 }
 

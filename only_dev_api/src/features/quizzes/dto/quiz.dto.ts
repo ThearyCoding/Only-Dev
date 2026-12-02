@@ -84,6 +84,38 @@ export class CreateQuizDto {
   questions: QuizQuestionDto[];
 }
 
+export class UpdateQuizDto {
+  @IsString()
+  @IsOptional()
+  lessonId?: string;
+
+  @IsString()
+  @IsOptional()
+  title?: string;
+
+  @IsNumber()
+  @IsOptional()
+  passingScorePercent?: number;
+
+  @IsNumber()
+  @IsOptional()
+  timeLimitMinutes?: number;
+
+  @IsNumber()
+  @IsOptional()
+  maxAttemptsAllowed?: number;
+
+  @IsBoolean()
+  @IsOptional()
+  shuffleQuestions?: boolean;
+
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => QuizQuestionDto)
+  @IsOptional()
+  questions?: QuizQuestionDto[];
+}
+
 export class SubmitAnswerItemDto {
   @IsString()
   @IsNotEmpty()

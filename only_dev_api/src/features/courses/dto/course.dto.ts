@@ -189,3 +189,65 @@ export class CreateSectionDto {
   lessons?: CreateLessonDto[];
 }
 
+export class UpdateSectionDto {
+  @IsString()
+  @IsOptional()
+  title?: string;
+
+  @IsString()
+  @IsOptional()
+  learningObjective?: string;
+
+  @IsNumber()
+  @IsOptional()
+  order?: number;
+}
+
+export class UpdateLessonDto {
+  @IsString()
+  @IsOptional()
+  title?: string;
+
+  @IsString()
+  @IsIn(['video', 'article', 'quiz', 'resource'])
+  @IsOptional()
+  type?: string;
+
+  @IsNumber()
+  @IsOptional()
+  order?: number;
+
+  @IsBoolean()
+  @IsOptional()
+  isFreePreview?: boolean;
+
+  @IsOptional()
+  video?: {
+    source?: string;
+    rawUrl?: string;
+    hlsUrl?: string;
+    durationSeconds?: number;
+    thumbnailUrl?: string;
+  };
+
+  @IsOptional()
+  article?: {
+    contentMarkdown?: string;
+    readTimeMinutes?: number;
+  };
+
+  @IsArray()
+  @IsOptional()
+  resources?: {
+    title: string;
+    fileUrl: string;
+    r2Key?: string;
+    fileSizeBytes?: number;
+    extension?: string;
+  }[];
+
+  @IsString()
+  @IsOptional()
+  quizId?: string;
+}
+

@@ -7,7 +7,14 @@ import { InjectModel } from '@nestjs/mongoose';
 import mongoose, { Model } from 'mongoose';
 import { Course, CourseDocument } from '../schemas/course.schema.js';
 import { Section, SectionDocument } from '../schemas/section.schema.js';
-import { CreateCourseDto, UpdateCourseDto, CreateSectionDto, CreateLessonDto } from '../dto/course.dto.js';
+import {
+  CreateCourseDto,
+  UpdateCourseDto,
+  CreateSectionDto,
+  UpdateSectionDto,
+  CreateLessonDto,
+  UpdateLessonDto,
+} from '../dto/course.dto.js';
 import { Enrollment, EnrollmentDocument } from '../../enrollments/schemas/enrollment.schema.js';
 import { RedisService } from '../../../common/redis/redis.service.js';
 import { Subject } from 'rxjs';
@@ -101,6 +108,79 @@ export class CoursesService {
       ...result,
       courses: enrichedCourses,
     };
+  }
+
+  async findAllForManagement(
+    query: {
+      page?: number;
+      limit?: number;
+      category?: string;
+      level?: string;
+      search?: string;
+      status?: string;
+    },
+    userId: string,
+    userRole: string,
+  ): Promise<{ courses: any[]; total: number; page: number; totalPages: number }> {
+    const page = Math.max(1, Number(query.page || 1));
+    const limit = Math.max(1, Math.min(100, Number(query.limit || 20)));
+
+    const filter: any = {};
+    const isSuperOrAdmin = userRole === 'SUPER_ADMIN' || userRole === 'ADMIN';
+
+    if (!isSuperOrAdmin) {
+      filter.instructorId = new mongoose.Types.ObjectId(userId);
+    }
+    if (query.status) {
+      filter.status = query.status;
+    }
+    if (query.category) {
+      filter.category = query.category;
+    }
+    if (query.level) {
+      filter.level = query.level;
+    }
+    if (query.search) {
+      const regex = new RegExp(query.search, 'i');
+      filter.$or = [{ title: regex }, { description: regex }, { tags: regex }];
+    }
+
+    const [courses, total] = await Promise.all([
+      this.courseModel
+        .find(filter)
+        .populate('instructorId', 'fullName avatarUrl headline bio')
+        .sort({ createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .lean()
+        .exec(),
+      this.courseModel.countDocuments(filter),
+    ]);
+
+    return {
+      courses,
+      total,
+      page,
+      totalPages: Math.ceil(total / limit),
+    };
+  }
+
+  private async assertCourseAccess(
+    courseId: string,
+    userId: string,
+    userRole: string,
+  ): Promise<CourseDocument> {
+    const course = await this.courseModel.findById(courseId);
+    if (!course) throw new NotFoundException('Course not found');
+
+    const isOwner = course.instructorId.toString() === userId;
+    const isSuperOrAdmin = userRole === 'SUPER_ADMIN' || userRole === 'ADMIN';
+
+    if (!isOwner && !isSuperOrAdmin) {
+      throw new ForbiddenException('You do not have permission to edit this course');
+    }
+
+    return course;
   }
 
   async getEnrolledCourseIdSet(
@@ -302,6 +382,106 @@ export class CoursesService {
       if (lessonId) this.lessonVideoAdded$.next(lessonId);
     }
     return saved;
+  }
+
+  async updateSection(
+    sectionId: string,
+    dto: UpdateSectionDto,
+    userId: string,
+    userRole: string,
+  ): Promise<SectionDocument> {
+    const section = await this.sectionModel.findById(sectionId);
+    if (!section) throw new NotFoundException('Section not found');
+
+    await this.assertCourseAccess(section.courseId.toString(), userId, userRole);
+
+    if (dto.title !== undefined) section.title = dto.title;
+    if (dto.learningObjective !== undefined) section.learningObjective = dto.learningObjective;
+    if (dto.order !== undefined) section.order = dto.order;
+
+    const saved = await section.save();
+    await this.redisService.delByPattern('catalog:courses:*');
+    return saved;
+  }
+
+  async deleteSection(
+    sectionId: string,
+    userId: string,
+    userRole: string,
+  ): Promise<{ success: boolean; message: string }> {
+    const section = await this.sectionModel.findById(sectionId);
+    if (!section) throw new NotFoundException('Section not found');
+
+    const courseId = section.courseId.toString();
+    await this.assertCourseAccess(courseId, userId, userRole);
+
+    await this.sectionModel.findByIdAndDelete(sectionId);
+    await this.recalculateCourseStats(courseId);
+    return { success: true, message: 'Section successfully deleted' };
+  }
+
+  async updateLesson(
+    sectionId: string,
+    lessonId: string,
+    dto: UpdateLessonDto,
+    userId: string,
+    userRole: string,
+  ): Promise<SectionDocument> {
+    const section = await this.sectionModel.findById(sectionId);
+    if (!section) throw new NotFoundException('Section not found');
+
+    await this.assertCourseAccess(section.courseId.toString(), userId, userRole);
+
+    const lesson = section.lessons.find((item) => item._id?.toString() === lessonId);
+    if (!lesson) throw new NotFoundException('Lesson not found');
+
+    const needsProcessing =
+      (dto.type ?? lesson.type) === 'video' &&
+      !!dto.video?.rawUrl &&
+      dto.video.rawUrl !== lesson.video?.rawUrl &&
+      !dto.video?.hlsUrl;
+
+    if (dto.title !== undefined) lesson.title = dto.title;
+    if (dto.type !== undefined) lesson.type = dto.type;
+    if (dto.order !== undefined) lesson.order = dto.order;
+    if (dto.isFreePreview !== undefined) lesson.isFreePreview = dto.isFreePreview;
+    if (dto.video !== undefined) {
+      lesson.video = (needsProcessing ? { ...dto.video, status: 'uploaded' } : dto.video) as any;
+    }
+    if (dto.article !== undefined) lesson.article = dto.article as any;
+    if (dto.resources !== undefined) lesson.resources = dto.resources as any;
+    if (dto.quizId !== undefined) {
+      lesson.quizId = dto.quizId ? new mongoose.Types.ObjectId(dto.quizId) : undefined;
+    }
+
+    const saved = await section.save();
+    await this.recalculateCourseStats(section.courseId.toString());
+    if (needsProcessing) {
+      this.lessonVideoAdded$.next(lessonId);
+    }
+    return saved;
+  }
+
+  async deleteLesson(
+    sectionId: string,
+    lessonId: string,
+    userId: string,
+    userRole: string,
+  ): Promise<{ success: boolean; message: string }> {
+    const section = await this.sectionModel.findById(sectionId);
+    if (!section) throw new NotFoundException('Section not found');
+
+    await this.assertCourseAccess(section.courseId.toString(), userId, userRole);
+
+    const initialLength = section.lessons.length;
+    section.lessons = section.lessons.filter((item) => item._id?.toString() !== lessonId) as any;
+    if (section.lessons.length === initialLength) {
+      throw new NotFoundException('Lesson not found');
+    }
+
+    await section.save();
+    await this.recalculateCourseStats(section.courseId.toString());
+    return { success: true, message: 'Lesson successfully deleted' };
   }
 
   async recalculateCourseStats(courseId: string): Promise<void> {

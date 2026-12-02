@@ -2,12 +2,14 @@ import {
   Controller,
   Post,
   Get,
+  Put,
+  Delete,
   Body,
   Param,
   UseGuards,
 } from '@nestjs/common';
 import { QuizzesService } from '../service/quizzes.service.js';
-import { CreateQuizDto, SubmitQuizDto } from '../dto/quiz.dto.js';
+import { CreateQuizDto, UpdateQuizDto, SubmitQuizDto } from '../dto/quiz.dto.js';
 import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard.js';
 import { DynamicRbacGuard } from '../../../common/guards/roles.guard.js';
 import { CurrentUser, CurrentUserPayload } from '../../../common/decorators/current-user.decorator.js';
@@ -27,6 +29,24 @@ export class QuizzesController {
   @Get('course/:courseId')
   async getQuizzesByCourse(@Param('courseId') courseId: string) {
     return this.quizzesService.findByCourseId(courseId);
+  }
+
+  @Get(':id/manage')
+  @RequirePermissions('quizzes:manage_own')
+  async getQuizForManagement(@Param('id') id: string) {
+    return this.quizzesService.findByIdForManagement(id);
+  }
+
+  @Put(':id')
+  @RequirePermissions('quizzes:manage_own')
+  async updateQuiz(@Param('id') id: string, @Body() dto: UpdateQuizDto) {
+    return this.quizzesService.update(id, dto);
+  }
+
+  @Delete(':id')
+  @RequirePermissions('quizzes:manage_own')
+  async deleteQuiz(@Param('id') id: string) {
+    return this.quizzesService.delete(id);
   }
 
   @Get(':id')

@@ -1,10 +1,12 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
-import { ModulePlaceholderPage } from '@/components/shared/ModulePlaceholderPage';
 import { ProtectedRoute } from '@/features/auth/components/ProtectedRoute';
 import { LoginPage } from '@/features/auth/pages/LoginPage';
 import { ProfilePage } from '@/features/auth/pages/ProfilePage';
+import { CourseDetailPage } from '@/features/courses/pages/CourseDetailPage';
+import { CoursesListPage } from '@/features/courses/pages/CoursesListPage';
 import { DashboardPage } from '@/features/dashboard/pages/DashboardPage';
+import { QuizzesListPage } from '@/features/quizzes/pages/QuizzesListPage';
 import { RolesListPage } from '@/features/roles/pages/RolesListPage';
 import { UsersListPage } from '@/features/users/pages/UsersListPage';
 import { PERMISSIONS } from '@/lib/permissions';
@@ -31,16 +33,8 @@ export function AppRoutes() {
                 />
               }
             >
-              <Route
-                path="/courses"
-                element={
-                  <ModulePlaceholderPage
-                    title="Courses"
-                    description="Create, update, publish, and delete courses and curriculums."
-                    phase="Phase 3"
-                  />
-                }
-              />
+              <Route path="/courses" element={<CoursesListPage />} />
+              <Route path="/courses/:id" element={<CourseDetailPage />} />
             </Route>
 
             <Route
@@ -50,16 +44,7 @@ export function AppRoutes() {
                 />
               }
             >
-              <Route
-                path="/quizzes"
-                element={
-                  <ModulePlaceholderPage
-                    title="Quizzes"
-                    description="Build course quizzes and review student attempts."
-                    phase="Phase 3"
-                  />
-                }
-              />
+              <Route path="/quizzes" element={<QuizzesListPage />} />
             </Route>
 
             <Route element={<ProtectedRoute requiredPermissions={[PERMISSIONS.USERS_READ]} />}>
