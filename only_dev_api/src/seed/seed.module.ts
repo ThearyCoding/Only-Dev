@@ -12,6 +12,12 @@ import {
   UserCourseProgress,
   UserCourseProgressSchema,
 } from '../features/enrollments/schemas/progress.schema.js';
+import { Certificate, CertificateSchema } from '../features/certificates/schemas/certificate.schema.js';
+import { Discussion, DiscussionSchema } from '../features/discussions/schemas/discussion.schema.js';
+import { Announcement, AnnouncementSchema } from '../features/announcements/schemas/announcement.schema.js';
+import { Coupon, CouponSchema } from '../features/coupons/schemas/coupon.schema.js';
+import { Bookmark, BookmarkSchema } from '../features/bookmarks/schemas/bookmark.schema.js';
+import { LearningStreak, LearningStreakSchema } from '../features/gamification/schemas/learning-streak.schema.js';
 import { RolesModule } from '../features/roles/roles.module.js';
 import { RedisModule } from '../common/redis/redis.module.js';
 import { SeedService } from './seed.service.js';
@@ -29,6 +35,12 @@ import { SeedController } from './seed.controller.js';
       { name: Quiz.name, schema: QuizSchema },
       { name: Enrollment.name, schema: EnrollmentSchema },
       { name: UserCourseProgress.name, schema: UserCourseProgressSchema },
+      { name: Certificate.name, schema: CertificateSchema },
+      { name: Discussion.name, schema: DiscussionSchema },
+      { name: Announcement.name, schema: AnnouncementSchema },
+      { name: Coupon.name, schema: CouponSchema },
+      { name: Bookmark.name, schema: BookmarkSchema },
+      { name: LearningStreak.name, schema: LearningStreakSchema },
     ]),
     RolesModule,
     RedisModule,

@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import mongoose, { Model } from 'mongoose';
 import bcrypt from 'bcryptjs';
@@ -11,6 +11,12 @@ import { Section, SectionDocument } from '../features/courses/schemas/section.sc
 import { Quiz, QuizDocument } from '../features/quizzes/schemas/quiz.schema.js';
 import { Enrollment, EnrollmentDocument } from '../features/enrollments/schemas/enrollment.schema.js';
 import { UserCourseProgress, UserCourseProgressDocument } from '../features/enrollments/schemas/progress.schema.js';
+import { Certificate, CertificateDocument } from '../features/certificates/schemas/certificate.schema.js';
+import { Discussion, DiscussionDocument } from '../features/discussions/schemas/discussion.schema.js';
+import { Announcement, AnnouncementDocument } from '../features/announcements/schemas/announcement.schema.js';
+import { Coupon, CouponDocument } from '../features/coupons/schemas/coupon.schema.js';
+import { Bookmark, BookmarkDocument } from '../features/bookmarks/schemas/bookmark.schema.js';
+import { LearningStreak, LearningStreakDocument } from '../features/gamification/schemas/learning-streak.schema.js';
 import { RedisService } from '../common/redis/redis.service.js';
 import { RolesService } from '../features/roles/service/roles.service.js';
 import {
@@ -60,6 +66,12 @@ export class SeedService {
     private readonly progressModel: Model<UserCourseProgressDocument>,
     private readonly rolesService: RolesService,
     private readonly redisService: RedisService,
+    @Optional() @InjectModel(Certificate.name) private readonly certificateModel?: Model<CertificateDocument>,
+    @Optional() @InjectModel(Discussion.name) private readonly discussionModel?: Model<DiscussionDocument>,
+    @Optional() @InjectModel(Announcement.name) private readonly announcementModel?: Model<AnnouncementDocument>,
+    @Optional() @InjectModel(Coupon.name) private readonly couponModel?: Model<CouponDocument>,
+    @Optional() @InjectModel(Bookmark.name) private readonly bookmarkModel?: Model<BookmarkDocument>,
+    @Optional() @InjectModel(LearningStreak.name) private readonly streakModel?: Model<LearningStreakDocument>,
   ) {}
 
   async runSeed(): Promise<SeedResult> {
@@ -383,6 +395,111 @@ export class SeedService {
       }
 
       this.logger.log(`Created ${enrollmentsCount} active student enrollments with progress.`);
+    }
+
+    // 7b. Engagement & Commerce Seed Data (Certificates, Q&A, Announcements, Coupons, Bookmarks, Streaks)
+    const firstCourseId = Array.from(courseMap.values())[0];
+    const secondCourseId = Array.from(courseMap.values())[1] ?? firstCourseId;
+    const instructorId = Array.from(userMap.values())[1] ?? studentId;
+
+    if (studentId && firstCourseId) {
+      if (this.certificateModel) {
+        await this.certificateModel.findOneAndUpdate(
+          { userId: studentId, courseId: firstCourseId },
+          {
+            certificateCode: 'OD-2026-SEED0001',
+            userId: studentId,
+            courseId: firstCourseId,
+            issuedAt: new Date(),
+            status: 'active',
+            issuedBy: 'system',
+          },
+          { upsert: true, new: true },
+        );
+      }
+
+      if (this.bookmarkModel && secondCourseId) {
+        await this.bookmarkModel.findOneAndUpdate(
+          { userId: studentId, courseId: secondCourseId },
+          { userId: studentId, courseId: secondCourseId },
+          { upsert: true, new: true },
+        );
+      }
+
+      if (this.discussionModel && (await this.discussionModel.countDocuments()) === 0) {
+        await this.discussionModel.create({
+          courseId: firstCourseId,
+          userId: studentId,
+          title: 'Best practice for Riverpod autoDispose?',
+          body: 'Should every feature notifier use .autoDispose?',
+          isResolved: true,
+          isPinned: true,
+          replies: instructorId
+            ? [
+                {
+                  userId: instructorId,
+                  body: 'Yes — use .autoDispose for screen-scoped state and keep only global auth/theme providers alive.',
+                  isInstructorReply: true,
+                  createdAt: new Date(),
+                },
+              ]
+            : [],
+        });
+      }
+
+      if (this.announcementModel && instructorId && (await this.announcementModel.countDocuments()) === 0) {
+        await this.announcementModel.create({
+          courseId: firstCourseId,
+          authorId: instructorId,
+          title: 'Welcome to Only Dev!',
+          body: 'Check out the updated curriculum and join the Q&A discussions anytime.',
+          isPinned: true,
+        });
+      }
+
+      if (this.couponModel) {
+        await this.couponModel.findOneAndUpdate(
+          { code: 'WELCOME20' },
+          {
+            code: 'WELCOME20',
+            discountPercent: 20,
+            maxUses: 100,
+            usedCount: 0,
+            isActive: true,
+          },
+          { upsert: true, new: true },
+        );
+      }
+
+      if (this.streakModel) {
+        const today = new Date().toISOString().slice(0, 10);
+        await this.streakModel.findOneAndUpdate(
+          { userId: studentId },
+          {
+            userId: studentId,
+            currentStreakDays: 5,
+            longestStreakDays: 7,
+            lastActivityDate: today,
+            totalLessonsCompleted: 14,
+            unlockedBadges: ['first_lesson', 'streak_3', 'lessons_10'],
+          },
+          { upsert: true, new: true },
+        );
+        if (instructorId && instructorId.toString() !== studentId.toString()) {
+          await this.streakModel.findOneAndUpdate(
+            { userId: instructorId },
+            {
+              userId: instructorId,
+              currentStreakDays: 3,
+              longestStreakDays: 5,
+              lastActivityDate: today,
+              totalLessonsCompleted: 9,
+              unlockedBadges: ['first_lesson', 'streak_3'],
+            },
+            { upsert: true, new: true },
+          );
+        }
+      }
     }
 
     // 8. Invalidate Redis Caches
