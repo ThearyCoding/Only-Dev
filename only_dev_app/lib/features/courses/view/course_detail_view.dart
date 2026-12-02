@@ -14,6 +14,7 @@ import 'package:only_dev_app/utils/app_toast_utils.dart';
 import 'package:only_dev_app/utils/auth_guard_utils.dart';
 import 'package:only_dev_app/widgets/buttons/custom_btn_loading_widget.dart';
 import 'package:only_dev_app/widgets/course-widget/build_course_curriculum.dart';
+import 'package:only_dev_app/features/reviews/widgets/course_reviews_section.dart';
 import 'package:only_dev_app/widgets/loadings-widget/build_course_detail_shimmer.dart';
 import '../viewmodel/course_detail_viewmodel.dart';
 
@@ -566,6 +567,8 @@ class _CourseDetailViewState extends ConsumerState<CourseDetailView> {
           else if (lectureProvider != null &&
               lectureProvider.sections.isNotEmpty)
             BuildCourseCurriculum(lectureProvider: lectureProvider),
+          const SizedBox(height: 24),
+          CourseReviewsSection(courseId: course.id),
           const SizedBox(height: 24),
         ],
       ),

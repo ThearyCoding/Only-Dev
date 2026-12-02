@@ -49,5 +49,8 @@ class ApiEndpoints {
 
   // Storage (Cloudflare R2)
   static const String presign = '/storage/presign';
+
+  // Reviews
+  static String courseReviews(String courseId) => '/reviews/course/$courseId';
 }
 
