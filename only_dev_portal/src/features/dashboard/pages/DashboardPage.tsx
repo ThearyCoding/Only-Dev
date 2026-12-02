@@ -14,6 +14,7 @@ import { PermissionGate } from '@/components/shared/PermissionGate';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useGetAnalyticsOverviewQuery } from '@/features/dashboard/api/analyticsApi';
+import { TopLearnersCard } from '@/features/gamification/components/TopLearnersCard';
 import { hasPermission, PERMISSIONS, resolveEffectivePermissions } from '@/lib/permissions';
 
 export function DashboardPage() {
@@ -200,6 +201,8 @@ export function DashboardPage() {
           </Card>
         </PermissionGate>
       </div>
+
+      <TopLearnersCard />
     </div>
   );
 }
