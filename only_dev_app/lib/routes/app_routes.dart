@@ -117,8 +117,13 @@ class AppRoutes {
             final courseId = args?["courseId"] ?? '';
             final title = args?["title"] ?? '';
             final categoryId = args?["categoryId"] ?? '';
+            final quizId = args?["quizId"]?.toString();
             return QuizPage(
-                courseId: courseId, courseTitle: title, categoryId: categoryId);
+              courseId: courseId,
+              courseTitle: title,
+              categoryId: categoryId,
+              quizId: quizId,
+            );
           },
         ),
         GoRoute(

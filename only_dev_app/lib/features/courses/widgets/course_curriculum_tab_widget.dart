@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:only_dev_app/core/providers/app_providers.dart';
 import 'package:only_dev_app/model/lecture_model.dart';
 import 'package:only_dev_app/model/section_model.dart';
+import 'package:only_dev_app/routes/app_routes.dart';
+import 'package:only_dev_app/utils/auth_guard_utils.dart';
 import 'package:only_dev_app/utils/time_utils.dart';
 
 class CourseCurriculumTabWidget extends ConsumerWidget {
@@ -124,14 +127,18 @@ class CourseCurriculumTabWidget extends ConsumerWidget {
       child: ListTile(
         dense: true,
         leading: Icon(
-          isSelected
-              ? Icons.play_circle_fill
-              : (lecture.videoUrl.isNotEmpty
-                  ? Icons.play_circle_outline
-                  : Icons.article_outlined),
-          color: isSelected
-              ? primaryColor
-              : (isDark ? Colors.white60 : Colors.black54),
+          lecture.type == 'quiz'
+              ? Icons.quiz_outlined
+              : isSelected
+                  ? Icons.play_circle_fill
+                  : (lecture.videoUrl.isNotEmpty
+                      ? Icons.play_circle_outline
+                      : Icons.article_outlined),
+          color: lecture.type == 'quiz'
+              ? Colors.amber.shade700
+              : isSelected
+                  ? primaryColor
+                  : (isDark ? Colors.white60 : Colors.black54),
           size: 22,
         ),
         title: Text(
@@ -155,13 +162,35 @@ class CourseCurriculumTabWidget extends ConsumerWidget {
                 ),
               )
             : null,
-        onTap: isSelected
-            ? null
-            : () {
-                ref
-                    .read(courseContentNotifierProvider(params).notifier)
-                    .playLecture(lecture, section);
-              },
+        onTap: lecture.type == 'quiz'
+            ? () async {
+                if (!AuthGuard.isAuthenticated()) {
+                  final loggedIn = await AuthGuard.requireAuth(
+                    context,
+                    title: 'Sign In to Start Quiz',
+                    message:
+                        'Please sign in to take quizzes and save your scores.',
+                  );
+                  if (!loggedIn || !context.mounted) return;
+                }
+                context.push(
+                  RoutesPath.quizscreen,
+                  extra: {
+                    'categoryId': params.categoryId,
+                    'title': lecture.title,
+                    'courseId': params.courseId,
+                    if (lecture.quizId != null && lecture.quizId!.isNotEmpty)
+                      'quizId': lecture.quizId,
+                  },
+                );
+              }
+            : isSelected
+                ? null
+                : () {
+                    ref
+                        .read(courseContentNotifierProvider(params).notifier)
+                        .playLecture(lecture, section);
+                  },
       ),
     );
   }

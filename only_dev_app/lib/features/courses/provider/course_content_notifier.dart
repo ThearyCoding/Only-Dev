@@ -45,6 +45,7 @@ class CourseContentState {
   final bool isPanelOpen;
   final int activeTabIndex;
   final int totalQuestions;
+  final List<Map<String, dynamic>> quizzes;
   final bool loadingQuestions;
   final Set<String> downloadedVideos;
 
@@ -61,6 +62,7 @@ class CourseContentState {
     this.isPanelOpen = false,
     this.activeTabIndex = 0,
     this.totalQuestions = 0,
+    this.quizzes = const [],
     this.loadingQuestions = false,
     this.downloadedVideos = const {},
   });
@@ -79,6 +81,7 @@ class CourseContentState {
     bool? isPanelOpen,
     int? activeTabIndex,
     int? totalQuestions,
+    List<Map<String, dynamic>>? quizzes,
     bool? loadingQuestions,
     Set<String>? downloadedVideos,
   }) {
@@ -97,6 +100,7 @@ class CourseContentState {
       isPanelOpen: isPanelOpen ?? this.isPanelOpen,
       activeTabIndex: activeTabIndex ?? this.activeTabIndex,
       totalQuestions: totalQuestions ?? this.totalQuestions,
+      quizzes: quizzes ?? this.quizzes,
       loadingQuestions: loadingQuestions ?? this.loadingQuestions,
       downloadedVideos: downloadedVideos ?? this.downloadedVideos,
     );
@@ -345,11 +349,20 @@ class CourseContentNotifier extends StateNotifier<CourseContentState> {
   }
 
   Future<void> fetchTotalQuestions() async {
-    if (state.totalQuestions > 0 || state.loadingQuestions) return;
+    if (state.quizzes.isNotEmpty || state.loadingQuestions) return;
     state = state.copyWith(loadingQuestions: true);
     try {
-      final count = await _quizRepository.fetchTotalQuestions(courseId);
-      state = state.copyWith(totalQuestions: count, loadingQuestions: false);
+      final fetchedQuizzes = await _quizRepository.getQuizzesByCourse(courseId);
+      int count = 0;
+      for (final quiz in fetchedQuizzes) {
+        final questions = quiz['questions'] as List? ?? [];
+        count += questions.length;
+      }
+      state = state.copyWith(
+        totalQuestions: count,
+        quizzes: fetchedQuizzes,
+        loadingQuestions: false,
+      );
     } catch (_) {
       state = state.copyWith(loadingQuestions: false);
     }

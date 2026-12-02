@@ -7,6 +7,8 @@ class Lecture {
   final String thumbnailUrl;
   final int videoDuration;
   final num views;
+  final String type;
+  final String? quizId;
   final String? createdAt;
   final String? updatedAt;
   final String? createdBy;
@@ -21,6 +23,8 @@ class Lecture {
     required this.thumbnailUrl,
     required this.videoDuration,
     required this.views,
+    this.type = 'video',
+    this.quizId,
     this.createdAt,
     this.updatedAt,
     this.createdBy,
@@ -48,6 +52,8 @@ class Lecture {
       sectionId: '',
       thumbnailUrl: '',
       views: 0,
+      type: 'video',
+      quizId: null,
       createdAt: '',
       updatedAt: '',
       createdBy: '',
@@ -94,6 +100,8 @@ class Lecture {
       thumbnailUrl: tUrl,
       videoDuration: vDuration,
       views: (json['views'] ?? 0) as num,
+      type: (json['type'] ?? 'video').toString(),
+      quizId: (json['quiz_id'] ?? json['quizId'])?.toString(),
       createdAt: (json['created_at'] ?? json['createdAt'] ?? json['timestamp'])?.toString(),
       updatedAt: (json['updated_at'] ?? json['updatedAt'])?.toString(),
       createdBy: (json['created_by'] ?? json['createdBy'])?.toString(),
@@ -113,6 +121,8 @@ class Lecture {
       'thumbnail_url': thumbnailUrl,
       'video_duration': videoDuration,
       'views': views,
+      'type': type,
+      if (quizId != null) 'quiz_id': quizId,
       'created_at': createdAt,
       'updated_at': updatedAt,
       'created_by': createdBy,

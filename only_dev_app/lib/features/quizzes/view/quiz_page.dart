@@ -13,12 +13,14 @@ class QuizPage extends ConsumerStatefulWidget {
   final String courseId;
   final String courseTitle;
   final String categoryId;
+  final String? quizId;
 
   const QuizPage({
     super.key,
     required this.courseId,
     required this.courseTitle,
     required this.categoryId,
+    this.quizId,
   });
 
   @override
@@ -37,7 +39,7 @@ class _QuizPageState extends ConsumerState<QuizPage> {
       quizProvider.setcourseId = widget.courseId;
       quizProvider.settitle = widget.courseTitle;
       quizProvider.setcategoryId = widget.categoryId;
-      quizProvider.fetchQuestions(widget.courseId);
+      quizProvider.fetchQuestions(widget.courseId, quizId: widget.quizId);
     });
   }
 

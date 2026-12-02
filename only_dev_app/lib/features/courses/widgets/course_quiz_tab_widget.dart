@@ -15,6 +15,19 @@ class CourseQuizTabWidget extends ConsumerWidget {
     required this.title,
   });
 
+  String _resolveScopeLabel(Map<String, dynamic> quiz) {
+    final rawScope = (quiz['scope'] ?? '').toString().toLowerCase();
+    if (rawScope == 'lesson' ||
+        (quiz['lesson_id'] ?? quiz['lessonId']) != null) {
+      return 'Lesson Quiz';
+    }
+    if (rawScope == 'section' ||
+        (quiz['section_id'] ?? quiz['sectionId']) != null) {
+      return 'Section Quiz';
+    }
+    return 'Course Quiz';
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(courseContentNotifierProvider(params));
@@ -26,7 +39,7 @@ class CourseQuizTabWidget extends ConsumerWidget {
       );
     }
 
-    if (state.totalQuestions == 0) {
+    if (state.quizzes.isEmpty) {
       return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -38,7 +51,7 @@ class CourseQuizTabWidget extends ConsumerWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              'No questions available for this course.',
+              'No quizzes available for this course.',
               style: TextStyle(
                 color: isDark ? Colors.white60 : Colors.black54,
                 fontSize: 14,
@@ -49,117 +62,151 @@ class CourseQuizTabWidget extends ConsumerWidget {
       );
     }
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Align(
-            alignment: Alignment.center,
-            child: Text(
-              "Let's Quiz",
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-                color: isDark ? Colors.white : Colors.black87,
-              ),
+    return ListView.separated(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      itemCount: state.quizzes.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 14),
+      itemBuilder: (context, index) {
+        final quiz = state.quizzes[index];
+        final quizId = (quiz['_id'] ?? quiz['id'] ?? '').toString();
+        final quizTitle = (quiz['title'] ?? title).toString();
+        final questions = quiz['questions'] as List? ?? [];
+        final passingScore =
+            quiz['passing_score_percent'] ?? quiz['passingScorePercent'] ?? 70;
+        final timeLimit =
+            quiz['time_limit_minutes'] ?? quiz['timeLimitMinutes'] ?? 0;
+        final scopeLabel = _resolveScopeLabel(quiz);
+
+        return Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: isDark ? Colors.grey.shade900 : Colors.grey.shade50,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: isDark ? Colors.white12 : Colors.grey.shade200,
             ),
           ),
-          const SizedBox(height: 24),
-          _buildInfoCard(
-            context,
-            isDark,
-            [
-              _buildInfoRow('Total Questions', '${state.totalQuestions} Questions'),
-              const Divider(height: 24),
-              _buildInfoRow('Time Limit', '20s per question'),
-              const Divider(height: 24),
-              _buildInfoRow('Total Score', '20 Points'),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      quizTitle,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: isDark ? Colors.white : Colors.black87,
+                      ),
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: Colors.green.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      scopeLabel,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.green,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              _buildInfoRow(
+                'Questions',
+                '${questions.length} Questions',
+                isDark,
+              ),
+              const SizedBox(height: 6),
+              _buildInfoRow(
+                'Passing Score',
+                '$passingScore%',
+                isDark,
+              ),
+              const SizedBox(height: 6),
+              _buildInfoRow(
+                'Time Limit',
+                timeLimit is num && timeLimit > 0
+                    ? '$timeLimit min'
+                    : 'Untimed',
+                isDark,
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: questions.isEmpty
+                      ? null
+                      : () async {
+                          if (!AuthGuard.isAuthenticated()) {
+                            final loggedIn = await AuthGuard.requireAuth(
+                              context,
+                              title: 'Sign In to Start Quiz',
+                              message:
+                                  'Please sign in to take quizzes and save your scores.',
+                            );
+                            if (!loggedIn || !context.mounted) return;
+                          }
+
+                          if (params.courseId.isNotEmpty) {
+                            context.push(
+                              RoutesPath.quizscreen,
+                              extra: {
+                                'categoryId': params.categoryId,
+                                'title': quizTitle,
+                                'courseId': params.courseId,
+                                'quizId': quizId,
+                              },
+                            );
+                          }
+                        },
+                  style: ElevatedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    backgroundColor: Colors.green,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    elevation: 0,
+                  ),
+                  child: const Text(
+                    'Start Quiz',
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ),
             ],
           ),
-          const SizedBox(height: 32),
-          ElevatedButton(
-            onPressed: () async {
-              if (!AuthGuard.isAuthenticated()) {
-                final loggedIn = await AuthGuard.requireAuth(
-                  context,
-                  title: 'Sign In to Start Quiz',
-                  message: 'Please sign in to take quizzes and track your test scores.',
-                );
-                if (!loggedIn || !context.mounted) return;
-              }
-
-              if (params.categoryId.isNotEmpty &&
-                  params.courseId.isNotEmpty &&
-                  title.isNotEmpty) {
-                context.push(
-                  RoutesPath.quizscreen,
-                  extra: {
-                    "categoryId": params.categoryId,
-                    "title": title,
-                    "courseId": params.courseId,
-                  },
-                );
-              }
-            },
-            style: ElevatedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              backgroundColor: Colors.green,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-              elevation: 2,
-            ),
-            child: const Text(
-              'Start Quiz',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 
-  Widget _buildInfoCard(
-    BuildContext context,
-    bool isDark,
-    List<Widget> children,
-  ) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.grey.shade50,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: isDark ? Colors.white12 : Colors.grey.shade200,
-        ),
-      ),
-      child: Column(
-        children: children,
-      ),
-    );
-  }
-
-  Widget _buildInfoRow(String label, String value) {
+  Widget _buildInfoRow(String label, String value, bool isDark) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(
           label,
-          style: const TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w500,
+          style: TextStyle(
+            fontSize: 13,
+            color: isDark ? Colors.white70 : Colors.black54,
           ),
         ),
         Text(
           value,
-          style: const TextStyle(
-            fontSize: 15,
+          style: TextStyle(
+            fontSize: 13,
             fontWeight: FontWeight.w600,
+            color: isDark ? Colors.white : Colors.black87,
           ),
         ),
       ],

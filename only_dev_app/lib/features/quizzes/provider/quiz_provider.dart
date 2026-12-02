@@ -92,20 +92,29 @@ class QuizProvider with ChangeNotifier {
     if (uid.isNotEmpty) {
       await _prefs.remove('quiz_progress_${uid}_$_courseId');
     }
+    final activeQuizId = defaultQuizId;
     restartQuiz();
-    await fetchQuestions(_courseId);
+    await fetchQuestions(_courseId, quizId: activeQuizId.isNotEmpty ? activeQuizId : null);
   }
 
-  Future<void> fetchQuestions(String courseId) async {
+  Future<void> fetchQuestions(String courseId, {String? quizId}) async {
     _isFetching = true;
     notifyListeners();
 
     try {
-      final quizzes = await _quizRepository.getQuizzesByCourse(courseId);
+      Map<String, dynamic>? quiz;
+      if (quizId != null && quizId.isNotEmpty) {
+        quiz = await _quizRepository.getQuizDetail(quizId);
+      } else {
+        final quizzes = await _quizRepository.getQuizzesByCourse(courseId);
+        if (quizzes.isNotEmpty) {
+          quiz = quizzes.first;
+        }
+      }
+
       List<Map<String, dynamic>> fetchedQuestions = [];
 
-      if (quizzes.isNotEmpty) {
-        final quiz = quizzes.first;
+      if (quiz != null) {
         defaultQuizId = (quiz['id'] ?? quiz['_id'] ?? '').toString();
         _passingScorePercent = (quiz['passing_score_percent'] ?? quiz['passingScorePercent'] ?? 70) as int;
         _timeLimitMinutes = (quiz['time_limit_minutes'] ?? quiz['timeLimitMinutes'] ?? 0) as int;
