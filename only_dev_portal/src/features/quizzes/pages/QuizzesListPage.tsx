@@ -1,6 +1,6 @@
 import type { ColumnDef } from '@tanstack/react-table';
 import { MoreHorizontal, Pencil, Plus, Trash2 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { DataTable } from '@/components/shared/DataTable';
@@ -32,17 +32,13 @@ import { PERMISSIONS } from '@/lib/permissions';
 
 export function QuizzesListPage() {
   const { data: coursesData } = useGetManageCoursesQuery({ limit: 50 });
-  const courses = coursesData?.courses ?? [];
+  const courses = useMemo(() => coursesData?.courses ?? [], [coursesData?.courses]);
 
   const [selectedCourseId, setSelectedCourseId] = useState<string>('');
-  useEffect(() => {
-    if (!selectedCourseId && courses.length > 0) {
-      setSelectedCourseId(courses[0]._id);
-    }
-  }, [courses, selectedCourseId]);
+  const effectiveCourseId = selectedCourseId || courses[0]?._id || '';
 
-  const { data: quizzes = [], isLoading } = useGetQuizzesByCourseQuery(selectedCourseId, {
-    skip: !selectedCourseId,
+  const { data: quizzes = [], isLoading } = useGetQuizzesByCourseQuery(effectiveCourseId, {
+    skip: !effectiveCourseId,
   });
   const [deleteQuiz, { isLoading: isDeleting }] = useDeleteQuizMutation();
 
@@ -135,7 +131,7 @@ export function QuizzesListPage() {
         actionPermission={PERMISSIONS.QUIZZES_MANAGE_OWN}
         action={
           <Button
-            disabled={!selectedCourseId}
+            disabled={!effectiveCourseId}
             onClick={() => {
               setEditingQuiz(null);
               setFormOpen(true);
@@ -153,7 +149,7 @@ export function QuizzesListPage() {
         isLoading={isLoading}
         searchPlaceholder="Filter quizzes..."
         toolbar={
-          <Select value={selectedCourseId} onValueChange={setSelectedCourseId}>
+          <Select value={effectiveCourseId} onValueChange={setSelectedCourseId}>
             <SelectTrigger className="w-[260px] bg-card">
               <SelectValue placeholder="Select a course" />
             </SelectTrigger>
@@ -167,17 +163,17 @@ export function QuizzesListPage() {
           </Select>
         }
         emptyMessage={
-          selectedCourseId
+          effectiveCourseId
             ? 'No quizzes for this course yet.'
             : 'Select or create a course first.'
         }
       />
 
-      {selectedCourseId && (
+      {effectiveCourseId && (
         <QuizFormDialog
           open={formOpen}
           onOpenChange={setFormOpen}
-          courseId={selectedCourseId}
+          courseId={effectiveCourseId}
           quiz={editingQuiz}
         />
       )}

@@ -25,36 +25,26 @@ function createEmptyQuestion(): QuizQuestionPayload {
   };
 }
 
-interface QuizFormDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+interface QuizFormBodyProps {
   courseId: string;
   quiz: Quiz | null;
+  onClose: () => void;
 }
 
-export function QuizFormDialog({ open, onOpenChange, courseId, quiz }: QuizFormDialogProps) {
+function QuizFormBody({ courseId, quiz, onClose }: QuizFormBodyProps) {
   const isEditing = Boolean(quiz);
   const [fetchFullQuiz, { isFetching }] = useLazyGetQuizForManagementQuery();
   const [createQuiz, { isLoading: isCreating }] = useCreateQuizMutation();
   const [updateQuiz, { isLoading: isUpdating }] = useUpdateQuizMutation();
   const isSubmitting = isCreating || isUpdating;
 
-  const [title, setTitle] = useState('');
-  const [passingScore, setPassingScore] = useState(70);
-  const [timeLimit, setTimeLimit] = useState(15);
+  const [title, setTitle] = useState(quiz?.title ?? '');
+  const [passingScore, setPassingScore] = useState(quiz?.passing_score_percent ?? 70);
+  const [timeLimit, setTimeLimit] = useState(quiz?.time_limit_minutes ?? 15);
   const [questions, setQuestions] = useState<QuizQuestionPayload[]>([createEmptyQuestion()]);
 
   useEffect(() => {
-    if (!open) return;
-
-    if (!quiz) {
-      setTitle('');
-      setPassingScore(70);
-      setTimeLimit(15);
-      setQuestions([createEmptyQuestion()]);
-      return;
-    }
-
+    if (!quiz) return;
     fetchFullQuiz(quiz._id)
       .unwrap()
       .then((full) => {
@@ -80,7 +70,7 @@ export function QuizFormDialog({ open, onOpenChange, courseId, quiz }: QuizFormD
       .catch(() => {
         toast.error('Failed to load quiz details');
       });
-  }, [open, quiz, fetchFullQuiz]);
+  }, [quiz, fetchFullQuiz]);
 
   const updateQuestion = (idx: number, patch: Partial<QuizQuestionPayload>) => {
     setQuestions((prev) => prev.map((q, i) => (i === idx ? { ...q, ...patch } : q)));
@@ -149,7 +139,7 @@ export function QuizFormDialog({ open, onOpenChange, courseId, quiz }: QuizFormD
         }).unwrap();
         toast.success('Quiz created');
       }
-      onOpenChange(false);
+      onClose();
     } catch (err) {
       const message =
         (err as { data?: { message?: string } })?.data?.message || 'Failed to save quiz';
@@ -157,139 +147,159 @@ export function QuizFormDialog({ open, onOpenChange, courseId, quiz }: QuizFormD
     }
   };
 
+  if (isFetching) {
+    return (
+      <div className="flex h-40 items-center justify-center">
+        <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div className="space-y-2">
+        <Label htmlFor="quiz-title">Quiz Title</Label>
+        <Input
+          id="quiz-title"
+          placeholder="Module 1 Assessment"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+        />
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-2">
+          <Label htmlFor="quiz-pass">Passing Score (%)</Label>
+          <Input
+            id="quiz-pass"
+            type="number"
+            min={0}
+            max={100}
+            value={passingScore}
+            onChange={(e) => setPassingScore(Number(e.target.value))}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="quiz-time">Time Limit (minutes)</Label>
+          <Input
+            id="quiz-time"
+            type="number"
+            min={1}
+            value={timeLimit}
+            onChange={(e) => setTimeLimit(Number(e.target.value))}
+          />
+        </div>
+      </div>
+
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <Label>Questions ({questions.length})</Label>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setQuestions((prev) => [...prev, createEmptyQuestion()])}
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Add Question
+          </Button>
+        </div>
+
+        <div className="max-h-72 space-y-3 overflow-y-auto pr-1">
+          {questions.map((q, qIdx) => (
+            <div key={qIdx} className="space-y-2 rounded-md border p-3 bg-muted/20">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-muted-foreground">
+                  Question {qIdx + 1}
+                </span>
+                {questions.length > 1 && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="h-6 w-6 text-destructive"
+                    onClick={() => setQuestions((prev) => prev.filter((_, i) => i !== qIdx))}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
+                )}
+              </div>
+
+              <Input
+                placeholder="Enter question prompt..."
+                value={q.prompt}
+                onChange={(e) => updateQuestion(qIdx, { prompt: e.target.value })}
+              />
+
+              <div className="space-y-1.5 pl-2">
+                {q.options.map((opt, oIdx) => (
+                  <div key={opt.id} className="flex items-center gap-2">
+                    <Checkbox
+                      checked={opt.isCorrect}
+                      onCheckedChange={(checked) =>
+                        updateOption(qIdx, oIdx, { isCorrect: Boolean(checked) })
+                      }
+                      title="Mark as correct answer"
+                    />
+                    <Input
+                      placeholder={`Option ${oIdx + 1}`}
+                      value={opt.text}
+                      onChange={(e) => updateOption(qIdx, oIdx, { text: e.target.value })}
+                      className="h-8 text-xs"
+                    />
+                  </div>
+                ))}
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 text-xs"
+                  onClick={() => addOption(qIdx)}
+                >
+                  + Add option
+                </Button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="flex justify-end gap-2 pt-2">
+        <Button type="button" variant="outline" onClick={onClose}>
+          Cancel
+        </Button>
+        <Button type="submit" disabled={isSubmitting}>
+          {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
+          {isEditing ? 'Save Quiz' : 'Create Quiz'}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+interface QuizFormDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  courseId: string;
+  quiz: Quiz | null;
+}
+
+export function QuizFormDialog({ open, onOpenChange, courseId, quiz }: QuizFormDialogProps) {
   return (
     <FormDialog
       open={open}
       onOpenChange={onOpenChange}
-      title={isEditing ? `Edit Quiz: ${quiz?.title}` : 'Create Quiz'}
+      title={quiz ? `Edit Quiz: ${quiz.title}` : 'Create Quiz'}
       description="Configure quiz settings and multiple-choice questions."
       className="sm:max-w-2xl"
     >
-      {isFetching ? (
-        <div className="flex h-40 items-center justify-center">
-          <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-        </div>
-      ) : (
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="quiz-title">Quiz Title</Label>
-            <Input
-              id="quiz-title"
-              placeholder="Module 1 Assessment"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-            />
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="quiz-pass">Passing Score (%)</Label>
-              <Input
-                id="quiz-pass"
-                type="number"
-                min={0}
-                max={100}
-                value={passingScore}
-                onChange={(e) => setPassingScore(Number(e.target.value))}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="quiz-time">Time Limit (minutes)</Label>
-              <Input
-                id="quiz-time"
-                type="number"
-                min={1}
-                value={timeLimit}
-                onChange={(e) => setTimeLimit(Number(e.target.value))}
-              />
-            </div>
-          </div>
-
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <Label>Questions ({questions.length})</Label>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setQuestions((prev) => [...prev, createEmptyQuestion()])}
-              >
-                <Plus className="h-3.5 w-3.5" />
-                Add Question
-              </Button>
-            </div>
-
-            <div className="max-h-72 space-y-3 overflow-y-auto pr-1">
-              {questions.map((q, qIdx) => (
-                <div key={qIdx} className="space-y-2 rounded-md border p-3 bg-muted/20">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-muted-foreground">
-                      Question {qIdx + 1}
-                    </span>
-                    {questions.length > 1 && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="h-6 w-6 text-destructive"
-                        onClick={() =>
-                          setQuestions((prev) => prev.filter((_, i) => i !== qIdx))
-                        }
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
-                    )}
-                  </div>
-
-                  <Input
-                    placeholder="Enter question prompt..."
-                    value={q.prompt}
-                    onChange={(e) => updateQuestion(qIdx, { prompt: e.target.value })}
-                  />
-
-                  <div className="space-y-1.5 pl-2">
-                    {q.options.map((opt, oIdx) => (
-                      <div key={opt.id} className="flex items-center gap-2">
-                        <Checkbox
-                          checked={opt.isCorrect}
-                          onCheckedChange={(checked) =>
-                            updateOption(qIdx, oIdx, { isCorrect: Boolean(checked) })
-                          }
-                          title="Mark as correct answer"
-                        />
-                        <Input
-                          placeholder={`Option ${oIdx + 1}`}
-                          value={opt.text}
-                          onChange={(e) => updateOption(qIdx, oIdx, { text: e.target.value })}
-                          className="h-8 text-xs"
-                        />
-                      </div>
-                    ))}
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="h-7 text-xs"
-                      onClick={() => addOption(qIdx)}
-                    >
-                      + Add option
-                    </Button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
-              {isEditing ? 'Save Quiz' : 'Create Quiz'}
-            </Button>
-          </div>
-        </form>
+      {open && (
+        <QuizFormBody
+          key={quiz?._id ?? 'new'}
+          courseId={courseId}
+          quiz={quiz}
+          onClose={() => onOpenChange(false)}
+        />
       )}
     </FormDialog>
   );

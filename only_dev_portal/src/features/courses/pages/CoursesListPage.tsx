@@ -7,7 +7,7 @@ import {
   Plus,
   Trash2,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
@@ -58,16 +58,19 @@ export function CoursesListPage() {
   const [publishCourse] = usePublishCourseMutation();
   const [deleteCourse, { isLoading: isDeleting }] = useDeleteCourseMutation();
 
-  const handlePublish = async (course: Course) => {
-    try {
-      await publishCourse(course._id).unwrap();
-      toast.success(`Published "${course.title}"`);
-    } catch (err) {
-      const message =
-        (err as { data?: { message?: string } })?.data?.message || 'Failed to publish course';
-      toast.error(message);
-    }
-  };
+  const handlePublish = useCallback(
+    async (course: Course) => {
+      try {
+        await publishCourse(course._id).unwrap();
+        toast.success(`Published "${course.title}"`);
+      } catch (err) {
+        const message =
+          (err as { data?: { message?: string } })?.data?.message || 'Failed to publish course';
+        toast.error(message);
+      }
+    },
+    [publishCourse],
+  );
 
   const handleConfirmDelete = async () => {
     if (!deletingCourse) return;
@@ -196,7 +199,7 @@ export function CoursesListPage() {
         },
       },
     ],
-    [],
+    [handlePublish],
   );
 
   return (

@@ -17,8 +17,9 @@
 | **Phase 3 (Backend)** | `only_dev_api` manage courses, section/lesson & quiz CRUD | **Done** | `fab5568` |
 | **Phase 3 (Frontend)** | `R2FileUploader`, Courses + Curriculum Builder, Quizzes CRUD | **Done** | `fab5568` |
 | **Testing Setup** | Vitest + React Testing Library unit/component suite | **Done** | `fab5568` |
-| **Phase 4 (Analytics & Enrollments)** | `GET /analytics/overview`, Enrollments CRUD, live Dashboard | **Done** | Pending commit |
-| **Phase 4 (Polish, CI/CD & E2E)** | Code-splitting, `Jenkinsfile`, live browser E2E verification | **Pending** | — |
+| **Phase 4 (Analytics & Enrollments)** | `GET /analytics/overview`, Enrollments CRUD, live Dashboard | **Done** | `da83bd8` |
+| **Phase 4 (Polish & CI/CD)** | Route code-splitting, lint cleanup, `Jenkinsfile` stage | **Done** | Pending commit |
+| **Phase 4 (E2E Verification)** | Live browser E2E verification (`only_dev_api` + `only_dev_portal`) | **Pending** | — |
 
 ---
 
@@ -65,9 +66,9 @@
 - [x] Added `/enrollments` management page (`EnrollmentsListPage.tsx`, `GrantEnrollmentDialog.tsx`, `enrollmentsApi.ts`) in `only_dev_portal`.
 
 ### 2. Production Polish & CI/CD
-- [ ] Add `React.lazy` + `Suspense` route code-splitting in `AppRoutes.tsx` to reduce main bundle size (< 500 kB).
-- [ ] Clean up remaining React Compiler / `react-hooks` lint warnings (9 warnings in `oxlint`).
-- [ ] Add `only_dev_portal` (`typecheck`, `lint`, `test`, `build`) stages to `Jenkinsfile` (and optional `Dockerfile` + `nginx.conf` for SPA deployment).
+- [x] Added `React.lazy` + `Suspense` route code-splitting in `AppRoutes.tsx`.
+- [x] Cleaned up actionable `oxlint` warnings (`QuizzesListPage`, `CoursesListPage`, `UserManageDialog`, `QuizFormDialog`).
+- [x] Added `Web Portal (only_dev_portal)` stage (`typecheck`, `lint`, `test`, `build`) to `Jenkinsfile`.
 
 ### 3. End-to-End Browser Verification
 - [ ] Start `only_dev_api` (`npm run db:local` + `npm run start:dev`) and `only_dev_portal` (`npm run dev`) and verify login, course CRUD, R2 uploads, curriculum builder, quizzes, users, and roles in the browser.

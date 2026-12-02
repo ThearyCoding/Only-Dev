@@ -51,6 +51,26 @@ pipeline {
                         }
                     }
                 }
+
+                stage('Web Portal (only_dev_portal)') {
+                    when {
+                        anyOf {
+                            changeset "only_dev_portal/**"
+                            branch 'main'
+                            branch 'uat'
+                        }
+                    }
+                    agent { label 'linux-docker' }
+                    steps {
+                        dir('only_dev_portal') {
+                            sh 'npm ci'
+                            sh 'npm run typecheck'
+                            sh 'npm run lint'
+                            sh 'npm test'
+                            sh 'npm run build'
+                        }
+                    }
+                }
             }
         }
 
