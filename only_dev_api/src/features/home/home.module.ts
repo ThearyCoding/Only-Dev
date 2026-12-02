@@ -16,7 +16,7 @@ import { HomeController } from './controller/home.controller.js';
   ],
   controllers: [HomeController],
   providers: [HomeService],
-  exports: [HomeService],
+  exports: [HomeService, MongooseModule],
 })
 export class HomeModule {}
 

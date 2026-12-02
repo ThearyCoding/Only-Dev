@@ -17,10 +17,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import {
-  useCreateCourseMutation,
-  useUpdateCourseMutation,
-} from '@/features/courses/api/coursesApi';
+import { useCreateCourseMutation, useUpdateCourseMutation } from '@/features/courses/api/coursesApi';
+import { useGetCategoriesQuery } from '@/features/categories/api/categoriesApi';
 import type { Course, CourseLevel } from '@/features/courses/types';
 
 const courseSchema = z.object({
@@ -44,6 +42,7 @@ interface CourseFormDialogProps {
 
 export function CourseFormDialog({ open, onOpenChange, course }: CourseFormDialogProps) {
   const isEditing = Boolean(course);
+  const { data: categories = [] } = useGetCategoriesQuery();
   const [createCourse, { isLoading: isCreating }] = useCreateCourseMutation();
   const [updateCourse, { isLoading: isUpdating }] = useUpdateCourseMutation();
   const isSubmitting = isCreating || isUpdating;
@@ -63,7 +62,7 @@ export function CourseFormDialog({ open, onOpenChange, course }: CourseFormDialo
       description: '',
       thumbnailUrl: '',
       level: 'beginner',
-      category: 'Mobile Development',
+      category: '',
       price: 0,
       currency: 'USD',
     },
@@ -77,7 +76,7 @@ export function CourseFormDialog({ open, onOpenChange, course }: CourseFormDialo
         description: course?.description ?? '',
         thumbnailUrl: course?.thumbnail_url ?? '',
         level: course?.level ?? 'beginner',
-        category: course?.category ?? 'Mobile Development',
+        category: course?.category ?? categories[0]?.title ?? '',
         price: course?.price ?? 0,
         currency: course?.currency ?? 'USD',
       });
@@ -86,6 +85,7 @@ export function CourseFormDialog({ open, onOpenChange, course }: CourseFormDialo
 
   const thumbnailUrl = watch('thumbnailUrl');
   const level = watch('level');
+  const category = watch('category');
   const currency = watch('currency');
 
   const onSubmit = async (values: CourseFormValues) => {
@@ -122,8 +122,27 @@ export function CourseFormDialog({ open, onOpenChange, course }: CourseFormDialo
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <Label htmlFor="course-category">Category</Label>
-            <Input id="course-category" placeholder="Mobile Development" {...register('category')} />
+            <Label>Category</Label>
+            <Select
+              value={category}
+              onValueChange={(val) =>
+                setValue('category', val, { shouldValidate: true, shouldDirty: true })
+              }
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Select a category" />
+              </SelectTrigger>
+              <SelectContent>
+                {categories.map((cat) => (
+                  <SelectItem key={cat._id} value={cat.title}>
+                    {cat.title}
+                  </SelectItem>
+                ))}
+                {category && !categories.some((c) => c.title === category) && (
+                  <SelectItem value={category}>{category}</SelectItem>
+                )}
+              </SelectContent>
+            </Select>
             {errors.category && (
               <p className="text-xs text-destructive">{errors.category.message}</p>
             )}

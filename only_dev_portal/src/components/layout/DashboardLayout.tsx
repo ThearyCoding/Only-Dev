@@ -1,11 +1,14 @@
 import {
   BookOpen,
   ClipboardCheck,
+  FolderTree,
   GraduationCap,
   LayoutDashboard,
   LogOut,
   Menu,
   Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
   Shield,
   Sun,
   User as UserIcon,
@@ -47,6 +50,12 @@ const NAV_ITEMS: NavItem[] = [
     permission: [PERMISSIONS.COURSES_CREATE, PERMISSIONS.COURSES_UPDATE_OWN, PERMISSIONS.COURSES_UPDATE_ANY],
   },
   {
+    label: 'Categories',
+    to: '/categories',
+    icon: FolderTree,
+    permission: [PERMISSIONS.COURSES_CREATE, PERMISSIONS.COURSES_PUBLISH],
+  },
+  {
     label: 'Quizzes',
     to: '/quizzes',
     icon: ClipboardCheck,
@@ -72,12 +81,25 @@ const NAV_ITEMS: NavItem[] = [
   },
 ];
 
+const SIDEBAR_COLLAPSED_KEY = 'onlydev_portal_sidebar_collapsed';
+
 export function DashboardLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(
+    () => localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === 'true',
+  );
   const [isDark, setIsDark] = useState(() => document.documentElement.classList.contains('dark'));
   const user = useAppSelector((state) => state.auth.user);
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
+
+  const toggleSidebarCollapsed = () => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      localStorage.setItem(SIDEBAR_COLLAPSED_KEY, String(next));
+      return next;
+    });
+  };
 
   const effectivePermissions = resolveEffectivePermissions(user?.role, user?.custom_permissions);
   const visibleNavItems = NAV_ITEMS.filter((item) =>
@@ -108,16 +130,22 @@ export function DashboardLayout() {
       {/* Sidebar */}
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r bg-card transition-transform duration-200 lg:static lg:translate-x-0',
+          'fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r bg-card transition-all duration-200 lg:static lg:translate-x-0',
+          sidebarCollapsed ? 'lg:w-16' : 'lg:w-64',
           sidebarOpen ? 'translate-x-0' : '-translate-x-full',
         )}
       >
-        <div className="flex h-14 items-center justify-between border-b px-4">
-          <Link to="/" className="flex items-center gap-2 font-bold tracking-tight">
-            <span className="flex h-7 w-7 items-center justify-center rounded-md bg-primary text-xs text-primary-foreground">
+        <div
+          className={cn(
+            'flex h-14 items-center border-b px-4',
+            sidebarCollapsed ? 'lg:justify-center lg:px-2' : 'justify-between',
+          )}
+        >
+          <Link to="/" className="flex items-center gap-2 font-bold tracking-tight min-w-0">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary text-xs text-primary-foreground">
               OD
             </span>
-            <span>Only Dev Portal</span>
+            <span className={cn('truncate', sidebarCollapsed && 'lg:hidden')}>Only Dev Portal</span>
           </Link>
           <Button
             variant="ghost"
@@ -135,27 +163,38 @@ export function DashboardLayout() {
               key={item.to}
               to={item.to}
               end={item.to === '/'}
+              title={sidebarCollapsed ? item.label : undefined}
               onClick={() => setSidebarOpen(false)}
               className={({ isActive }) =>
                 cn(
                   'flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors',
+                  sidebarCollapsed && 'lg:justify-center lg:px-2',
                   isActive
                     ? 'bg-primary text-primary-foreground'
                     : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
                 )
               }
             >
-              <item.icon className="h-4 w-4" />
-              {item.label}
+              <item.icon className="h-4 w-4 shrink-0" />
+              <span className={cn('truncate', sidebarCollapsed && 'lg:hidden')}>
+                {item.label}
+              </span>
             </NavLink>
           ))}
         </nav>
 
         <Separator />
         <div className="p-3 text-xs text-muted-foreground">
-          <div className="flex items-center justify-between">
-            <span>Role</span>
-            <Badge variant="secondary">{user?.role ?? 'UNKNOWN'}</Badge>
+          <div
+            className={cn(
+              'flex items-center',
+              sidebarCollapsed ? 'lg:justify-center' : 'justify-between',
+            )}
+          >
+            <span className={cn(sidebarCollapsed && 'lg:hidden')}>Role</span>
+            <Badge variant="secondary" title={user?.role ?? 'UNKNOWN'}>
+              {sidebarCollapsed ? (user?.role ?? 'U').slice(0, 2) : (user?.role ?? 'UNKNOWN')}
+            </Badge>
           </div>
         </div>
       </aside>
@@ -163,17 +202,35 @@ export function DashboardLayout() {
       {/* Main Content */}
       <div className="flex flex-1 flex-col min-w-0">
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b bg-card/95 px-4 backdrop-blur-xs lg:px-6">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="lg:hidden"
-            onClick={() => setSidebarOpen(true)}
-          >
-            <Menu className="h-5 w-5" />
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="lg:hidden"
+              onClick={() => setSidebarOpen(true)}
+              aria-label="Open menu"
+            >
+              <Menu className="h-5 w-5" />
+            </Button>
 
-          <div className="hidden lg:block text-sm text-muted-foreground">
-            Instructor &amp; Admin Workspace
+            <Button
+              variant="ghost"
+              size="icon"
+              className="hidden lg:inline-flex"
+              onClick={toggleSidebarCollapsed}
+              aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            >
+              {sidebarCollapsed ? (
+                <PanelLeftOpen className="h-4 w-4" />
+              ) : (
+                <PanelLeftClose className="h-4 w-4" />
+              )}
+            </Button>
+
+            <div className="hidden lg:block text-sm text-muted-foreground">
+              Instructor &amp; Admin Workspace
+            </div>
           </div>
 
           <div className="flex items-center gap-2">

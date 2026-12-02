@@ -22,6 +22,11 @@ const CourseDetailPage = lazy(() =>
     default: m.CourseDetailPage,
   })),
 );
+const CategoriesListPage = lazy(() =>
+  import('@/features/categories/pages/CategoriesListPage').then((m) => ({
+    default: m.CategoriesListPage,
+  })),
+);
 const QuizzesListPage = lazy(() =>
   import('@/features/quizzes/pages/QuizzesListPage').then((m) => ({ default: m.QuizzesListPage })),
 );
@@ -70,6 +75,16 @@ export function AppRoutes() {
               >
                 <Route path="/courses" element={<CoursesListPage />} />
                 <Route path="/courses/:id" element={<CourseDetailPage />} />
+              </Route>
+
+              <Route
+                element={
+                  <ProtectedRoute
+                    requiredPermissions={[PERMISSIONS.COURSES_CREATE, PERMISSIONS.COURSES_PUBLISH]}
+                  />
+                }
+              >
+                <Route path="/categories" element={<CategoriesListPage />} />
               </Route>
 
               <Route

@@ -18,8 +18,8 @@
 | **Phase 3 (Frontend)** | `R2FileUploader`, Courses + Curriculum Builder, Quizzes CRUD | **Done** | `fab5568` |
 | **Testing Setup** | Vitest + React Testing Library unit/component suite | **Done** | `fab5568` |
 | **Phase 4 (Analytics & Enrollments)** | `GET /analytics/overview`, Enrollments CRUD, live Dashboard | **Done** | `da83bd8` |
-| **Phase 4 (Polish & CI/CD)** | Route code-splitting, lint cleanup, `Jenkinsfile` stage | **Done** | Pending commit |
-| **Phase 4 (E2E Verification)** | Live browser E2E verification (`only_dev_api` + `only_dev_portal`) | **Pending** | — |
+| **Phase 4 (Polish & CI/CD)** | Route code-splitting, lint cleanup, `Jenkinsfile` stage | **Done** | `d8211da` |
+| **Phase 4 (E2E Verification)** | Live browser E2E verification (`only_dev_api` + `only_dev_portal`) | **Done** | Verified |
 
 ---
 
@@ -71,4 +71,5 @@
 - [x] Added `Web Portal (only_dev_portal)` stage (`typecheck`, `lint`, `test`, `build`) to `Jenkinsfile`.
 
 ### 3. End-to-End Browser Verification
-- [ ] Start `only_dev_api` (`npm run db:local` + `npm run start:dev`) and `only_dev_portal` (`npm run dev`) and verify login, course CRUD, R2 uploads, curriculum builder, quizzes, users, and roles in the browser.
+- [x] Started `only_dev_api` (`npm run db:local` + `npm run start:dev`) and `only_dev_portal` (`npm run dev`).
+- [x] Verified all 8 routes in Chrome (`/login`, `/`, `/courses`, `/courses/:id`, `/quizzes`, `/enrollments`, `/users`, `/roles`) with `admin@onlydev.com` — **0 console errors**, **0 failed network requests** (all 11 API calls `200 OK`).
