@@ -74,6 +74,15 @@ export class CouponsService {
     };
   }
 
+  async applyAndIncrement(codeInput: string, courseId: string) {
+    const validated = await this.validate(codeInput, courseId);
+    await this.couponModel.updateOne(
+      { code: validated.code },
+      { $inc: { usedCount: 1 } },
+    );
+    return validated;
+  }
+
   async listForAdmin(query: { page?: number; limit?: number; active?: string }) {
     const page = Math.max(1, Number(query.page || 1));
     const limit = Math.max(1, Math.min(100, Number(query.limit || 20)));

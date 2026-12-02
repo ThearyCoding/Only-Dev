@@ -114,4 +114,25 @@ describe('CouponsService Unit Tests', () => {
       service.validate('FLUTTER10', new mongoose.Types.ObjectId().toString()),
     ).rejects.toThrow(BadRequestException);
   });
+
+  it('increments usedCount on applyAndIncrement', async () => {
+    mockCouponModel.findOne.mockReturnValue({
+      lean: () => ({
+        exec: vi.fn().mockResolvedValue({
+          code: 'SAVE25',
+          discountPercent: 25,
+          isActive: true,
+          usedCount: 0,
+        }),
+      }),
+    });
+    mockCouponModel.updateOne = vi.fn().mockResolvedValue({ modifiedCount: 1 });
+
+    const res = await service.applyAndIncrement('save25', courseId);
+    expect(res.discountPercent).toBe(25);
+    expect(mockCouponModel.updateOne).toHaveBeenCalledWith(
+      { code: 'SAVE25' },
+      { $inc: { usedCount: 1 } },
+    );
+  });
 });

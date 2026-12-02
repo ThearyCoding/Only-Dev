@@ -458,6 +458,22 @@ class _UserInformationScreenState extends ConsumerState<UserInformationScreen> {
                 }
               },
             ),
+            ProfileMenuItem(
+              icon: Icons.favorite_border_rounded,
+              iconColor: const Color(0xFFEF4444),
+              title: 'Saved Courses',
+              subtitle: 'View your bookmarked courses and wishlist',
+              onTap: () async {
+                final loggedIn = await AuthGuard.requireAuth(
+                  context,
+                  title: 'Sign In for Saved Courses',
+                  message: 'Please sign in to view your saved courses.',
+                );
+                if (loggedIn && context.mounted) {
+                  context.push(RoutesPath.savedCoursesScreen);
+                }
+              },
+            ),
           ],
         ),
         const SizedBox(height: 16),
@@ -626,6 +642,13 @@ class _UserInformationScreenState extends ConsumerState<UserInformationScreen> {
               title: 'My Certificates',
               subtitle: 'View and copy your earned course certificates',
               onTap: () => context.push(RoutesPath.myCertificatesScreen),
+            ),
+            ProfileMenuItem(
+              icon: Icons.favorite_border_rounded,
+              iconColor: const Color(0xFFEF4444),
+              title: 'Saved Courses',
+              subtitle: 'View your bookmarked courses and wishlist',
+              onTap: () => context.push(RoutesPath.savedCoursesScreen),
             ),
           ],
         ),

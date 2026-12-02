@@ -8,7 +8,7 @@ import '../models/models.dart';
 abstract class EnrollmentRemoteDataSource {
   Future<List<EnrollmentModel>> getMyEnrollments();
   Future<bool> checkEnrollment(String courseId);
-  Future<EnrollmentModel> enroll(String courseId, {String enrollmentType = 'free'});
+  Future<EnrollmentModel> enroll(String courseId, {String enrollmentType = 'free', String? couponCode});
   Future<void> updateProgress(String courseId, String lessonId, {int? positionSeconds, bool? markCompleted});
 }
 
@@ -51,12 +51,14 @@ class EnrollmentRemoteDataSourceImpl implements EnrollmentRemoteDataSource {
   }
 
   @override
-  Future<EnrollmentModel> enroll(String courseId, {String enrollmentType = 'free'}) async {
+  Future<EnrollmentModel> enroll(String courseId, {String enrollmentType = 'free', String? couponCode}) async {
     final response = await _dioClient.post(
       ApiEndpoints.enrollments,
       data: {
         'courseId': courseId,
         'enrollmentType': enrollmentType,
+        if (couponCode != null && couponCode.trim().isNotEmpty)
+          'couponCode': couponCode.trim().toUpperCase(),
       },
     );
 

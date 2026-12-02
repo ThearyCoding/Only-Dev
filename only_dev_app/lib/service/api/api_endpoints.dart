@@ -71,5 +71,9 @@ class ApiEndpoints {
 
   // Coupons
   static const String validateCoupon = '/coupons/validate';
+
+  // Bookmarks / Wishlist
+  static const String myBookmarks = '/bookmarks/my';
+  static String toggleBookmark(String courseId) => '/bookmarks/$courseId/toggle';
 }
 

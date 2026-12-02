@@ -4,7 +4,7 @@ import '../models/models.dart';
 abstract class EnrollmentRepository {
   Future<List<EnrollmentModel>> getMyEnrollments();
   Future<bool> checkEnrollment(String courseId);
-  Future<EnrollmentModel> enroll(String courseId, {String enrollmentType = 'free'});
+  Future<EnrollmentModel> enroll(String courseId, {String enrollmentType = 'free', String? couponCode});
   Future<void> updateProgress(String courseId, String lessonId, {int? positionSeconds, bool? markCompleted});
 }
 
@@ -24,8 +24,8 @@ class EnrollmentRepositoryImpl implements EnrollmentRepository {
   }
 
   @override
-  Future<EnrollmentModel> enroll(String courseId, {String enrollmentType = 'free'}) {
-    return _remoteDataSource.enroll(courseId, enrollmentType: enrollmentType);
+  Future<EnrollmentModel> enroll(String courseId, {String enrollmentType = 'free', String? couponCode}) {
+    return _remoteDataSource.enroll(courseId, enrollmentType: enrollmentType, couponCode: couponCode);
   }
 
   @override

@@ -24,6 +24,7 @@ import { CertificatesModule } from './features/certificates/certificates.module.
 import { DiscussionsModule } from './features/discussions/discussions.module.js';
 import { AuditModule } from './features/audit/audit.module.js';
 import { CouponsModule } from './features/coupons/coupons.module.js';
+import { BookmarksModule } from './features/bookmarks/bookmarks.module.js';
 import { SeedModule } from './seed/seed.module.js';
 import { AppController } from './app.controller.js';
 
@@ -78,6 +79,7 @@ import { AppController } from './app.controller.js';
     DiscussionsModule,
     AuditModule,
     CouponsModule,
+    BookmarksModule,
     SeedModule,
   ],
   controllers: [AppController],

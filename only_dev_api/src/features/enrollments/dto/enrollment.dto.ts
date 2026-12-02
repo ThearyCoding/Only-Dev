@@ -17,6 +17,10 @@ export class CreateEnrollmentDto {
   @IsIn(['free', 'paid', 'gift', 'admin_grant'])
   enrollmentType?: string;
 
+  @IsString()
+  @IsOptional()
+  couponCode?: string;
+
   @IsOptional()
   pricePaid?: {
     amount?: number;

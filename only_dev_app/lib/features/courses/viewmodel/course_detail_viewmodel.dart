@@ -110,12 +110,16 @@ class CourseDetailViewModel extends BaseViewModel {
     }
   }
 
-  Future<bool> enrollInCourse() async {
+  Future<bool> enrollInCourse({String? couponCode}) async {
     if (_course == null) return false;
 
     setBusy(true);
     try {
-      await _enrollmentRepository.enroll(_course!.id);
+      await _enrollmentRepository.enroll(
+        _course!.id,
+        enrollmentType: (_course!.price ?? 0) == 0 ? 'free' : 'paid',
+        couponCode: couponCode,
+      );
       _isEnrolled = true;
       AppToastUtils.success('Successfully enrolled in ${_course!.title}!');
       notifyListeners();

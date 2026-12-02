@@ -14,6 +14,7 @@ import { CreateEnrollmentDto, UpdateProgressDto } from '../dto/enrollment.dto.js
 import { RedisService } from '../../../common/redis/redis.service.js';
 import { NotificationsService } from '../../../common/notifications/notifications.service.js';
 import { DevicesService } from '../../devices/service/devices.service.js';
+import { CouponsService } from '../../coupons/service/coupons.service.js';
 
 @Injectable()
 export class EnrollmentsService {
@@ -26,6 +27,7 @@ export class EnrollmentsService {
     private readonly notificationsService: NotificationsService,
     private readonly devicesService: DevicesService,
     @Optional() private readonly auditService?: AuditService,
+    @Optional() private readonly couponsService?: CouponsService,
   ) {}
 
   async enroll(userId: string, dto: CreateEnrollmentDto): Promise<EnrollmentDocument> {
@@ -47,17 +49,30 @@ export class EnrollmentsService {
       return existing;
     }
 
+    let finalAmount = dto.pricePaid?.amount ?? course.price;
+    if (dto.couponCode && dto.couponCode.trim().length > 0 && this.couponsService) {
+      const applied = await this.couponsService.applyAndIncrement(
+        dto.couponCode,
+        dto.courseId,
+      );
+      finalAmount = Number(
+        (finalAmount * (1 - applied.discountPercent / 100)).toFixed(2),
+      );
+    }
+
     // Create Enrollment record
     const enrollment = new this.enrollmentModel({
       userId: userObjId,
       courseId: courseObjId,
-      enrollmentType: dto.enrollmentType || (course.price === 0 ? 'free' : 'paid'),
+      enrollmentType: dto.enrollmentType || (finalAmount === 0 ? 'free' : 'paid'),
       status: 'active',
-      pricePaid: dto.pricePaid || {
-        amount: course.price,
-        currency: course.currency,
-        paymentMethod: course.price === 0 ? 'free_promo' : 'manual',
-      },
+      pricePaid: dto.pricePaid
+        ? { ...dto.pricePaid, amount: finalAmount }
+        : {
+            amount: finalAmount,
+            currency: course.currency,
+            paymentMethod: finalAmount === 0 ? 'free_promo' : 'manual',
+          },
       enrolledAt: new Date(),
     });
 

@@ -14,6 +14,9 @@ import 'package:only_dev_app/utils/app_toast_utils.dart';
 import 'package:only_dev_app/utils/auth_guard_utils.dart';
 import 'package:only_dev_app/widgets/buttons/custom_btn_loading_widget.dart';
 import 'package:only_dev_app/widgets/course-widget/build_course_curriculum.dart';
+import 'package:only_dev_app/features/bookmarks/provider/bookmarks_provider.dart';
+import 'package:only_dev_app/features/coupons/provider/coupon_provider.dart';
+import 'package:only_dev_app/features/coupons/widgets/promo_code_field.dart';
 import 'package:only_dev_app/features/reviews/widgets/course_reviews_section.dart';
 import 'package:only_dev_app/widgets/loadings-widget/build_course_detail_shimmer.dart';
 import '../viewmodel/course_detail_viewmodel.dart';
@@ -744,8 +747,84 @@ class _CourseDetailViewState extends ConsumerState<CourseDetailView> {
                       if (!loggedIn) return;
                     }
 
+                    String? appliedCouponCode;
+                    if (!isFree) {
+                      ref.read(couponProvider.notifier).clear();
+                      final confirmed = await showModalBottomSheet<bool>(
+                        context: context,
+                        isScrollControlled: true,
+                        builder: (sheetCtx) => Consumer(
+                          builder: (ctx, sheetRef, _) {
+                            final couponState = sheetRef.watch(couponProvider);
+                            final basePrice = course.price ?? 0;
+                            final discount =
+                                couponState.validated?.discountPercent ?? 0;
+                            final finalPrice =
+                                basePrice * (1 - discount / 100);
+                            return Padding(
+                              padding: EdgeInsets.only(
+                                left: 20,
+                                right: 20,
+                                top: 20,
+                                bottom:
+                                    MediaQuery.of(sheetCtx).viewInsets.bottom +
+                                        20,
+                              ),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Text(
+                                    'Enroll in ${course.title}',
+                                    style: Theme.of(sheetCtx)
+                                        .textTheme
+                                        .titleMedium
+                                        ?.copyWith(fontWeight: FontWeight.bold),
+                                  ),
+                                  const SizedBox(height: 16),
+                                  PromoCodeField(
+                                    courseId: course.id,
+                                    onApplied: (code, _) {
+                                      appliedCouponCode = code;
+                                    },
+                                  ),
+                                  const SizedBox(height: 16),
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      const Text('Total'),
+                                      Text(
+                                        '\$${finalPrice.toStringAsFixed(2)}',
+                                        style: Theme.of(sheetCtx)
+                                            .textTheme
+                                            .titleLarge
+                                            ?.copyWith(
+                                                fontWeight: FontWeight.bold),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 16),
+                                  FilledButton(
+                                    onPressed: () =>
+                                        Navigator.pop(sheetCtx, true),
+                                    child: const Text('Confirm Enrollment'),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                      );
+                      if (confirmed != true) return;
+                      appliedCouponCode =
+                          ref.read(couponProvider).validated?.code;
+                    }
+
                     startLoading();
-                    final success = await model.enrollInCourse();
+                    final success = await model.enrollInCourse(
+                      couponCode: appliedCouponCode,
+                    );
                     stopLoading();
 
                     if (success) {
@@ -766,17 +845,41 @@ class _CourseDetailViewState extends ConsumerState<CourseDetailView> {
                     color: isDarkMode ? Colors.white12 : Colors.grey.shade300,
                   ),
                 ),
-                child: IconButton(
-                  padding: EdgeInsets.zero,
-                  icon: Icon(
-                    Icons.favorite_border_rounded,
-                    size: 20,
-                    color: isDarkMode
-                        ? Colors.white70
-                        : const Color(0xFF475569),
-                  ),
-                  onPressed: () {
-                    AppToastUtils.show('Added to Wishlist');
+                child: Consumer(
+                  builder: (context, ref, _) {
+                    final isSaved =
+                        ref.watch(bookmarksProvider).isSaved(course.id);
+                    return IconButton(
+                      padding: EdgeInsets.zero,
+                      icon: Icon(
+                        isSaved
+                            ? Icons.favorite_rounded
+                            : Icons.favorite_border_rounded,
+                        size: 20,
+                        color: isSaved
+                            ? Colors.redAccent
+                            : (isDarkMode
+                                ? Colors.white70
+                                : const Color(0xFF475569)),
+                      ),
+                      onPressed: () async {
+                        final loggedIn = await AuthGuard.requireAuth(
+                          context,
+                          title: 'Sign In to Save Courses',
+                          message:
+                              'Please sign in to save courses to your wishlist.',
+                        );
+                        if (!loggedIn) return;
+                        final saved = await ref
+                            .read(bookmarksProvider.notifier)
+                            .toggleBookmark(course.id);
+                        if (saved == true) {
+                          AppToastUtils.success('Added to Saved Courses');
+                        } else if (saved == false) {
+                          AppToastUtils.show('Removed from Saved Courses');
+                        }
+                      },
+                    );
                   },
                 ),
               ),
