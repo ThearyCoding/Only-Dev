@@ -20,6 +20,7 @@ import { BannersModule } from './features/banners/banners.module.js';
 import { PayoutsModule } from './features/payouts/payouts.module.js';
 import { NotificationsCenterModule } from './features/notifications/notifications-center.module.js';
 import { ReviewsModule } from './features/reviews/reviews.module.js';
+import { CertificatesModule } from './features/certificates/certificates.module.js';
 import { SeedModule } from './seed/seed.module.js';
 import { AppController } from './app.controller.js';
 
@@ -70,6 +71,7 @@ import { AppController } from './app.controller.js';
     PayoutsModule,
     NotificationsCenterModule,
     ReviewsModule,
+    CertificatesModule,
     SeedModule,
   ],
   controllers: [AppController],

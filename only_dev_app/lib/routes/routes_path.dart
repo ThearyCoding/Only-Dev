@@ -25,4 +25,5 @@ class RoutesPath {
   static const String languageSelectionScreen = '/language-selection-screen';
   static const String deviceManagementScreen = '/device-management';
   static const String bannerDetailScreen = '/banner-detail';
+  static const String myCertificatesScreen = '/certificates';
 }

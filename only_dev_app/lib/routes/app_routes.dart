@@ -10,6 +10,7 @@ import 'package:only_dev_app/features/courses/view/course_detail_screen.dart';
 import 'package:only_dev_app/features/enrollments/view/my_courses_screen.dart';
 import 'package:only_dev_app/features/posts/view/display_post_screen.dart';
 import 'package:only_dev_app/features/common/view/error_screen.dart';
+import 'package:only_dev_app/features/certificates/view/my_certificates_screen.dart';
 import 'package:only_dev_app/features/home/view/banner_detail_screen.dart';
 import 'package:only_dev_app/features/home/view/main_screen.dart';
 import 'package:only_dev_app/model/banner_model.dart';
@@ -243,6 +244,11 @@ class AppRoutes {
             }
             return BannerDetailScreen(banner: banner);
           },
+        ),
+        GoRoute(
+          name: RoutesPath.myCertificatesScreen,
+          path: RoutesPath.myCertificatesScreen,
+          builder: (context, state) => const MyCertificatesScreen(),
         ),
       ],
       errorBuilder: (context, state) => ErrorScreen(message: state.name ?? ""),

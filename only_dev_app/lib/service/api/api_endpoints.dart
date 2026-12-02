@@ -52,5 +52,10 @@ class ApiEndpoints {
 
   // Reviews
   static String courseReviews(String courseId) => '/reviews/course/$courseId';
+
+  // Certificates
+  static const String myCertificates = '/certificates/my';
+  static String claimCertificate(String courseId) =>
+      '/certificates/claim/$courseId';
 }
 

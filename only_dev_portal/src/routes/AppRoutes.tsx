@@ -86,6 +86,16 @@ const ReviewsListPage = lazy(() =>
     default: m.ReviewsListPage,
   })),
 );
+const CertificatesListPage = lazy(() =>
+  import('@/features/certificates/pages/CertificatesListPage').then((m) => ({
+    default: m.CertificatesListPage,
+  })),
+);
+const IssueCertificatePage = lazy(() =>
+  import('@/features/certificates/pages/IssueCertificatePage').then((m) => ({
+    default: m.IssueCertificatePage,
+  })),
+);
 const UsersListPage = lazy(() =>
   import('@/features/users/pages/UsersListPage').then((m) => ({ default: m.UsersListPage })),
 );
@@ -180,6 +190,8 @@ export function AppRoutes() {
               >
                 <Route path="/enrollments" element={<EnrollmentsListPage />} />
                 <Route path="/enrollments/grant" element={<GrantEnrollmentPage />} />
+                <Route path="/certificates" element={<CertificatesListPage />} />
+                <Route path="/certificates/issue" element={<IssueCertificatePage />} />
               </Route>
 
               <Route element={<ProtectedRoute requiredPermissions={[PERMISSIONS.COURSES_CREATE]} />}>

@@ -1,4 +1,5 @@
 import {
+  Award,
   Bell,
   BookOpen,
   ClipboardCheck,
@@ -75,6 +76,12 @@ const NAV_ITEMS: NavItem[] = [
     label: 'Enrollments',
     to: '/enrollments',
     icon: GraduationCap,
+    permission: PERMISSIONS.ENROLLMENTS_MANAGE_ANY,
+  },
+  {
+    label: 'Certificates',
+    to: '/certificates',
+    icon: Award,
     permission: PERMISSIONS.ENROLLMENTS_MANAGE_ANY,
   },
   {
