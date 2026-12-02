@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:only_dev_app/features/bookmarks/provider/bookmarks_provider.dart';
+import 'package:only_dev_app/routes/app_routes.dart';
 import 'package:only_dev_app/utils/app_toast_utils.dart';
 import 'package:only_dev_app/widgets/app_widgets/app_image_widget.dart';
 
@@ -63,6 +65,16 @@ class SavedCoursesScreen extends ConsumerWidget {
                         ),
                         child: ListTile(
                           contentPadding: const EdgeInsets.all(12),
+                          onTap: () {
+                            if (item.courseId.isEmpty) return;
+                            context.push(
+                              '${RoutesPath.detailCourseScreen}/${item.courseId}',
+                              extra: {
+                                'categoryId': item.categoryId ?? '',
+                                'courseId': item.courseId,
+                              },
+                            );
+                          },
                           leading: ClipRRect(
                             borderRadius: BorderRadius.circular(10),
                             child: AppImageWidget(

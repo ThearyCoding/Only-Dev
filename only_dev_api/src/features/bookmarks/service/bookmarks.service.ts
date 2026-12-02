@@ -16,7 +16,7 @@ export class BookmarksService {
   async getMyBookmarks(userId: string) {
     return this.bookmarkModel
       .find({ userId: new mongoose.Types.ObjectId(userId) })
-      .populate('courseId', 'title thumbnailUrl price level ratingAverage instructorId')
+      .populate('courseId', 'title thumbnailUrl price level ratingAverage instructorId categoryId')
       .sort({ createdAt: -1 })
       .lean()
       .exec();

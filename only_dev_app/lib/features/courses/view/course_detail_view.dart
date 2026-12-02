@@ -584,6 +584,18 @@ class _CourseDetailViewState extends ConsumerState<CourseDetailView> {
               ),
             ),
           ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              icon: const Icon(Icons.campaign_outlined, size: 18),
+              label: const Text('Course Announcements'),
+              onPressed: () => context.push(
+                '${RoutesPath.courseAnnouncementsScreen}/${course.id}',
+                extra: 'Announcements: ${course.title}',
+              ),
+            ),
+          ),
           const SizedBox(height: 24),
         ],
       ),

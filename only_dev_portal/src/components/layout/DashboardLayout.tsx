@@ -9,6 +9,7 @@ import {
   Image as ImageIcon,
   LayoutDashboard,
   LogOut,
+  Megaphone,
   Menu,
   MessageCircleQuestion,
   MessageSquareQuote,
@@ -109,6 +110,12 @@ const NAV_ITEMS: NavItem[] = [
     label: 'Q&A Discussions',
     to: '/discussions',
     icon: MessageCircleQuestion,
+    permission: [PERMISSIONS.COURSES_UPDATE_OWN, PERMISSIONS.COURSES_UPDATE_ANY],
+  },
+  {
+    label: 'Announcements',
+    to: '/announcements',
+    icon: Megaphone,
     permission: [PERMISSIONS.COURSES_UPDATE_OWN, PERMISSIONS.COURSES_UPDATE_ANY],
   },
   {

@@ -10,6 +10,7 @@ import 'package:only_dev_app/features/courses/view/course_detail_screen.dart';
 import 'package:only_dev_app/features/enrollments/view/my_courses_screen.dart';
 import 'package:only_dev_app/features/posts/view/display_post_screen.dart';
 import 'package:only_dev_app/features/common/view/error_screen.dart';
+import 'package:only_dev_app/features/announcements/view/course_announcements_screen.dart';
 import 'package:only_dev_app/features/bookmarks/view/saved_courses_screen.dart';
 import 'package:only_dev_app/features/certificates/view/my_certificates_screen.dart';
 import 'package:only_dev_app/features/discussions/view/course_discussions_screen.dart';
@@ -256,6 +257,18 @@ class AppRoutes {
           name: RoutesPath.savedCoursesScreen,
           path: RoutesPath.savedCoursesScreen,
           builder: (context, state) => const SavedCoursesScreen(),
+        ),
+        GoRoute(
+          name: RoutesPath.courseAnnouncementsScreen,
+          path: '${RoutesPath.courseAnnouncementsScreen}/:courseId',
+          builder: (context, state) {
+            final courseId = state.pathParameters['courseId'] ?? '';
+            final title = state.extra as String?;
+            return CourseAnnouncementsScreen(
+              courseId: courseId,
+              courseTitle: title,
+            );
+          },
         ),
         GoRoute(
           name: RoutesPath.courseDiscussionsScreen,

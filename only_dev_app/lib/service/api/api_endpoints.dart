@@ -75,5 +75,9 @@ class ApiEndpoints {
   // Bookmarks / Wishlist
   static const String myBookmarks = '/bookmarks/my';
   static String toggleBookmark(String courseId) => '/bookmarks/$courseId/toggle';
+
+  // Announcements
+  static String courseAnnouncements(String courseId) =>
+      '/announcements/course/$courseId';
 }
 

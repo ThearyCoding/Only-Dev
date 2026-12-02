@@ -2,6 +2,7 @@ class BookmarkModel {
   const BookmarkModel({
     required this.id,
     required this.courseId,
+    this.categoryId,
     this.courseTitle,
     this.courseThumbnail,
     this.courseLevel,
@@ -11,6 +12,7 @@ class BookmarkModel {
 
   final String id;
   final String courseId;
+  final String? categoryId;
   final String? courseTitle;
   final String? courseThumbnail;
   final String? courseLevel;
@@ -20,6 +22,7 @@ class BookmarkModel {
   factory BookmarkModel.fromMap(Map<String, dynamic> map) {
     final rawCourse = map['course_id'] ?? map['courseId'];
     String parsedCourseId = '';
+    String? categoryId;
     String? title;
     String? thumbnail;
     String? level;
@@ -27,6 +30,8 @@ class BookmarkModel {
 
     if (rawCourse is Map<String, dynamic>) {
       parsedCourseId = (rawCourse['_id'] ?? rawCourse['id'] ?? '').toString();
+      categoryId =
+          (rawCourse['category_id'] ?? rawCourse['categoryId'])?.toString();
       title = rawCourse['title']?.toString();
       thumbnail =
           (rawCourse['thumbnail_url'] ?? rawCourse['thumbnailUrl'])?.toString();
@@ -44,6 +49,7 @@ class BookmarkModel {
     return BookmarkModel(
       id: (map['_id'] ?? map['id'] ?? '').toString(),
       courseId: parsedCourseId,
+      categoryId: categoryId,
       courseTitle: title,
       courseThumbnail: thumbnail,
       courseLevel: level,

@@ -1,0 +1,94 @@
+import { Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import mongoose, { Model } from 'mongoose';
+import { AuditService } from '../../audit/service/audit.service.js';
+import { Course, CourseDocument } from '../../courses/schemas/course.schema.js';
+import { CreateAnnouncementDto } from '../dto/announcement.dto.js';
+import { Announcement, AnnouncementDocument } from '../schemas/announcement.schema.js';
+
+@Injectable()
+export class AnnouncementsService {
+  constructor(
+    @InjectModel(Announcement.name)
+    private readonly announcementModel: Model<AnnouncementDocument>,
+    @InjectModel(Course.name)
+    private readonly courseModel: Model<CourseDocument>,
+    @Optional() private readonly auditService?: AuditService,
+  ) {}
+
+  async listByCourse(courseId: string) {
+    return this.announcementModel
+      .find({ courseId: new mongoose.Types.ObjectId(courseId) })
+      .populate('authorId', 'fullName avatarUrl role')
+      .sort({ isPinned: -1, createdAt: -1 })
+      .lean()
+      .exec();
+  }
+
+  async listForAdmin(query: { page?: number; limit?: number; courseId?: string }) {
+    const page = Math.max(1, Number(query.page || 1));
+    const limit = Math.max(1, Math.min(100, Number(query.limit || 20)));
+    const filter: Record<string, unknown> = {};
+    if (query.courseId) {
+      filter.courseId = new mongoose.Types.ObjectId(query.courseId);
+    }
+
+    const [announcements, total] = await Promise.all([
+      this.announcementModel
+        .find(filter)
+        .populate('courseId', 'title')
+        .populate('authorId', 'fullName email')
+        .sort({ isPinned: -1, createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .lean()
+        .exec(),
+      this.announcementModel.countDocuments(filter),
+    ]);
+
+    return {
+      announcements,
+      total,
+      page,
+      totalPages: Math.ceil(total / limit),
+    };
+  }
+
+  async create(authorId: string, dto: CreateAnnouncementDto) {
+    const course = await this.courseModel.findById(dto.courseId);
+    if (!course) throw new NotFoundException('Course not found');
+
+    const doc = new this.announcementModel({
+      courseId: new mongoose.Types.ObjectId(dto.courseId),
+      authorId: new mongoose.Types.ObjectId(authorId),
+      title: dto.title.trim(),
+      body: dto.body.trim(),
+      isPinned: dto.isPinned ?? false,
+    });
+
+    const saved = await doc.save();
+    await this.auditService?.log({
+      actorId: authorId,
+      action: 'announcement.created',
+      resourceType: 'announcement',
+      resourceId: saved._id?.toString(),
+      summary: `Posted announcement "${saved.title}" for course ${course.title}`,
+    });
+    return saved;
+  }
+
+  async remove(id: string, actorId?: string) {
+    const existing = await this.announcementModel.findById(id);
+    if (!existing) throw new NotFoundException('Announcement not found');
+
+    await this.announcementModel.deleteOne({ _id: existing._id });
+    await this.auditService?.log({
+      actorId,
+      action: 'announcement.deleted',
+      resourceType: 'announcement',
+      resourceId: id,
+      summary: `Deleted announcement "${existing.title}"`,
+    });
+    return { deleted: true };
+  }
+}

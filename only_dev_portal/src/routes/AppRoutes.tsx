@@ -101,6 +101,16 @@ const DiscussionsListPage = lazy(() =>
     default: m.DiscussionsListPage,
   })),
 );
+const AnnouncementsListPage = lazy(() =>
+  import('@/features/announcements/pages/AnnouncementsListPage').then((m) => ({
+    default: m.AnnouncementsListPage,
+  })),
+);
+const AnnouncementFormPage = lazy(() =>
+  import('@/features/announcements/pages/AnnouncementFormPage').then((m) => ({
+    default: m.AnnouncementFormPage,
+  })),
+);
 const CertificatesListPage = lazy(() =>
   import('@/features/certificates/pages/CertificatesListPage').then((m) => ({
     default: m.CertificatesListPage,
@@ -238,6 +248,8 @@ export function AppRoutes() {
               >
                 <Route path="/reviews" element={<ReviewsListPage />} />
                 <Route path="/discussions" element={<DiscussionsListPage />} />
+                <Route path="/announcements" element={<AnnouncementsListPage />} />
+                <Route path="/announcements/new" element={<AnnouncementFormPage />} />
               </Route>
 
               <Route element={<ProtectedRoute requiredPermissions={[PERMISSIONS.USERS_READ]} />}>
