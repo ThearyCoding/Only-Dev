@@ -26,4 +26,5 @@ class RoutesPath {
   static const String deviceManagementScreen = '/device-management';
   static const String bannerDetailScreen = '/banner-detail';
   static const String myCertificatesScreen = '/certificates';
+  static const String courseDiscussionsScreen = '/discussions';
 }

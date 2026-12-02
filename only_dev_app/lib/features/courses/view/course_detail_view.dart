@@ -569,6 +569,18 @@ class _CourseDetailViewState extends ConsumerState<CourseDetailView> {
             BuildCourseCurriculum(lectureProvider: lectureProvider),
           const SizedBox(height: 24),
           CourseReviewsSection(courseId: course.id),
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              icon: const Icon(Icons.forum_outlined, size: 18),
+              label: const Text('Course Q&A & Discussions'),
+              onPressed: () => context.push(
+                '${RoutesPath.courseDiscussionsScreen}/${course.id}',
+                extra: course.title,
+              ),
+            ),
+          ),
           const SizedBox(height: 24),
         ],
       ),

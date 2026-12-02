@@ -9,6 +9,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  MessageCircleQuestion,
   MessageSquareQuote,
   Moon,
   PanelLeftClose,
@@ -94,6 +95,12 @@ const NAV_ITEMS: NavItem[] = [
     label: 'Reviews',
     to: '/reviews',
     icon: MessageSquareQuote,
+    permission: [PERMISSIONS.COURSES_UPDATE_OWN, PERMISSIONS.COURSES_UPDATE_ANY],
+  },
+  {
+    label: 'Q&A Discussions',
+    to: '/discussions',
+    icon: MessageCircleQuestion,
     permission: [PERMISSIONS.COURSES_UPDATE_OWN, PERMISSIONS.COURSES_UPDATE_ANY],
   },
   {
