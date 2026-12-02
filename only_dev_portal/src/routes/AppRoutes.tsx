@@ -96,6 +96,11 @@ const IssueCertificatePage = lazy(() =>
     default: m.IssueCertificatePage,
   })),
 );
+const VerifyCertificatePage = lazy(() =>
+  import('@/features/certificates/pages/VerifyCertificatePage').then((m) => ({
+    default: m.VerifyCertificatePage,
+  })),
+);
 const UsersListPage = lazy(() =>
   import('@/features/users/pages/UsersListPage').then((m) => ({ default: m.UsersListPage })),
 );
@@ -123,6 +128,8 @@ export function AppRoutes() {
       <Suspense fallback={<PageLoader />}>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/verify" element={<VerifyCertificatePage />} />
+          <Route path="/verify/:code" element={<VerifyCertificatePage />} />
 
           <Route element={<ProtectedRoute />}>
             <Route element={<DashboardLayout />}>

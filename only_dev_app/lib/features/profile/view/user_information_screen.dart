@@ -442,6 +442,22 @@ class _UserInformationScreenState extends ConsumerState<UserInformationScreen> {
                 }
               },
             ),
+            ProfileMenuItem(
+              icon: Icons.workspace_premium_outlined,
+              iconColor: const Color(0xFF10B981),
+              title: 'My Certificates',
+              subtitle: 'View and copy your earned course certificates',
+              onTap: () async {
+                final loggedIn = await AuthGuard.requireAuth(
+                  context,
+                  title: 'Sign In for My Certificates',
+                  message: 'Please sign in to view your earned course certificates.',
+                );
+                if (loggedIn && context.mounted) {
+                  context.push(RoutesPath.myCertificatesScreen);
+                }
+              },
+            ),
           ],
         ),
         const SizedBox(height: 16),
@@ -603,6 +619,13 @@ class _UserInformationScreenState extends ConsumerState<UserInformationScreen> {
                 ],
               ),
               onTap: () => context.push(RoutesPath.myCoursesScreen),
+            ),
+            ProfileMenuItem(
+              icon: Icons.workspace_premium_outlined,
+              iconColor: const Color(0xFF10B981),
+              title: 'My Certificates',
+              subtitle: 'View and copy your earned course certificates',
+              onTap: () => context.push(RoutesPath.myCertificatesScreen),
             ),
           ],
         ),

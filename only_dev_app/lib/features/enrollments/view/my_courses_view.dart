@@ -1,13 +1,16 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:tab_indicator_styler/tab_indicator_styler.dart';
 
 import 'package:only_dev_app/core/viewmodel/base_view.dart';
 import 'package:only_dev_app/data/models/models.dart';
+import 'package:only_dev_app/features/certificates/provider/certificates_provider.dart';
 import 'package:only_dev_app/generated/l10n.dart';
 import 'package:only_dev_app/routes/app_routes.dart';
+import 'package:only_dev_app/utils/app_toast_utils.dart';
 import 'package:only_dev_app/utils/auth_guard_utils.dart';
 import 'package:only_dev_app/widgets/cards/course_card_registered.dart';
 import '../viewmodel/enrollments_viewmodel.dart';
@@ -239,11 +242,64 @@ class _MyCoursesViewState extends State<MyCoursesView>
         final totalLessons = course.totalLessons ?? 10;
         final currentLessons = (totalLessons * (enrollment.percentComplete / 100)).round();
 
-        return CourseCardRegistered(
-          admin: admin,
-          course: course,
-          totalLessons: totalLessons,
-          currentLessons: currentLessons,
+        final isCompleted =
+            enrollment.isCompleted || enrollment.percentComplete >= 100;
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            CourseCardRegistered(
+              admin: admin,
+              course: course,
+              totalLessons: totalLessons,
+              currentLessons: currentLessons,
+            ),
+            if (isCompleted)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Consumer(
+                  builder: (context, ref, _) {
+                    final certState = ref.watch(certificatesProvider);
+                    final hasCert = certState.items.any(
+                      (c) => c.courseId == enrollment.courseId && c.isActive,
+                    );
+                    return OutlinedButton.icon(
+                      icon: Icon(
+                        hasCert
+                            ? Icons.verified_outlined
+                            : Icons.workspace_premium_outlined,
+                        size: 18,
+                      ),
+                      label: Text(
+                        hasCert ? 'View Certificate' : 'Claim Certificate',
+                      ),
+                      onPressed: certState.isClaiming
+                          ? null
+                          : () async {
+                              if (hasCert) {
+                                context.push(RoutesPath.myCertificatesScreen);
+                                return;
+                              }
+                              final claimed = await ref
+                                  .read(certificatesProvider.notifier)
+                                  .claimCertificate(enrollment.courseId);
+                              if (!context.mounted) return;
+                              if (claimed != null) {
+                                AppToastUtils.success(
+                                  'Certificate ${claimed.certificateCode} claimed!',
+                                );
+                                context.push(RoutesPath.myCertificatesScreen);
+                              } else {
+                                AppToastUtils.error(
+                                  'Unable to claim certificate yet.',
+                                );
+                              }
+                            },
+                    );
+                  },
+                ),
+              ),
+          ],
         );
       },
     );

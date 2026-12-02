@@ -32,6 +32,11 @@ export const certificatesApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ['Certificate'],
     }),
+    verifyCertificate: builder.query<CertificateRecord, string>({
+      query: (code) => ({
+        url: `/certificates/verify/${encodeURIComponent(code.trim().toUpperCase())}`,
+      }),
+    }),
   }),
 });
 
@@ -39,4 +44,6 @@ export const {
   useGetManageCertificatesQuery,
   useIssueCertificateMutation,
   useRevokeCertificateMutation,
+  useVerifyCertificateQuery,
+  useLazyVerifyCertificateQuery,
 } = certificatesApi;
