@@ -6,6 +6,7 @@ import { ProfilePage } from '@/features/auth/pages/ProfilePage';
 import { CourseDetailPage } from '@/features/courses/pages/CourseDetailPage';
 import { CoursesListPage } from '@/features/courses/pages/CoursesListPage';
 import { DashboardPage } from '@/features/dashboard/pages/DashboardPage';
+import { EnrollmentsListPage } from '@/features/enrollments/pages/EnrollmentsListPage';
 import { QuizzesListPage } from '@/features/quizzes/pages/QuizzesListPage';
 import { RolesListPage } from '@/features/roles/pages/RolesListPage';
 import { UsersListPage } from '@/features/users/pages/UsersListPage';
@@ -49,6 +50,14 @@ export function AppRoutes() {
 
             <Route element={<ProtectedRoute requiredPermissions={[PERMISSIONS.USERS_READ]} />}>
               <Route path="/users" element={<UsersListPage />} />
+            </Route>
+
+            <Route
+              element={
+                <ProtectedRoute requiredPermissions={[PERMISSIONS.ENROLLMENTS_MANAGE_ANY]} />
+              }
+            >
+              <Route path="/enrollments" element={<EnrollmentsListPage />} />
             </Route>
 
             <Route element={<ProtectedRoute requiredPermissions={[PERMISSIONS.ROLES_READ]} />}>

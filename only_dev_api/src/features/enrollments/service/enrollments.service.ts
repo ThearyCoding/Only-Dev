@@ -259,5 +259,75 @@ export class EnrollmentsService {
 
     return progress.save();
   }
+
+  async findAllForAdmin(query: {
+    page?: number;
+    limit?: number;
+    status?: string;
+  }): Promise<{ enrollments: any[]; total: number; page: number; totalPages: number }> {
+    const page = Math.max(1, Number(query.page || 1));
+    const limit = Math.max(1, Math.min(100, Number(query.limit || 20)));
+    const filter: any = {};
+
+    if (query.status) {
+      filter.status = query.status;
+    }
+
+    const [enrollments, total] = await Promise.all([
+      this.enrollmentModel
+        .find(filter)
+        .populate('userId', 'fullName email avatarUrl')
+        .populate('courseId', 'title price currency status')
+        .sort({ enrolledAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .lean()
+        .exec(),
+      this.enrollmentModel.countDocuments(filter),
+    ]);
+
+    return {
+      enrollments,
+      total,
+      page,
+      totalPages: Math.ceil(total / limit),
+    };
+  }
+
+  async grantAccess(userId: string, courseId: string): Promise<EnrollmentDocument> {
+    return this.enroll(userId, {
+      courseId,
+      enrollmentType: 'admin_grant',
+      pricePaid: {
+        amount: 0,
+        currency: 'USD',
+        paymentMethod: 'admin_grant',
+      },
+    });
+  }
+
+  async revokeAccess(enrollmentId: string): Promise<EnrollmentDocument> {
+    const enrollment = await this.enrollmentModel.findById(enrollmentId);
+    if (!enrollment) {
+      throw new NotFoundException('Enrollment not found');
+    }
+
+    if (enrollment.status !== 'revoked') {
+      const wasActive = enrollment.status === 'active';
+      enrollment.status = 'revoked';
+      await enrollment.save();
+
+      if (wasActive) {
+        await this.courseModel.findByIdAndUpdate(enrollment.courseId, {
+          $inc: { enrollmentCounts: -1 },
+        });
+      }
+
+      await this.redisService.del(`user:${enrollment.userId.toString()}:enrolled_courses`);
+      await this.redisService.delByPattern('catalog:courses:*');
+    }
+
+    return enrollment;
+  }
 }
 

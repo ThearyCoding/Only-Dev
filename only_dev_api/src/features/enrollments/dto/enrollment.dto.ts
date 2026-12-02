@@ -40,3 +40,13 @@ export class UpdateProgressDto {
   markCompleted?: boolean;
 }
 
+export class GrantEnrollmentDto {
+  @IsString()
+  @IsNotEmpty()
+  userId: string;
+
+  @IsString()
+  @IsNotEmpty()
+  courseId: string;
+}
+

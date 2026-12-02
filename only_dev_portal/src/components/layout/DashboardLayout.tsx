@@ -1,6 +1,7 @@
 import {
   BookOpen,
   ClipboardCheck,
+  GraduationCap,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -50,6 +51,12 @@ const NAV_ITEMS: NavItem[] = [
     to: '/quizzes',
     icon: ClipboardCheck,
     permission: [PERMISSIONS.QUIZZES_MANAGE_OWN, PERMISSIONS.QUIZZES_GRADE],
+  },
+  {
+    label: 'Enrollments',
+    to: '/enrollments',
+    icon: GraduationCap,
+    permission: PERMISSIONS.ENROLLMENTS_MANAGE_ANY,
   },
   {
     label: 'Users',
