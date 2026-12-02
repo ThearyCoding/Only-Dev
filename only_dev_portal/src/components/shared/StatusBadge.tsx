@@ -10,6 +10,7 @@ const STATUS_VARIANTS: Record<string, { label: string; variant: BadgeProps['vari
   approved: { label: 'Approved', variant: 'default' },
   paid: { label: 'Paid', variant: 'success' },
   rejected: { label: 'Rejected', variant: 'destructive' },
+  hidden: { label: 'Hidden', variant: 'secondary' },
   ready: { label: 'Ready', variant: 'success' },
   failed: { label: 'Failed', variant: 'destructive' },
 };

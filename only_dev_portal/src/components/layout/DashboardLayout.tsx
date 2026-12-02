@@ -1,4 +1,5 @@
 import {
+  Bell,
   BookOpen,
   ClipboardCheck,
   FolderTree,
@@ -7,6 +8,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  MessageSquareQuote,
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
@@ -80,6 +82,18 @@ const NAV_ITEMS: NavItem[] = [
     to: '/payouts',
     icon: Wallet,
     permission: PERMISSIONS.COURSES_CREATE,
+  },
+  {
+    label: 'Reviews',
+    to: '/reviews',
+    icon: MessageSquareQuote,
+    permission: [PERMISSIONS.COURSES_UPDATE_OWN, PERMISSIONS.COURSES_UPDATE_ANY],
+  },
+  {
+    label: 'Notifications',
+    to: '/notifications',
+    icon: Bell,
+    permission: PERMISSIONS.USERS_READ,
   },
   {
     label: 'Users',

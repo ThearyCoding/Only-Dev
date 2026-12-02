@@ -71,6 +71,21 @@ const RequestPayoutPage = lazy(() =>
     default: m.RequestPayoutPage,
   })),
 );
+const NotificationsListPage = lazy(() =>
+  import('@/features/notifications/pages/NotificationsListPage').then((m) => ({
+    default: m.NotificationsListPage,
+  })),
+);
+const SendNotificationPage = lazy(() =>
+  import('@/features/notifications/pages/SendNotificationPage').then((m) => ({
+    default: m.SendNotificationPage,
+  })),
+);
+const ReviewsListPage = lazy(() =>
+  import('@/features/reviews/pages/ReviewsListPage').then((m) => ({
+    default: m.ReviewsListPage,
+  })),
+);
 const UsersListPage = lazy(() =>
   import('@/features/users/pages/UsersListPage').then((m) => ({ default: m.UsersListPage })),
 );
@@ -170,6 +185,29 @@ export function AppRoutes() {
               <Route element={<ProtectedRoute requiredPermissions={[PERMISSIONS.COURSES_CREATE]} />}>
                 <Route path="/payouts" element={<PayoutsListPage />} />
                 <Route path="/payouts/request" element={<RequestPayoutPage />} />
+              </Route>
+
+              <Route
+                element={
+                  <ProtectedRoute
+                    requiredPermissions={[
+                      PERMISSIONS.COURSES_UPDATE_OWN,
+                      PERMISSIONS.COURSES_UPDATE_ANY,
+                    ]}
+                  />
+                }
+              >
+                <Route path="/reviews" element={<ReviewsListPage />} />
+              </Route>
+
+              <Route element={<ProtectedRoute requiredPermissions={[PERMISSIONS.USERS_READ]} />}>
+                <Route path="/notifications" element={<NotificationsListPage />} />
+              </Route>
+
+              <Route
+                element={<ProtectedRoute requiredPermissions={[PERMISSIONS.USERS_MANAGE_ROLES]} />}
+              >
+                <Route path="/notifications/send" element={<SendNotificationPage />} />
               </Route>
 
               <Route element={<ProtectedRoute requiredPermissions={[PERMISSIONS.ROLES_READ]} />}>

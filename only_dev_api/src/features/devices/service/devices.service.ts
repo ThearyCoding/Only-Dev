@@ -79,6 +79,44 @@ export class DevicesService {
     );
   }
 
+  async getAllActiveTokens(): Promise<string[]> {
+    const devices = await this.deviceModel
+      .find({ isActive: true, fcmToken: { $ne: '' } })
+      .select('fcmToken')
+      .lean()
+      .exec();
+
+    return Array.from(
+      new Set(
+        devices.map((d) => (d.fcmToken ?? '').trim()).filter((t) => t.length > 0),
+      ),
+    );
+  }
+
+  async getActiveTokensForUsers(userIds: string[]): Promise<string[]> {
+    if (userIds.length === 0) return [];
+    const objectIds = userIds
+      .filter((id) => mongoose.isValidObjectId(id))
+      .map((id) => new mongoose.Types.ObjectId(id));
+    if (objectIds.length === 0) return [];
+
+    const devices = await this.deviceModel
+      .find({
+        userId: { $in: objectIds },
+        isActive: true,
+        fcmToken: { $ne: '' },
+      })
+      .select('fcmToken')
+      .lean()
+      .exec();
+
+    return Array.from(
+      new Set(
+        devices.map((d) => (d.fcmToken ?? '').trim()).filter((t) => t.length > 0),
+      ),
+    );
+  }
+
   async deactivateTokens(tokens: string[]): Promise<void> {
     const cleaned = tokens.map((t) => t.trim()).filter((t) => t.length > 0);
     if (cleaned.length === 0) return;

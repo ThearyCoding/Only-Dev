@@ -18,6 +18,8 @@ import { AnalyticsModule } from './features/analytics/analytics.module.js';
 import { CategoriesModule } from './features/categories/categories.module.js';
 import { BannersModule } from './features/banners/banners.module.js';
 import { PayoutsModule } from './features/payouts/payouts.module.js';
+import { NotificationsCenterModule } from './features/notifications/notifications-center.module.js';
+import { ReviewsModule } from './features/reviews/reviews.module.js';
 import { SeedModule } from './seed/seed.module.js';
 import { AppController } from './app.controller.js';
 
@@ -66,6 +68,8 @@ import { AppController } from './app.controller.js';
     CategoriesModule,
     BannersModule,
     PayoutsModule,
+    NotificationsCenterModule,
+    ReviewsModule,
     SeedModule,
   ],
   controllers: [AppController],
