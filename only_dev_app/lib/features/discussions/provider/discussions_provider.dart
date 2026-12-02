@@ -33,18 +33,25 @@ class DiscussionsState {
   }
 }
 
+typedef DiscussionsQueryParams = ({String courseId, String? lessonId});
+
 class DiscussionsNotifier extends StateNotifier<DiscussionsState> {
-  DiscussionsNotifier(this.courseId) : super(const DiscussionsState()) {
+  DiscussionsNotifier(this.params) : super(const DiscussionsState()) {
     loadDiscussions();
   }
 
-  final String courseId;
+  final DiscussionsQueryParams params;
   final DioClient _dio = locator<DioClient>();
 
   Future<void> loadDiscussions() async {
     state = state.copyWith(isLoading: true, clearError: true);
     try {
-      final response = await _dio.get(ApiEndpoints.courseDiscussions(courseId));
+      final response = await _dio.get(
+        ApiEndpoints.courseDiscussions(
+          params.courseId,
+          lessonId: params.lessonId,
+        ),
+      );
       final body = response.data;
       final data = body is Map<String, dynamic> ? body['data'] : body;
       final rawList = data is Map<String, dynamic> ? data['discussions'] : data;
@@ -75,7 +82,9 @@ class DiscussionsNotifier extends StateNotifier<DiscussionsState> {
       await _dio.post(
         ApiEndpoints.discussions,
         data: {
-          'courseId': courseId,
+          'courseId': params.courseId,
+          if (params.lessonId != null && params.lessonId!.isNotEmpty)
+            'lessonId': params.lessonId,
           'title': title.trim(),
           'body': body.trim(),
         },
@@ -119,6 +128,6 @@ class DiscussionsNotifier extends StateNotifier<DiscussionsState> {
 }
 
 final discussionsProvider = StateNotifierProvider.autoDispose
-    .family<DiscussionsNotifier, DiscussionsState, String>(
-  (ref, courseId) => DiscussionsNotifier(courseId),
+    .family<DiscussionsNotifier, DiscussionsState, DiscussionsQueryParams>(
+  (ref, params) => DiscussionsNotifier(params),
 );

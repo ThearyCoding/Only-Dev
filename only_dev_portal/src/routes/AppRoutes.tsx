@@ -118,6 +118,9 @@ const RolesListPage = lazy(() =>
 const RoleFormPage = lazy(() =>
   import('@/features/roles/pages/RoleFormPage').then((m) => ({ default: m.RoleFormPage })),
 );
+const AuditLogsPage = lazy(() =>
+  import('@/features/audit/pages/AuditLogsPage').then((m) => ({ default: m.AuditLogsPage })),
+);
 
 function PageLoader() {
   return (
@@ -239,6 +242,7 @@ export function AppRoutes() {
                 <Route path="/roles" element={<RolesListPage />} />
                 <Route path="/roles/new" element={<RoleFormPage />} />
                 <Route path="/roles/:id/edit" element={<RoleFormPage />} />
+                <Route path="/audit-logs" element={<AuditLogsPage />} />
               </Route>
             </Route>
           </Route>

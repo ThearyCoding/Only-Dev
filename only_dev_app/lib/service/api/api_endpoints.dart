@@ -59,8 +59,12 @@ class ApiEndpoints {
       '/certificates/claim/$courseId';
 
   // Discussions (Q&A)
-  static String courseDiscussions(String courseId) =>
-      '/discussions/course/$courseId';
+  static String courseDiscussions(String courseId, {String? lessonId}) {
+    if (lessonId != null && lessonId.isNotEmpty) {
+      return '/discussions/course/$courseId?lessonId=$lessonId';
+    }
+    return '/discussions/course/$courseId';
+  }
   static const String discussions = '/discussions';
   static String replyDiscussion(String id) => '/discussions/$id/reply';
   static String resolveDiscussion(String id) => '/discussions/$id/resolve';

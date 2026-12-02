@@ -256,10 +256,12 @@ class AppRoutes {
           path: '${RoutesPath.courseDiscussionsScreen}/:courseId',
           builder: (context, state) {
             final courseId = state.pathParameters['courseId'] ?? '';
+            final lessonId = state.uri.queryParameters['lessonId'];
             final title = state.extra as String?;
             return CourseDiscussionsScreen(
               courseId: courseId,
               courseTitle: title,
+              lessonId: lessonId,
             );
           },
         ),

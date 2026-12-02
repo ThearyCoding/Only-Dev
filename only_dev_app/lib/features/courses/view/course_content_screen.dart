@@ -101,6 +101,28 @@ class _CourseContentScreenState extends ConsumerState<CourseContentScreen>
             }
           },
         ),
+        actions: [
+          IconButton(
+            tooltip: 'Lesson Q&A',
+            icon: Icon(
+              Icons.forum_outlined,
+              color: isDark ? Colors.white : Colors.black87,
+            ),
+            onPressed: () {
+              final contentState =
+                  ref.read(courseContentNotifierProvider(_params));
+              final lessonId = contentState.selectedLectureId;
+              final lessonTitle = contentState.currentLecture?.title;
+              final query = lessonId.isNotEmpty ? '?lessonId=$lessonId' : '';
+              context.push(
+                '${RoutesPath.courseDiscussionsScreen}/${widget.courseId}$query',
+                extra: lessonTitle != null
+                    ? 'Q&A: $lessonTitle'
+                    : (widget.title ?? 'Course Q&A'),
+              );
+            },
+          ),
+        ],
       ),
       body: SlidingUpPanel(
         controller: _panelController,

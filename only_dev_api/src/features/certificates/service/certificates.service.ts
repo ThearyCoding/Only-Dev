@@ -1,7 +1,8 @@
 import crypto from 'node:crypto';
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import mongoose, { Model } from 'mongoose';
+import { AuditService } from '../../audit/service/audit.service.js';
 import { Course, CourseDocument } from '../../courses/schemas/course.schema.js';
 import {
   UserCourseProgress,
@@ -18,6 +19,7 @@ export class CertificatesService {
     @InjectModel(Course.name) private readonly courseModel: Model<CourseDocument>,
     @InjectModel(UserCourseProgress.name)
     private readonly progressModel: Model<UserCourseProgressDocument>,
+    @Optional() private readonly auditService?: AuditService,
   ) {}
 
   private generateCode(): string {
@@ -133,7 +135,15 @@ export class CertificatesService {
   }
 
   async adminIssue(dto: IssueCertificateDto) {
-    return this.issueCertificate(dto.userId, dto.courseId, 'admin');
+    const cert = await this.issueCertificate(dto.userId, dto.courseId, 'admin');
+    await this.auditService?.log({
+      action: 'certificate.issued',
+      resourceType: 'certificate',
+      resourceId: cert._id.toString(),
+      summary: `Admin issued certificate ${cert.certificateCode} for course ${dto.courseId}`,
+      metadata: { userId: dto.userId, courseId: dto.courseId },
+    });
+    return cert;
   }
 
   async revoke(id: string) {
@@ -141,6 +151,13 @@ export class CertificatesService {
     if (!cert) throw new NotFoundException('Certificate not found');
 
     cert.status = 'revoked';
-    return cert.save();
+    const saved = await cert.save();
+    await this.auditService?.log({
+      action: 'certificate.revoked',
+      resourceType: 'certificate',
+      resourceId: saved._id.toString(),
+      summary: `Revoked certificate ${saved.certificateCode ?? id}`,
+    });
+    return saved;
   }
 }

@@ -2,9 +2,11 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import mongoose, { Model } from 'mongoose';
+import { AuditService } from '../../audit/service/audit.service.js';
 import { Course, CourseDocument } from '../../courses/schemas/course.schema.js';
 import { CreateDiscussionDto, ReplyDiscussionDto } from '../dto/discussion.dto.js';
 import { Discussion, DiscussionDocument } from '../schemas/discussion.schema.js';
@@ -16,6 +18,7 @@ export class DiscussionsService {
     private readonly discussionModel: Model<DiscussionDocument>,
     @InjectModel(Course.name)
     private readonly courseModel: Model<CourseDocument>,
+    @Optional() private readonly auditService?: AuditService,
   ) {}
 
   async listByCourse(
@@ -116,7 +119,15 @@ export class DiscussionsService {
     }
 
     discussion.isResolved = !discussion.isResolved;
-    return discussion.save();
+    const saved = await discussion.save();
+    await this.auditService?.log({
+      actorId: userId,
+      action: saved.isResolved ? 'discussion.resolved' : 'discussion.reopened',
+      resourceType: 'discussion',
+      resourceId: discussion._id.toString(),
+      summary: `${saved.isResolved ? 'Resolved' : 'Reopened'} discussion "${discussion.title}"`,
+    });
+    return saved;
   }
 
   async listForAdmin(query: {
@@ -166,6 +177,13 @@ export class DiscussionsService {
     }
 
     await this.discussionModel.deleteOne({ _id: discussion._id });
+    await this.auditService?.log({
+      actorId: userId,
+      action: 'discussion.deleted',
+      resourceType: 'discussion',
+      resourceId: discussion._id.toString(),
+      summary: `Deleted discussion "${discussion.title}"`,
+    });
     return { deleted: true };
   }
 }

@@ -22,6 +22,7 @@ import { NotificationsCenterModule } from './features/notifications/notification
 import { ReviewsModule } from './features/reviews/reviews.module.js';
 import { CertificatesModule } from './features/certificates/certificates.module.js';
 import { DiscussionsModule } from './features/discussions/discussions.module.js';
+import { AuditModule } from './features/audit/audit.module.js';
 import { SeedModule } from './seed/seed.module.js';
 import { AppController } from './app.controller.js';
 
@@ -74,6 +75,7 @@ import { AppController } from './app.controller.js';
     ReviewsModule,
     CertificatesModule,
     DiscussionsModule,
+    AuditModule,
     SeedModule,
   ],
   controllers: [AppController],

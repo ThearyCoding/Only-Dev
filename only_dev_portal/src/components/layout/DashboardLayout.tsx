@@ -5,6 +5,7 @@ import {
   ClipboardCheck,
   FolderTree,
   GraduationCap,
+  History,
   Image as ImageIcon,
   LayoutDashboard,
   LogOut,
@@ -119,6 +120,12 @@ const NAV_ITEMS: NavItem[] = [
     label: 'Roles & RBAC',
     to: '/roles',
     icon: Shield,
+    permission: PERMISSIONS.ROLES_READ,
+  },
+  {
+    label: 'Audit Logs',
+    to: '/audit-logs',
+    icon: History,
     permission: PERMISSIONS.ROLES_READ,
   },
 ];

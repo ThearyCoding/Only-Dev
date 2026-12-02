@@ -12,10 +12,15 @@ class CourseDiscussionsScreen extends ConsumerWidget {
     super.key,
     required this.courseId,
     this.courseTitle,
+    this.lessonId,
   });
 
   final String courseId;
   final String? courseTitle;
+  final String? lessonId;
+
+  DiscussionsQueryParams get _queryParams =>
+      (courseId: courseId, lessonId: lessonId);
 
   Future<void> _showAskDialog(BuildContext context, WidgetRef ref) async {
     final loggedIn = await AuthGuard.requireAuth(
@@ -71,7 +76,7 @@ class CourseDiscussionsScreen extends ConsumerWidget {
                   return;
                 }
                 final ok = await ref
-                    .read(discussionsProvider(courseId).notifier)
+                    .read(discussionsProvider(_queryParams).notifier)
                     .askQuestion(
                       title: titleController.text,
                       body: bodyController.text,
@@ -142,7 +147,7 @@ class CourseDiscussionsScreen extends ConsumerWidget {
                   return;
                 }
                 final ok = await ref
-                    .read(discussionsProvider(courseId).notifier)
+                    .read(discussionsProvider(_queryParams).notifier)
                     .addReply(
                       discussionId: discussion.id,
                       body: replyController.text,
@@ -165,8 +170,8 @@ class CourseDiscussionsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(discussionsProvider(courseId));
-    final notifier = ref.read(discussionsProvider(courseId).notifier);
+    final state = ref.watch(discussionsProvider(_queryParams));
+    final notifier = ref.read(discussionsProvider(_queryParams).notifier);
 
     return Scaffold(
       appBar: AppBar(
