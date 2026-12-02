@@ -17,6 +17,7 @@ import { DevicesModule } from './features/devices/devices.module.js';
 import { AnalyticsModule } from './features/analytics/analytics.module.js';
 import { CategoriesModule } from './features/categories/categories.module.js';
 import { BannersModule } from './features/banners/banners.module.js';
+import { PayoutsModule } from './features/payouts/payouts.module.js';
 import { SeedModule } from './seed/seed.module.js';
 import { AppController } from './app.controller.js';
 
@@ -64,6 +65,7 @@ import { AppController } from './app.controller.js';
     AnalyticsModule,
     CategoriesModule,
     BannersModule,
+    PayoutsModule,
     SeedModule,
   ],
   controllers: [AppController],

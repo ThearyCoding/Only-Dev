@@ -14,6 +14,7 @@ import {
   Sun,
   User as UserIcon,
   Users,
+  Wallet,
   X,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -73,6 +74,12 @@ const NAV_ITEMS: NavItem[] = [
     to: '/enrollments',
     icon: GraduationCap,
     permission: PERMISSIONS.ENROLLMENTS_MANAGE_ANY,
+  },
+  {
+    label: 'Revenue & Payouts',
+    to: '/payouts',
+    icon: Wallet,
+    permission: PERMISSIONS.COURSES_CREATE,
   },
   {
     label: 'Users',

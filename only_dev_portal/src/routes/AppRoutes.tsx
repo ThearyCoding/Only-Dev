@@ -61,6 +61,16 @@ const GrantEnrollmentPage = lazy(() =>
     default: m.GrantEnrollmentPage,
   })),
 );
+const PayoutsListPage = lazy(() =>
+  import('@/features/payouts/pages/PayoutsListPage').then((m) => ({
+    default: m.PayoutsListPage,
+  })),
+);
+const RequestPayoutPage = lazy(() =>
+  import('@/features/payouts/pages/RequestPayoutPage').then((m) => ({
+    default: m.RequestPayoutPage,
+  })),
+);
 const UsersListPage = lazy(() =>
   import('@/features/users/pages/UsersListPage').then((m) => ({ default: m.UsersListPage })),
 );
@@ -155,6 +165,11 @@ export function AppRoutes() {
               >
                 <Route path="/enrollments" element={<EnrollmentsListPage />} />
                 <Route path="/enrollments/grant" element={<GrantEnrollmentPage />} />
+              </Route>
+
+              <Route element={<ProtectedRoute requiredPermissions={[PERMISSIONS.COURSES_CREATE]} />}>
+                <Route path="/payouts" element={<PayoutsListPage />} />
+                <Route path="/payouts/request" element={<RequestPayoutPage />} />
               </Route>
 
               <Route element={<ProtectedRoute requiredPermissions={[PERMISSIONS.ROLES_READ]} />}>
