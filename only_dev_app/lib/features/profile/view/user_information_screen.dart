@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:only_dev_app/features/gamification/widgets/learning_streak_card.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -601,6 +602,9 @@ class _UserInformationScreenState extends ConsumerState<UserInformationScreen> {
           user: user,
           enrolledCoursesCount: enrolledCoursesCount,
         ),
+        const SizedBox(height: 12),
+
+        const LearningStreakCard(),
         const SizedBox(height: 16),
 
         // 3. Learning & Account Section

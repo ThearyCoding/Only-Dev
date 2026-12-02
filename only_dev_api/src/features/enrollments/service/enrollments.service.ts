@@ -15,6 +15,7 @@ import { RedisService } from '../../../common/redis/redis.service.js';
 import { NotificationsService } from '../../../common/notifications/notifications.service.js';
 import { DevicesService } from '../../devices/service/devices.service.js';
 import { CouponsService } from '../../coupons/service/coupons.service.js';
+import { GamificationService } from '../../gamification/service/gamification.service.js';
 
 @Injectable()
 export class EnrollmentsService {
@@ -28,6 +29,7 @@ export class EnrollmentsService {
     private readonly devicesService: DevicesService,
     @Optional() private readonly auditService?: AuditService,
     @Optional() private readonly couponsService?: CouponsService,
+    @Optional() private readonly gamificationService?: GamificationService,
   ) {}
 
   async enroll(userId: string, dto: CreateEnrollmentDto): Promise<EnrollmentDocument> {
@@ -261,6 +263,7 @@ export class EnrollmentsService {
       );
       if (!alreadyCompleted) {
         progress.completedLessonIds.push(lessonObjId);
+        await this.gamificationService?.recordLessonCompleted(userId);
       }
     }
 

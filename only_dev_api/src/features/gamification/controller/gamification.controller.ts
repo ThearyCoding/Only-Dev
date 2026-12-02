@@ -1,0 +1,23 @@
+import { Controller, Get, Post, UseGuards } from '@nestjs/common';
+import {
+  CurrentUser,
+  CurrentUserPayload,
+} from '../../../common/decorators/current-user.decorator.js';
+import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard.js';
+import { GamificationService } from '../service/gamification.service.js';
+
+@Controller('gamification')
+@UseGuards(JwtAuthGuard)
+export class GamificationController {
+  constructor(private readonly gamificationService: GamificationService) {}
+
+  @Get('my')
+  async getMyProfile(@CurrentUser() user: CurrentUserPayload) {
+    return this.gamificationService.getMyProfile(user.userId);
+  }
+
+  @Post('ping')
+  async recordActivity(@CurrentUser() user: CurrentUserPayload) {
+    return this.gamificationService.recordLessonCompleted(user.userId);
+  }
+}

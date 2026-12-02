@@ -221,4 +221,64 @@ describe('QuizzesService Unit Tests', () => {
       expect(results[0].attemptNumber).toBe(2);
     });
   });
+
+  describe('getQuizStats', () => {
+    it('returns zeroed stats when no submissions exist', async () => {
+      mockSubmissionModel.find.mockReturnValue({
+        select: () => ({
+          lean: () => ({
+            exec: vi.fn().mockResolvedValue([]),
+          }),
+        }),
+      });
+
+      const stats = await service.getQuizStats(validQuizId);
+      expect(stats).toEqual({
+        totalAttempts: 0,
+        passedCount: 0,
+        passRatePercent: 0,
+        averageScorePercent: 0,
+      });
+    });
+
+    it('calculates passRatePercent and averageScorePercent accurately', async () => {
+      mockSubmissionModel.find.mockReturnValue({
+        select: () => ({
+          lean: () => ({
+            exec: vi.fn().mockResolvedValue([
+              { scorePercent: 100, isPassed: true },
+              { scorePercent: 50, isPassed: false },
+              { scorePercent: 90, isPassed: true },
+            ]),
+          }),
+        }),
+      });
+
+      const stats = await service.getQuizStats(validQuizId);
+      expect(stats.totalAttempts).toBe(3);
+      expect(stats.passedCount).toBe(2);
+      expect(stats.passRatePercent).toBe(66.7);
+      expect(stats.averageScorePercent).toBe(80);
+    });
+  });
+
+  describe('getMyAllSubmissions', () => {
+    it('returns populated submissions for a user', async () => {
+      mockSubmissionModel.find.mockReturnValue({
+        populate: () => ({
+          populate: () => ({
+            sort: () => ({
+              lean: () => ({
+                exec: vi.fn().mockResolvedValue([{ _id: 'sub-1', scorePercent: 95 }]),
+              }),
+            }),
+          }),
+        }),
+      });
+
+      const res = await service.getMyAllSubmissions(validUserId);
+      expect(res).toHaveLength(1);
+      expect(res[0].scorePercent).toBe(95);
+    });
+  });
 });

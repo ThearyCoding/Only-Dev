@@ -82,5 +82,8 @@ class ApiEndpoints {
 
   // Quiz Attempts
   static const String myQuizAttempts = '/quizzes/attempts/my';
+
+  // Gamification (Streaks & Badges)
+  static const String myGamification = '/gamification/my';
 }
 
