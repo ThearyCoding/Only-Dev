@@ -38,13 +38,26 @@ export const quizzesApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ['Quiz'],
     }),
+    getQuizStats: builder.query<
+      {
+        total_attempts: number;
+        passed_count: number;
+        pass_rate_percent: number;
+        average_score_percent: number;
+      },
+      string
+    >({
+      query: (id) => `/quizzes/${id}/stats`,
+    }),
   }),
 });
 
 export const {
   useGetQuizzesByCourseQuery,
+  useGetQuizForManagementQuery,
   useLazyGetQuizForManagementQuery,
   useCreateQuizMutation,
   useUpdateQuizMutation,
   useDeleteQuizMutation,
+  useLazyGetQuizStatsQuery,
 } = quizzesApi;

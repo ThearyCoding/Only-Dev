@@ -222,5 +222,43 @@ export class QuizzesService {
 
     return { success: true, message: 'Quiz successfully deleted' };
   }
+
+  async getMyAllSubmissions(userId: string) {
+    return this.submissionModel
+      .find({ userId: new mongoose.Types.ObjectId(userId) })
+      .populate('quizId', 'title passingScorePercent')
+      .populate('courseId', 'title')
+      .sort({ submittedAt: -1, createdAt: -1 })
+      .lean()
+      .exec();
+  }
+
+  async getQuizStats(quizId: string) {
+    const submissions = await this.submissionModel
+      .find({ quizId: new mongoose.Types.ObjectId(quizId) })
+      .select('scorePercent isPassed')
+      .lean()
+      .exec();
+
+    const totalAttempts = submissions.length;
+    if (totalAttempts === 0) {
+      return {
+        totalAttempts: 0,
+        passedCount: 0,
+        passRatePercent: 0,
+        averageScorePercent: 0,
+      };
+    }
+
+    const passedCount = submissions.filter((s) => s.isPassed).length;
+    const totalScore = submissions.reduce((sum, s) => sum + (s.scorePercent || 0), 0);
+
+    return {
+      totalAttempts,
+      passedCount,
+      passRatePercent: Number(((passedCount / totalAttempts) * 100).toFixed(1)),
+      averageScorePercent: Number((totalScore / totalAttempts).toFixed(1)),
+    };
+  }
 }
 

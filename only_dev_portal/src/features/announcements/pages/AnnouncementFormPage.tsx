@@ -24,6 +24,7 @@ export function AnnouncementFormPage() {
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [isPinned, setIsPinned] = useState(false);
+  const [notifyStudents, setNotifyStudents] = useState(true);
 
   const { data: coursesData } = useGetManageCoursesQuery({ page: 1, limit: 100 });
   const [createAnnouncement, { isLoading }] = useCreateAnnouncementMutation();
@@ -41,6 +42,7 @@ export function AnnouncementFormPage() {
         title: title.trim(),
         body: body.trim(),
         isPinned,
+        notifyStudents,
       }).unwrap();
       toast.success('Announcement posted');
       navigate('/announcements');
@@ -109,6 +111,17 @@ export function AnnouncementFormPage() {
               />
               <Label htmlFor="pinned" className="cursor-pointer">
                 Pin this announcement to the top
+              </Label>
+            </div>
+
+            <div className="flex items-center space-x-2">
+              <Checkbox
+                id="notify"
+                checked={notifyStudents}
+                onCheckedChange={(checked) => setNotifyStudents(checked === true)}
+              />
+              <Label htmlFor="notify" className="cursor-pointer">
+                Send push notification to enrolled students
               </Label>
             </div>
 

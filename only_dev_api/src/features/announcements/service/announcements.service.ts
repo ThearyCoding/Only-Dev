@@ -1,8 +1,11 @@
 import { Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import mongoose, { Model } from 'mongoose';
+import { NotificationsService } from '../../../common/notifications/notifications.service.js';
 import { AuditService } from '../../audit/service/audit.service.js';
 import { Course, CourseDocument } from '../../courses/schemas/course.schema.js';
+import { DevicesService } from '../../devices/service/devices.service.js';
+import { Enrollment, EnrollmentDocument } from '../../enrollments/schemas/enrollment.schema.js';
 import { CreateAnnouncementDto } from '../dto/announcement.dto.js';
 import { Announcement, AnnouncementDocument } from '../schemas/announcement.schema.js';
 
@@ -14,6 +17,11 @@ export class AnnouncementsService {
     @InjectModel(Course.name)
     private readonly courseModel: Model<CourseDocument>,
     @Optional() private readonly auditService?: AuditService,
+    @Optional()
+    @InjectModel(Enrollment.name)
+    private readonly enrollmentModel?: Model<EnrollmentDocument>,
+    @Optional() private readonly devicesService?: DevicesService,
+    @Optional() private readonly notificationsService?: NotificationsService,
   ) {}
 
   async listByCourse(courseId: string) {
@@ -74,6 +82,37 @@ export class AnnouncementsService {
       resourceId: saved._id?.toString(),
       summary: `Posted announcement "${saved.title}" for course ${course.title}`,
     });
+
+    if (dto.notifyStudents && this.enrollmentModel && this.devicesService && this.notificationsService) {
+      try {
+        const enrollments = await this.enrollmentModel
+          .find({
+            courseId: new mongoose.Types.ObjectId(dto.courseId),
+            status: 'active',
+          })
+          .select('userId')
+          .lean()
+          .exec();
+        const userIds = enrollments.map((e) => e.userId.toString());
+        if (userIds.length > 0) {
+          const tokens = await this.devicesService.getActiveTokensForUsers(userIds);
+          if (tokens.length > 0) {
+            await this.notificationsService.sendPushToTokens({
+              tokens,
+              title: `${course.title}: ${saved.title}`,
+              body: saved.body.slice(0, 140),
+              data: {
+                type: 'course_announcement',
+                courseId: dto.courseId,
+              },
+            });
+          }
+        }
+      } catch {
+        // Non-blocking push fan-out
+      }
+    }
+
     return saved;
   }
 

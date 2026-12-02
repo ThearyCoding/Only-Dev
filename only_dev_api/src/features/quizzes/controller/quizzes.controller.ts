@@ -26,9 +26,20 @@ export class QuizzesController {
     return this.quizzesService.create(dto);
   }
 
+  @Get('attempts/my')
+  async getAllMyAttempts(@CurrentUser() user: CurrentUserPayload) {
+    return this.quizzesService.getMyAllSubmissions(user.userId);
+  }
+
   @Get('course/:courseId')
   async getQuizzesByCourse(@Param('courseId') courseId: string) {
     return this.quizzesService.findByCourseId(courseId);
+  }
+
+  @Get(':id/stats')
+  @RequirePermissions('quizzes:manage_own')
+  async getQuizStats(@Param('id') id: string) {
+    return this.quizzesService.getQuizStats(id);
   }
 
   @Get(':id/manage')

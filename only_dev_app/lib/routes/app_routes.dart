@@ -12,6 +12,7 @@ import 'package:only_dev_app/features/posts/view/display_post_screen.dart';
 import 'package:only_dev_app/features/common/view/error_screen.dart';
 import 'package:only_dev_app/features/announcements/view/course_announcements_screen.dart';
 import 'package:only_dev_app/features/bookmarks/view/saved_courses_screen.dart';
+import 'package:only_dev_app/features/quizzes/view/my_quiz_attempts_screen.dart';
 import 'package:only_dev_app/features/certificates/view/my_certificates_screen.dart';
 import 'package:only_dev_app/features/discussions/view/course_discussions_screen.dart';
 import 'package:only_dev_app/features/home/view/banner_detail_screen.dart';
@@ -257,6 +258,11 @@ class AppRoutes {
           name: RoutesPath.savedCoursesScreen,
           path: RoutesPath.savedCoursesScreen,
           builder: (context, state) => const SavedCoursesScreen(),
+        ),
+        GoRoute(
+          name: RoutesPath.myQuizAttemptsScreen,
+          path: RoutesPath.myQuizAttemptsScreen,
+          builder: (context, state) => const MyQuizAttemptsScreen(),
         ),
         GoRoute(
           name: RoutesPath.courseAnnouncementsScreen,

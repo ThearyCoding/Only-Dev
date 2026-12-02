@@ -1,5 +1,5 @@
 import type { ColumnDef } from '@tanstack/react-table';
-import { MoreHorizontal, Pencil, Plus, Trash2 } from 'lucide-react';
+import { BarChart3, MoreHorizontal, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -9,6 +9,13 @@ import { PageHeader } from '@/components/shared/PageHeader';
 import { PermissionGate } from '@/components/shared/PermissionGate';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -26,6 +33,7 @@ import { useGetManageCoursesQuery } from '@/features/courses/api/coursesApi';
 import {
   useDeleteQuizMutation,
   useGetQuizzesByCourseQuery,
+  useLazyGetQuizStatsQuery,
 } from '@/features/quizzes/api/quizzesApi';
 import type { Quiz } from '@/features/quizzes/types';
 import { PERMISSIONS } from '@/lib/permissions';
@@ -41,8 +49,10 @@ export function QuizzesListPage() {
     skip: !effectiveCourseId,
   });
   const [deleteQuiz, { isLoading: isDeleting }] = useDeleteQuizMutation();
+  const [fetchStats, { data: statsData, isFetching: isStatsLoading }] = useLazyGetQuizStatsQuery();
 
   const [deletingQuiz, setDeletingQuiz] = useState<Quiz | null>(null);
+  const [statsQuiz, setStatsQuiz] = useState<Quiz | null>(null);
 
   const handleConfirmDelete = async () => {
     if (!deletingQuiz) return;
@@ -105,6 +115,15 @@ export function QuizzesListPage() {
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
+                  <DropdownMenuItem
+                    onClick={() => {
+                      setStatsQuiz(quiz);
+                      fetchStats(quiz._id);
+                    }}
+                  >
+                    <BarChart3 className="h-4 w-4" />
+                    View stats
+                  </DropdownMenuItem>
                   <DropdownMenuItem asChild>
                     <Link to={`/quizzes/${quiz._id}/edit`}>
                       <Pencil className="h-4 w-4" />
@@ -179,6 +198,37 @@ export function QuizzesListPage() {
         isLoading={isDeleting}
         onConfirm={handleConfirmDelete}
       />
+
+      <Dialog open={Boolean(statsQuiz)} onOpenChange={(open) => !open && setStatsQuiz(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Quiz Analytics</DialogTitle>
+            <DialogDescription>{statsQuiz?.title}</DialogDescription>
+          </DialogHeader>
+          {isStatsLoading ? (
+            <div className="py-6 text-center text-sm text-muted-foreground">Loading stats...</div>
+          ) : (
+            <dl className="grid grid-cols-2 gap-4 py-2 text-sm">
+              <div className="rounded-lg border p-3">
+                <dt className="text-xs text-muted-foreground">Total Attempts</dt>
+                <dd className="mt-1 text-xl font-bold">{statsData?.total_attempts ?? 0}</dd>
+              </div>
+              <div className="rounded-lg border p-3">
+                <dt className="text-xs text-muted-foreground">Passed</dt>
+                <dd className="mt-1 text-xl font-bold">{statsData?.passed_count ?? 0}</dd>
+              </div>
+              <div className="rounded-lg border p-3">
+                <dt className="text-xs text-muted-foreground">Pass Rate</dt>
+                <dd className="mt-1 text-xl font-bold">{statsData?.pass_rate_percent ?? 0}%</dd>
+              </div>
+              <div className="rounded-lg border p-3">
+                <dt className="text-xs text-muted-foreground">Average Score</dt>
+                <dd className="mt-1 text-xl font-bold">{statsData?.average_score_percent ?? 0}%</dd>
+              </div>
+            </dl>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

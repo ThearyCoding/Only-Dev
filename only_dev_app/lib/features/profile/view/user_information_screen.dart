@@ -474,6 +474,22 @@ class _UserInformationScreenState extends ConsumerState<UserInformationScreen> {
                 }
               },
             ),
+            ProfileMenuItem(
+              icon: Icons.quiz_outlined,
+              iconColor: const Color(0xFF0EA5E9),
+              title: 'My Quiz Attempts',
+              subtitle: 'Review your quiz scores and pass history',
+              onTap: () async {
+                final loggedIn = await AuthGuard.requireAuth(
+                  context,
+                  title: 'Sign In for Quiz Attempts',
+                  message: 'Please sign in to view your quiz attempts.',
+                );
+                if (loggedIn && context.mounted) {
+                  context.push(RoutesPath.myQuizAttemptsScreen);
+                }
+              },
+            ),
           ],
         ),
         const SizedBox(height: 16),
@@ -649,6 +665,13 @@ class _UserInformationScreenState extends ConsumerState<UserInformationScreen> {
               title: 'Saved Courses',
               subtitle: 'View your bookmarked courses and wishlist',
               onTap: () => context.push(RoutesPath.savedCoursesScreen),
+            ),
+            ProfileMenuItem(
+              icon: Icons.quiz_outlined,
+              iconColor: const Color(0xFF0EA5E9),
+              title: 'My Quiz Attempts',
+              subtitle: 'Review your quiz scores and pass history',
+              onTap: () => context.push(RoutesPath.myQuizAttemptsScreen),
             ),
           ],
         ),

@@ -79,5 +79,8 @@ class ApiEndpoints {
   // Announcements
   static String courseAnnouncements(String courseId) =>
       '/announcements/course/$courseId';
+
+  // Quiz Attempts
+  static const String myQuizAttempts = '/quizzes/attempts/my';
 }
 

@@ -24,4 +24,8 @@ export class CreateAnnouncementDto {
   @IsOptional()
   @IsBoolean()
   isPinned?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  notifyStudents?: boolean;
 }

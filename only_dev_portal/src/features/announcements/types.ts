@@ -27,4 +27,5 @@ export interface CreateAnnouncementPayload {
   title: string;
   body: string;
   isPinned?: boolean;
+  notifyStudents?: boolean;
 }

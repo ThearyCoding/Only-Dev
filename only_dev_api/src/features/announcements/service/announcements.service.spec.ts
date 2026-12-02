@@ -3,7 +3,10 @@ import { getModelToken } from '@nestjs/mongoose';
 import { Test, TestingModule } from '@nestjs/testing';
 import mongoose from 'mongoose';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { NotificationsService } from '../../../common/notifications/notifications.service.js';
 import { Course } from '../../courses/schemas/course.schema.js';
+import { DevicesService } from '../../devices/service/devices.service.js';
+import { Enrollment } from '../../enrollments/schemas/enrollment.schema.js';
 import { Announcement } from '../schemas/announcement.schema.js';
 import { AnnouncementsService } from './announcements.service.js';
 
@@ -11,6 +14,9 @@ describe('AnnouncementsService Unit Tests', () => {
   let service: AnnouncementsService;
   let mockAnnouncementModel: any;
   let mockCourseModel: any;
+  let mockEnrollmentModel: any;
+  let mockDevicesService: any;
+  let mockNotificationsService: any;
 
   const userId = new mongoose.Types.ObjectId().toString();
   const courseId = new mongoose.Types.ObjectId().toString();
@@ -28,12 +34,32 @@ describe('AnnouncementsService Unit Tests', () => {
 
     mockAnnouncementModel = MockAnnouncementModel;
     mockCourseModel = { findById: vi.fn() };
+    mockEnrollmentModel = {
+      find: vi.fn().mockReturnValue({
+        select: () => ({
+          lean: () => ({
+            exec: vi.fn().mockResolvedValue([
+              { userId: new mongoose.Types.ObjectId() },
+            ]),
+          }),
+        }),
+      }),
+    };
+    mockDevicesService = {
+      getActiveTokensForUsers: vi.fn().mockResolvedValue(['fcm-token-1']),
+    };
+    mockNotificationsService = {
+      sendPushToTokens: vi.fn().mockResolvedValue({ successCount: 1, invalidTokens: [] }),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AnnouncementsService,
         { provide: getModelToken(Announcement.name), useValue: mockAnnouncementModel },
         { provide: getModelToken(Course.name), useValue: mockCourseModel },
+        { provide: getModelToken(Enrollment.name), useValue: mockEnrollmentModel },
+        { provide: DevicesService, useValue: mockDevicesService },
+        { provide: NotificationsService, useValue: mockNotificationsService },
       ],
     }).compile();
 
@@ -75,5 +101,24 @@ describe('AnnouncementsService Unit Tests', () => {
 
     const res = await service.remove(annId, userId);
     expect(res).toEqual({ deleted: true });
+  });
+
+  it('fans out push notifications when notifyStudents is true', async () => {
+    mockCourseModel.findById.mockResolvedValue({ _id: courseId, title: 'Flutter' });
+
+    await service.create(userId, {
+      courseId,
+      title: 'Bonus Lesson',
+      body: 'New video uploaded.',
+      notifyStudents: true,
+    });
+
+    expect(mockDevicesService.getActiveTokensForUsers).toHaveBeenCalledTimes(1);
+    expect(mockNotificationsService.sendPushToTokens).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tokens: ['fcm-token-1'],
+        title: 'Flutter: Bonus Lesson',
+      }),
+    );
   });
 });
