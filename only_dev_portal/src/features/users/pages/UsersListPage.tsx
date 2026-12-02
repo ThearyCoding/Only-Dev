@@ -1,6 +1,7 @@
 import type { ColumnDef } from '@tanstack/react-table';
 import { Ban, CheckCircle2, MoreHorizontal, ShieldCheck } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { DataTable } from '@/components/shared/DataTable';
@@ -25,7 +26,6 @@ import {
 } from '@/components/ui/select';
 import { useGetRolesQuery } from '@/features/roles/api/rolesApi';
 import { useGetUsersQuery, useToggleUserBanMutation } from '@/features/users/api/usersApi';
-import { UserManageDialog } from '@/features/users/components/UserManageDialog';
 import type { UserRecord } from '@/features/users/types';
 import { PERMISSIONS } from '@/lib/permissions';
 import { getInitials } from '@/lib/utils';
@@ -35,7 +35,6 @@ export function UsersListPage() {
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('ALL');
 
-  const [managingUser, setManagingUser] = useState<UserRecord | null>(null);
   const [banTarget, setBanTarget] = useState<UserRecord | null>(null);
 
   const { data: roles = [] } = useGetRolesQuery();
@@ -123,9 +122,11 @@ export function UsersListPage() {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                   <PermissionGate permission={PERMISSIONS.USERS_MANAGE_ROLES}>
-                    <DropdownMenuItem onClick={() => setManagingUser(user)}>
-                      <ShieldCheck className="h-4 w-4" />
-                      Manage role &amp; permissions
+                    <DropdownMenuItem asChild>
+                      <Link to={`/users/${user._id}/edit`}>
+                        <ShieldCheck className="h-4 w-4" />
+                        Manage role &amp; permissions
+                      </Link>
                     </DropdownMenuItem>
                   </PermissionGate>
                   <PermissionGate permission={PERMISSIONS.USERS_BAN}>
@@ -205,12 +206,6 @@ export function UsersListPage() {
           onPageChange: setPage,
         }}
         emptyMessage="No users match your filters."
-      />
-
-      <UserManageDialog
-        open={Boolean(managingUser)}
-        onOpenChange={(open) => !open && setManagingUser(null)}
-        user={managingUser}
       />
 
       <ConfirmDialog

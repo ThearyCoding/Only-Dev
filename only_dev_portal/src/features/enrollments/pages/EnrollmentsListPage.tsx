@@ -1,6 +1,7 @@
 import type { ColumnDef } from '@tanstack/react-table';
 import { Ban, Plus } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { DataTable } from '@/components/shared/DataTable';
@@ -19,14 +20,12 @@ import {
   useGetManageEnrollmentsQuery,
   useRevokeEnrollmentMutation,
 } from '@/features/enrollments/api/enrollmentsApi';
-import { GrantEnrollmentDialog } from '@/features/enrollments/components/GrantEnrollmentDialog';
 import type { EnrollmentRecord } from '@/features/enrollments/types';
 import { PERMISSIONS } from '@/lib/permissions';
 
 export function EnrollmentsListPage() {
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState('ALL');
-  const [grantOpen, setGrantOpen] = useState(false);
   const [revokeTarget, setRevokeTarget] = useState<EnrollmentRecord | null>(null);
 
   const { data, isLoading } = useGetManageEnrollmentsQuery({
@@ -113,9 +112,11 @@ export function EnrollmentsListPage() {
         description="View student enrollments, grant manual access, or revoke courses."
         actionPermission={PERMISSIONS.ENROLLMENTS_MANAGE_ANY}
         action={
-          <Button onClick={() => setGrantOpen(true)}>
-            <Plus className="h-4 w-4" />
-            Grant Access
+          <Button asChild>
+            <Link to="/enrollments/grant">
+              <Plus className="h-4 w-4" />
+              Grant Access
+            </Link>
           </Button>
         }
       />
@@ -150,8 +151,6 @@ export function EnrollmentsListPage() {
         }}
         emptyMessage="No enrollments found."
       />
-
-      <GrantEnrollmentDialog open={grantOpen} onOpenChange={setGrantOpen} />
 
       <ConfirmDialog
         open={Boolean(revokeTarget)}

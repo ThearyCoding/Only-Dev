@@ -18,9 +18,13 @@ export class QuizzesService {
   ) {}
 
   async create(dto: CreateQuizDto): Promise<QuizDocument> {
+    const scope =
+      dto.scope ?? (dto.lessonId ? 'lesson' : dto.sectionId ? 'section' : 'course');
     const quiz = new this.quizModel({
       ...dto,
+      scope,
       courseId: new mongoose.Types.ObjectId(dto.courseId),
+      sectionId: dto.sectionId ? new mongoose.Types.ObjectId(dto.sectionId) : undefined,
       lessonId: dto.lessonId ? new mongoose.Types.ObjectId(dto.lessonId) : undefined,
     });
     return quiz.save();
@@ -52,7 +56,9 @@ export class QuizzesService {
     return {
       _id: quiz._id,
       title: quiz.title,
+      scope: quiz.scope ?? 'course',
       courseId: quiz.courseId,
+      sectionId: quiz.sectionId,
       lessonId: quiz.lessonId,
       timeLimitMinutes: quiz.timeLimitMinutes,
       maxAttemptsAllowed: quiz.maxAttemptsAllowed,
@@ -177,6 +183,10 @@ export class QuizzesService {
     }
 
     if (dto.title !== undefined) quiz.title = dto.title;
+    if (dto.scope !== undefined) quiz.scope = dto.scope;
+    if (dto.sectionId !== undefined) {
+      quiz.sectionId = dto.sectionId ? new mongoose.Types.ObjectId(dto.sectionId) : undefined;
+    }
     if (dto.lessonId !== undefined) {
       quiz.lessonId = dto.lessonId ? new mongoose.Types.ObjectId(dto.lessonId) : undefined;
     }

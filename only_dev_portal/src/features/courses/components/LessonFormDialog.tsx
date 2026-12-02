@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Loader2 } from 'lucide-react';
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
+import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { FormDialog } from '@/components/shared/FormDialog';
@@ -23,6 +24,7 @@ import {
   useUpdateLessonMutation,
 } from '@/features/courses/api/coursesApi';
 import type { CourseLesson, LessonType } from '@/features/courses/types';
+import { useGetQuizzesByCourseQuery } from '@/features/quizzes/api/quizzesApi';
 
 const lessonSchema = z.object({
   title: z.string().min(2, 'Lesson title is required'),
@@ -31,6 +33,7 @@ const lessonSchema = z.object({
   rawVideoUrl: z.string().optional(),
   durationSeconds: z.coerce.number().min(0).optional(),
   articleMarkdown: z.string().optional(),
+  quizId: z.string().optional(),
 });
 
 type LessonFormValues = z.infer<typeof lessonSchema>;
@@ -38,6 +41,7 @@ type LessonFormValues = z.infer<typeof lessonSchema>;
 interface LessonFormDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  courseId: string;
   sectionId: string;
   lesson: CourseLesson | null;
 }
@@ -45,10 +49,14 @@ interface LessonFormDialogProps {
 export function LessonFormDialog({
   open,
   onOpenChange,
+  courseId,
   sectionId,
   lesson,
 }: LessonFormDialogProps) {
   const isEditing = Boolean(lesson);
+  const { data: courseQuizzes = [] } = useGetQuizzesByCourseQuery(courseId, {
+    skip: !open || !courseId,
+  });
   const [addLesson, { isLoading: isAdding }] = useAddLessonMutation();
   const [updateLesson, { isLoading: isUpdating }] = useUpdateLessonMutation();
   const isSubmitting = isAdding || isUpdating;
@@ -69,6 +77,7 @@ export function LessonFormDialog({
       rawVideoUrl: '',
       durationSeconds: 0,
       articleMarkdown: '',
+      quizId: '',
     },
   });
 
@@ -81,6 +90,7 @@ export function LessonFormDialog({
         rawVideoUrl: lesson?.video?.raw_url ?? lesson?.video?.hls_url ?? '',
         durationSeconds: lesson?.video?.duration_seconds ?? 0,
         articleMarkdown: lesson?.article?.content_markdown ?? '',
+        quizId: lesson?.quiz_id ?? '',
       });
     }
   }, [open, lesson, reset]);
@@ -88,6 +98,7 @@ export function LessonFormDialog({
   const lessonType = watch('type');
   const isFreePreview = watch('isFreePreview');
   const rawVideoUrl = watch('rawVideoUrl');
+  const quizId = watch('quizId');
 
   const onSubmit = async (values: LessonFormValues) => {
     const payload = {
@@ -112,6 +123,7 @@ export function LessonFormDialog({
             },
           }
         : {}),
+      ...(values.type === 'quiz' && values.quizId ? { quizId: values.quizId } : {}),
     };
 
     try {
@@ -210,6 +222,35 @@ export function LessonFormDialog({
               placeholder="Write lesson content..."
               {...register('articleMarkdown')}
             />
+          </div>
+        )}
+
+        {lessonType === 'quiz' && (
+          <div className="space-y-2 rounded-md border p-3 bg-muted/20">
+            <div className="flex items-center justify-between">
+              <Label>Link Course Quiz</Label>
+              <Link
+                to={`/quizzes/new?courseId=${courseId}&sectionId=${sectionId}`}
+                className="text-xs font-medium text-primary hover:underline"
+              >
+                + Create new quiz
+              </Link>
+            </div>
+            <Select
+              value={quizId}
+              onValueChange={(val) => setValue('quizId', val, { shouldDirty: true })}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Select a quiz from this course" />
+              </SelectTrigger>
+              <SelectContent>
+                {courseQuizzes.map((q) => (
+                  <SelectItem key={q._id} value={q._id}>
+                    {q.title} ({q.questions?.length ?? 0} questions)
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         )}
 

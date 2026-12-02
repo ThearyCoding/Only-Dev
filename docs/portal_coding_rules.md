@@ -33,7 +33,7 @@ This document defines the coding conventions and architectural rules for **`only
    - Always use shared components from `src/components/shared/`:
      - `<DataTable />` for all paginated/searchable lists.
      - `<PageHeader />` for page titles and primary actions.
-     - `<FormDialog />` / `<FormSheet />` for Create/Edit modals and drawers.
+     - `<FormPageLayout />` for dedicated Create/Edit pages (`/<module>/new`, `/<module>/:id/edit`). Reserve `<FormDialog />` only for lightweight inline sub-items (e.g. curriculum sections/lessons).
      - `<ConfirmDialog />` for delete, ban, and irreversible actions.
      - `<PermissionGate />` for permission-based UI visibility.
      - `<R2FileUploader />` for all Cloudflare R2 uploads.

@@ -1,7 +1,8 @@
 import { Loader2 } from 'lucide-react';
 import { useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { FormDialog } from '@/components/shared/FormDialog';
+import { FormPageLayout } from '@/components/shared/FormPageLayout';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
@@ -17,17 +18,14 @@ import {
   useGetRolesQuery,
 } from '@/features/roles/api/rolesApi';
 import {
+  useGetUserByIdQuery,
   useUpdateCustomPermissionsMutation,
   useUpdateUserRoleMutation,
 } from '@/features/users/api/usersApi';
 import type { UserRecord } from '@/features/users/types';
 
-interface UserManageFormProps {
-  user: UserRecord;
-  onClose: () => void;
-}
-
-function UserManageForm({ user, onClose }: UserManageFormProps) {
+function UserManageForm({ user }: { user: UserRecord }) {
+  const navigate = useNavigate();
   const { data: roles = [] } = useGetRolesQuery();
   const { data: availablePermissions = [] } = useGetAvailablePermissionsQuery();
 
@@ -46,7 +44,8 @@ function UserManageForm({ user, onClose }: UserManageFormProps) {
     );
   };
 
-  const handleSave = async () => {
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
     try {
       if (selectedRole && selectedRole !== user.role) {
         await updateRole({ id: user._id, role: selectedRole }).unwrap();
@@ -56,7 +55,7 @@ function UserManageForm({ user, onClose }: UserManageFormProps) {
         customPermissions,
       }).unwrap();
       toast.success(`Updated access for ${user.full_name}`);
-      onClose();
+      navigate('/users');
     } catch (err) {
       const message =
         (err as { data?: { message?: string } })?.data?.message ||
@@ -66,7 +65,7 @@ function UserManageForm({ user, onClose }: UserManageFormProps) {
   };
 
   return (
-    <div className="space-y-4">
+    <form onSubmit={handleSave} className="space-y-5">
       <div className="space-y-2">
         <Label>Assigned Role</Label>
         <Select value={selectedRole} onValueChange={setSelectedRole}>
@@ -88,7 +87,7 @@ function UserManageForm({ user, onClose }: UserManageFormProps) {
         <p className="text-xs text-muted-foreground">
           Grant additional permissions to this user on top of their role.
         </p>
-        <div className="max-h-60 space-y-2 overflow-y-auto rounded-md border p-3">
+        <div className="grid gap-2 sm:grid-cols-2 rounded-md border p-4">
           {availablePermissions.map((perm) => (
             <label
               key={perm.key}
@@ -108,41 +107,40 @@ function UserManageForm({ user, onClose }: UserManageFormProps) {
         </div>
       </div>
 
-      <div className="flex justify-end gap-2 pt-2">
-        <Button variant="outline" onClick={onClose} disabled={isSubmitting}>
+      <div className="flex justify-end gap-2 pt-4">
+        <Button type="button" variant="outline" onClick={() => navigate('/users')} disabled={isSubmitting}>
           Cancel
         </Button>
-        <Button onClick={handleSave} disabled={isSubmitting}>
+        <Button type="submit" disabled={isSubmitting}>
           {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
           Save Access
         </Button>
       </div>
-    </div>
+    </form>
   );
 }
 
-interface UserManageDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  user: UserRecord | null;
-}
+export function UserManagePage() {
+  const { id = '' } = useParams<{ id: string }>();
+  const { data: user, isLoading } = useGetUserByIdQuery(id, { skip: !id });
 
-export function UserManageDialog({ open, onOpenChange, user }: UserManageDialogProps) {
+  if (isLoading || !user) {
+    return (
+      <div className="flex h-64 items-center justify-center">
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
   return (
-    <FormDialog
-      open={open}
-      onOpenChange={onOpenChange}
-      title={`Manage Access: ${user?.full_name ?? ''}`}
-      description={user?.email}
-      className="sm:max-w-xl"
+    <FormPageLayout
+      backTo="/users"
+      backLabel="Back to Users"
+      title={`Manage Access: ${user.full_name}`}
+      description={user.email}
+      maxWidthClass="max-w-4xl"
     >
-      {user && (
-        <UserManageForm
-          key={user._id}
-          user={user}
-          onClose={() => onOpenChange(false)}
-        />
-      )}
-    </FormDialog>
+      <UserManageForm key={user._id} user={user} />
+    </FormPageLayout>
   );
 }

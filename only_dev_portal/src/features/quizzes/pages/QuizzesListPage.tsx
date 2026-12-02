@@ -1,6 +1,7 @@
 import type { ColumnDef } from '@tanstack/react-table';
 import { MoreHorizontal, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { DataTable } from '@/components/shared/DataTable';
@@ -26,7 +27,6 @@ import {
   useDeleteQuizMutation,
   useGetQuizzesByCourseQuery,
 } from '@/features/quizzes/api/quizzesApi';
-import { QuizFormDialog } from '@/features/quizzes/components/QuizFormDialog';
 import type { Quiz } from '@/features/quizzes/types';
 import { PERMISSIONS } from '@/lib/permissions';
 
@@ -42,8 +42,6 @@ export function QuizzesListPage() {
   });
   const [deleteQuiz, { isLoading: isDeleting }] = useDeleteQuizMutation();
 
-  const [formOpen, setFormOpen] = useState(false);
-  const [editingQuiz, setEditingQuiz] = useState<Quiz | null>(null);
   const [deletingQuiz, setDeletingQuiz] = useState<Quiz | null>(null);
 
   const handleConfirmDelete = async () => {
@@ -65,6 +63,16 @@ export function QuizzesListPage() {
         accessorKey: 'title',
         header: 'Quiz Title',
         cell: ({ row }) => <span className="font-medium">{row.original.title}</span>,
+      },
+      {
+        accessorKey: 'scope',
+        header: 'Scope',
+        cell: ({ row }) => {
+          const s =
+            row.original.scope ??
+            (row.original.lesson_id ? 'lesson' : row.original.section_id ? 'section' : 'course');
+          return <Badge variant="outline" className="capitalize">{s}</Badge>;
+        },
       },
       {
         accessorKey: 'questions',
@@ -97,14 +105,11 @@ export function QuizzesListPage() {
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem
-                    onClick={() => {
-                      setEditingQuiz(quiz);
-                      setFormOpen(true);
-                    }}
-                  >
-                    <Pencil className="h-4 w-4" />
-                    Edit quiz
+                  <DropdownMenuItem asChild>
+                    <Link to={`/quizzes/${quiz._id}/edit`}>
+                      <Pencil className="h-4 w-4" />
+                      Edit quiz
+                    </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     onClick={() => setDeletingQuiz(quiz)}
@@ -130,15 +135,11 @@ export function QuizzesListPage() {
         description="Create and manage course assessments."
         actionPermission={PERMISSIONS.QUIZZES_MANAGE_OWN}
         action={
-          <Button
-            disabled={!effectiveCourseId}
-            onClick={() => {
-              setEditingQuiz(null);
-              setFormOpen(true);
-            }}
-          >
-            <Plus className="h-4 w-4" />
-            Create Quiz
+          <Button asChild disabled={!effectiveCourseId}>
+            <Link to={`/quizzes/new?courseId=${effectiveCourseId}`}>
+              <Plus className="h-4 w-4" />
+              Create Quiz
+            </Link>
           </Button>
         }
       />
@@ -168,15 +169,6 @@ export function QuizzesListPage() {
             : 'Select or create a course first.'
         }
       />
-
-      {effectiveCourseId && (
-        <QuizFormDialog
-          open={formOpen}
-          onOpenChange={setFormOpen}
-          courseId={effectiveCourseId}
-          quiz={editingQuiz}
-        />
-      )}
 
       <ConfirmDialog
         open={Boolean(deletingQuiz)}

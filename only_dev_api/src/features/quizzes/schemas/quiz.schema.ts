@@ -50,7 +50,16 @@ export class Quiz {
   courseId: mongoose.Types.ObjectId;
 
   @Prop({ type: mongoose.Schema.Types.ObjectId, index: true })
+  sectionId?: mongoose.Types.ObjectId;
+
+  @Prop({ type: mongoose.Schema.Types.ObjectId, index: true })
   lessonId?: mongoose.Types.ObjectId;
+
+  @Prop({
+    enum: ['course', 'section', 'lesson'],
+    default: 'course',
+  })
+  scope?: string;
 
   @Prop({ required: true })
   title: string;

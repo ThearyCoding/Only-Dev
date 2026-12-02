@@ -2,9 +2,10 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Loader2 } from 'lucide-react';
 import { useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
+import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { z } from 'zod';
-import { FormDialog } from '@/components/shared/FormDialog';
+import { FormPageLayout } from '@/components/shared/FormPageLayout';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -13,9 +14,10 @@ import { Textarea } from '@/components/ui/textarea';
 import {
   useCreateRoleMutation,
   useGetAvailablePermissionsQuery,
+  useGetRolesQuery,
   useUpdateRoleMutation,
 } from '@/features/roles/api/rolesApi';
-import type { PermissionDefinition, Role } from '@/features/roles/types';
+import type { PermissionDefinition } from '@/features/roles/types';
 
 const roleSchema = z.object({
   name: z
@@ -29,14 +31,16 @@ const roleSchema = z.object({
 
 type RoleFormValues = z.infer<typeof roleSchema>;
 
-interface RoleFormDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  role: Role | null;
-}
+export function RoleFormPage() {
+  const { id } = useParams<{ id: string }>();
+  const isEditing = Boolean(id);
+  const navigate = useNavigate();
 
-export function RoleFormDialog({ open, onOpenChange, role }: RoleFormDialogProps) {
-  const isEditing = Boolean(role);
+  const { data: roles = [], isLoading: isFetchingRoles } = useGetRolesQuery(undefined, {
+    skip: !isEditing,
+  });
+  const role = isEditing ? roles.find((r) => r._id === id) : undefined;
+
   const { data: availablePermissions = [] } = useGetAvailablePermissionsQuery();
   const [createRole, { isLoading: isCreating }] = useCreateRoleMutation();
   const [updateRole, { isLoading: isUpdating }] = useUpdateRoleMutation();
@@ -60,15 +64,15 @@ export function RoleFormDialog({ open, onOpenChange, role }: RoleFormDialogProps
   });
 
   useEffect(() => {
-    if (open) {
+    if (role) {
       reset({
-        name: role?.name ?? '',
-        displayName: role?.display_name ?? '',
-        description: role?.description ?? '',
-        permissions: role?.permissions ?? [],
+        name: role.name,
+        displayName: role.display_name,
+        description: role.description ?? '',
+        permissions: role.permissions ?? [],
       });
     }
-  }, [open, role, reset]);
+  }, [role, reset]);
 
   const selectedPermissions = watch('permissions');
 
@@ -99,9 +103,9 @@ export function RoleFormDialog({ open, onOpenChange, role }: RoleFormDialogProps
 
   const onSubmit = async (values: RoleFormValues) => {
     try {
-      if (role) {
+      if (id) {
         await updateRole({
-          id: role._id,
+          id,
           displayName: values.displayName,
           description: values.description,
           permissions: values.permissions,
@@ -111,7 +115,7 @@ export function RoleFormDialog({ open, onOpenChange, role }: RoleFormDialogProps
         await createRole(values).unwrap();
         toast.success(`Created role "${values.displayName}"`);
       }
-      onOpenChange(false);
+      navigate('/roles');
     } catch (err) {
       const message =
         (err as { data?: { message?: string } })?.data?.message || 'Failed to save role';
@@ -119,17 +123,25 @@ export function RoleFormDialog({ open, onOpenChange, role }: RoleFormDialogProps
     }
   };
 
+  if (isEditing && isFetchingRoles) {
+    return (
+      <div className="flex h-64 items-center justify-center">
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
   const isWildcard = selectedPermissions.includes('*');
 
   return (
-    <FormDialog
-      open={open}
-      onOpenChange={onOpenChange}
-      title={isEditing ? `Edit Role: ${role?.name}` : 'Create Custom Role'}
+    <FormPageLayout
+      backTo="/roles"
+      backLabel="Back to Roles & RBAC"
+      title={isEditing ? `Edit Role: ${role?.display_name ?? ''}` : 'Create Custom Role'}
       description="Configure role metadata and granular RBAC permissions."
-      className="sm:max-w-2xl"
+      maxWidthClass="max-w-4xl"
     >
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor="role-name">Role Key</Label>
@@ -144,11 +156,7 @@ export function RoleFormDialog({ open, onOpenChange, role }: RoleFormDialogProps
 
           <div className="space-y-2">
             <Label htmlFor="role-display">Display Name</Label>
-            <Input
-              id="role-display"
-              placeholder="Content Manager"
-              {...register('displayName')}
-            />
+            <Input id="role-display" placeholder="Content Manager" {...register('displayName')} />
             {errors.displayName && (
               <p className="text-xs text-destructive">{errors.displayName.message}</p>
             )}
@@ -172,7 +180,7 @@ export function RoleFormDialog({ open, onOpenChange, role }: RoleFormDialogProps
               This role has wildcard (<code>*</code>) access to all platform permissions.
             </div>
           ) : (
-            <div className="max-h-72 space-y-4 overflow-y-auto rounded-md border p-3">
+            <div className="space-y-5 rounded-md border p-4">
               {groupedPermissions.map(([category, perms]) => {
                 const allChecked = perms.every((p) => selectedPermissions.includes(p.key));
                 return (
@@ -214,8 +222,8 @@ export function RoleFormDialog({ open, onOpenChange, role }: RoleFormDialogProps
           )}
         </div>
 
-        <div className="flex justify-end gap-2 pt-2">
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+        <div className="flex justify-end gap-2 pt-4">
+          <Button type="button" variant="outline" onClick={() => navigate('/roles')}>
             Cancel
           </Button>
           <Button type="submit" disabled={isSubmitting}>
@@ -224,6 +232,6 @@ export function RoleFormDialog({ open, onOpenChange, role }: RoleFormDialogProps
           </Button>
         </div>
       </form>
-    </FormDialog>
+    </FormPageLayout>
   );
 }

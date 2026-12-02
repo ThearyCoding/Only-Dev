@@ -1,3 +1,5 @@
+export type QuizScope = 'course' | 'section' | 'lesson';
+
 export interface QuizOption {
   id: string;
   text: string;
@@ -17,7 +19,9 @@ export interface QuizQuestion {
 export interface Quiz {
   _id: string;
   course_id: string;
+  section_id?: string;
   lesson_id?: string;
+  scope?: QuizScope;
   title: string;
   passing_score_percent: number;
   time_limit_minutes?: number;
@@ -41,7 +45,9 @@ export interface QuizQuestionPayload {
 
 export interface CreateQuizRequest {
   courseId: string;
+  sectionId?: string;
   lessonId?: string;
+  scope?: QuizScope;
   title: string;
   passingScorePercent?: number;
   timeLimitMinutes?: number;
@@ -52,6 +58,9 @@ export interface CreateQuizRequest {
 
 export interface UpdateQuizRequest {
   id: string;
+  sectionId?: string;
+  lessonId?: string;
+  scope?: QuizScope;
   title?: string;
   passingScorePercent?: number;
   timeLimitMinutes?: number;

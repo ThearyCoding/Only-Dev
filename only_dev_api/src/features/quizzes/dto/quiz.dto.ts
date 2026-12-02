@@ -56,7 +56,15 @@ export class CreateQuizDto {
 
   @IsString()
   @IsOptional()
+  sectionId?: string;
+
+  @IsString()
+  @IsOptional()
   lessonId?: string;
+
+  @IsString()
+  @IsOptional()
+  scope?: 'course' | 'section' | 'lesson';
 
   @IsString()
   @IsNotEmpty()
@@ -87,7 +95,15 @@ export class CreateQuizDto {
 export class UpdateQuizDto {
   @IsString()
   @IsOptional()
+  sectionId?: string;
+
+  @IsString()
+  @IsOptional()
   lessonId?: string;
+
+  @IsString()
+  @IsOptional()
+  scope?: 'course' | 'section' | 'lesson';
 
   @IsString()
   @IsOptional()

@@ -2,9 +2,10 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Loader2 } from 'lucide-react';
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
+import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { z } from 'zod';
-import { FormDialog } from '@/components/shared/FormDialog';
+import { FormPageLayout } from '@/components/shared/FormPageLayout';
 import { R2FileUploader } from '@/components/shared/R2FileUploader';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -17,9 +18,13 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { useCreateCourseMutation, useUpdateCourseMutation } from '@/features/courses/api/coursesApi';
 import { useGetCategoriesQuery } from '@/features/categories/api/categoriesApi';
-import type { Course, CourseLevel } from '@/features/courses/types';
+import {
+  useCreateCourseMutation,
+  useGetCourseDetailQuery,
+  useUpdateCourseMutation,
+} from '@/features/courses/api/coursesApi';
+import type { CourseLevel } from '@/features/courses/types';
 
 const courseSchema = z.object({
   title: z.string().min(3, 'Title must be at least 3 characters'),
@@ -34,15 +39,16 @@ const courseSchema = z.object({
 
 type CourseFormValues = z.infer<typeof courseSchema>;
 
-interface CourseFormDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  course: Course | null;
-}
+export function CourseFormPage() {
+  const { id } = useParams<{ id: string }>();
+  const isEditing = Boolean(id);
+  const navigate = useNavigate();
 
-export function CourseFormDialog({ open, onOpenChange, course }: CourseFormDialogProps) {
-  const isEditing = Boolean(course);
   const { data: categories = [] } = useGetCategoriesQuery();
+  const { data: course, isLoading: isFetching } = useGetCourseDetailQuery(id ?? '', {
+    skip: !isEditing,
+  });
+
   const [createCourse, { isLoading: isCreating }] = useCreateCourseMutation();
   const [updateCourse, { isLoading: isUpdating }] = useUpdateCourseMutation();
   const isSubmitting = isCreating || isUpdating;
@@ -69,19 +75,19 @@ export function CourseFormDialog({ open, onOpenChange, course }: CourseFormDialo
   });
 
   useEffect(() => {
-    if (open) {
+    if (course) {
       reset({
-        title: course?.title ?? '',
-        shortDescription: course?.short_description ?? '',
-        description: course?.description ?? '',
-        thumbnailUrl: course?.thumbnail_url ?? '',
-        level: course?.level ?? 'beginner',
-        category: course?.category ?? categories[0]?.title ?? '',
-        price: course?.price ?? 0,
-        currency: course?.currency ?? 'USD',
+        title: course.title,
+        shortDescription: course.short_description ?? '',
+        description: course.description,
+        thumbnailUrl: course.thumbnail_url,
+        level: course.level,
+        category: course.category,
+        price: course.price,
+        currency: course.currency ?? 'USD',
       });
     }
-  }, [open, course, reset]);
+  }, [course, reset]);
 
   const thumbnailUrl = watch('thumbnailUrl');
   const level = watch('level');
@@ -90,14 +96,15 @@ export function CourseFormDialog({ open, onOpenChange, course }: CourseFormDialo
 
   const onSubmit = async (values: CourseFormValues) => {
     try {
-      if (course) {
-        await updateCourse({ id: course._id, ...values }).unwrap();
+      if (id) {
+        await updateCourse({ id, ...values }).unwrap();
         toast.success(`Updated "${values.title}"`);
+        navigate(`/courses/${id}`);
       } else {
-        await createCourse(values).unwrap();
+        const created = await createCourse(values).unwrap();
         toast.success(`Created draft course "${values.title}"`);
+        navigate(`/courses/${created._id}`);
       }
-      onOpenChange(false);
     } catch (err) {
       const message =
         (err as { data?: { message?: string } })?.data?.message || 'Failed to save course';
@@ -105,13 +112,20 @@ export function CourseFormDialog({ open, onOpenChange, course }: CourseFormDialo
     }
   };
 
+  if (isEditing && isFetching) {
+    return (
+      <div className="flex h-64 items-center justify-center">
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
   return (
-    <FormDialog
-      open={open}
-      onOpenChange={onOpenChange}
-      title={isEditing ? `Edit Course: ${course?.title}` : 'Create New Course'}
+    <FormPageLayout
+      backTo={isEditing ? `/courses/${id}` : '/courses'}
+      backLabel={isEditing ? 'Back to Course' : 'Back to Courses'}
+      title={isEditing ? `Edit Course: ${course?.title ?? ''}` : 'Create New Course'}
       description="Configure course metadata, pricing, and thumbnail."
-      className="sm:max-w-2xl"
     >
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <div className="space-y-2">
@@ -205,10 +219,7 @@ export function CourseFormDialog({ open, onOpenChange, course }: CourseFormDialo
             }
             onClear={() => setValue('thumbnailUrl', '', { shouldValidate: true })}
           />
-          <Input
-            placeholder="Or paste thumbnail URL (https://...)"
-            {...register('thumbnailUrl')}
-          />
+          <Input placeholder="Or paste thumbnail URL (https://...)" {...register('thumbnailUrl')} />
           {errors.thumbnailUrl && (
             <p className="text-xs text-destructive">{errors.thumbnailUrl.message}</p>
           )}
@@ -236,8 +247,12 @@ export function CourseFormDialog({ open, onOpenChange, course }: CourseFormDialo
           )}
         </div>
 
-        <div className="flex justify-end gap-2 pt-2">
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+        <div className="flex justify-end gap-2 pt-4">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => navigate(isEditing ? `/courses/${id}` : '/courses')}
+          >
             Cancel
           </Button>
           <Button type="submit" disabled={isSubmitting}>
@@ -246,6 +261,6 @@ export function CourseFormDialog({ open, onOpenChange, course }: CourseFormDialo
           </Button>
         </div>
       </form>
-    </FormDialog>
+    </FormPageLayout>
   );
 }

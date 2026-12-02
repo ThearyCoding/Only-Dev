@@ -28,7 +28,7 @@ Always follow a **Feature-First Modular Architecture** (`src/features/<feature>/
 - **Shared Portal Components (`src/components/shared/`)**: Never duplicate table, modal, confirmation, upload, or permission logic across features. Always reuse:
   - `<DataTable />` (`@tanstack/react-table`) for all lists/tables with search, sorting, pagination, and loading skeletons.
   - `<PageHeader />` for page titles, breadcrumbs, and permission-gated primary CTA buttons.
-  - `<FormDialog />` and `<FormSheet />` for Create/Edit modals and slide-over drawers.
+  - `<FormPageLayout />` for dedicated Create/Edit pages (`/<module>/new`, `/<module>/:id/edit`); reserve `<FormDialog />` only for lightweight inline sub-items (e.g., curriculum sections/lessons).
   - `<ConfirmDialog />` for destructive or irreversible actions (delete course, delete role, ban user).
   - `<PermissionGate />` for declarative permission-based UI visibility.
   - `<StatusBadge />` for semantic status pills (`published`, `draft`, `active`, `banned`, `processing`, `ready`).

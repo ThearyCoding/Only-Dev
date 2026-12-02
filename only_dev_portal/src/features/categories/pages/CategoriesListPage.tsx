@@ -1,6 +1,7 @@
 import type { ColumnDef } from '@tanstack/react-table';
 import { MoreHorizontal, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { DataTable } from '@/components/shared/DataTable';
@@ -18,7 +19,6 @@ import {
   useDeleteCategoryMutation,
   useGetManageCategoriesQuery,
 } from '@/features/categories/api/categoriesApi';
-import { CategoryFormDialog } from '@/features/categories/components/CategoryFormDialog';
 import type { Category } from '@/features/categories/types';
 import { PERMISSIONS } from '@/lib/permissions';
 
@@ -26,8 +26,6 @@ export function CategoriesListPage() {
   const { data: categories = [], isLoading } = useGetManageCategoriesQuery();
   const [deleteCategory, { isLoading: isDeleting }] = useDeleteCategoryMutation();
 
-  const [formOpen, setFormOpen] = useState(false);
-  const [editingCategory, setEditingCategory] = useState<Category | null>(null);
   const [deletingCategory, setDeletingCategory] = useState<Category | null>(null);
 
   const handleConfirmDelete = async () => {
@@ -93,14 +91,11 @@ export function CategoriesListPage() {
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem
-                    onClick={() => {
-                      setEditingCategory(cat);
-                      setFormOpen(true);
-                    }}
-                  >
-                    <Pencil className="h-4 w-4" />
-                    Edit category
+                  <DropdownMenuItem asChild>
+                    <Link to={`/categories/${cat._id}/edit`}>
+                      <Pencil className="h-4 w-4" />
+                      Edit category
+                    </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     onClick={() => setDeletingCategory(cat)}
@@ -126,14 +121,11 @@ export function CategoriesListPage() {
         description="Manage course categories shown in the catalog and course editor."
         actionPermission={PERMISSIONS.COURSES_PUBLISH}
         action={
-          <Button
-            onClick={() => {
-              setEditingCategory(null);
-              setFormOpen(true);
-            }}
-          >
-            <Plus className="h-4 w-4" />
-            Create Category
+          <Button asChild>
+            <Link to="/categories/new">
+              <Plus className="h-4 w-4" />
+              Create Category
+            </Link>
           </Button>
         }
       />
@@ -144,12 +136,6 @@ export function CategoriesListPage() {
         isLoading={isLoading}
         searchPlaceholder="Filter categories..."
         emptyMessage="No categories found."
-      />
-
-      <CategoryFormDialog
-        open={formOpen}
-        onOpenChange={setFormOpen}
-        category={editingCategory}
       />
 
       <ConfirmDialog

@@ -2,9 +2,10 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Loader2 } from 'lucide-react';
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
+import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { z } from 'zod';
-import { FormDialog } from '@/components/shared/FormDialog';
+import { FormPageLayout } from '@/components/shared/FormPageLayout';
 import { R2FileUploader } from '@/components/shared/R2FileUploader';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -12,9 +13,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
   useCreateCategoryMutation,
+  useGetManageCategoriesQuery,
   useUpdateCategoryMutation,
 } from '@/features/categories/api/categoriesApi';
-import type { Category } from '@/features/categories/types';
 
 const categorySchema = z.object({
   title: z.string().min(2, 'Category title is required'),
@@ -26,18 +27,16 @@ const categorySchema = z.object({
 
 type CategoryFormValues = z.infer<typeof categorySchema>;
 
-interface CategoryFormDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  category: Category | null;
-}
+export function CategoryFormPage() {
+  const { id } = useParams<{ id: string }>();
+  const isEditing = Boolean(id);
+  const navigate = useNavigate();
 
-export function CategoryFormDialog({
-  open,
-  onOpenChange,
-  category,
-}: CategoryFormDialogProps) {
-  const isEditing = Boolean(category);
+  const { data: categories = [], isLoading: isFetching } = useGetManageCategoriesQuery(undefined, {
+    skip: !isEditing,
+  });
+  const category = isEditing ? categories.find((c) => c._id === id) : undefined;
+
   const [createCategory, { isLoading: isCreating }] = useCreateCategoryMutation();
   const [updateCategory, { isLoading: isUpdating }] = useUpdateCategoryMutation();
   const isSubmitting = isCreating || isUpdating;
@@ -61,25 +60,25 @@ export function CategoryFormDialog({
   });
 
   useEffect(() => {
-    if (open) {
+    if (category) {
       reset({
-        title: category?.title ?? '',
-        slug: category?.slug ?? '',
-        imageUrl: category?.image_url ?? '',
-        order: category?.order ?? 0,
-        isActive: category?.is_active ?? true,
+        title: category.title,
+        slug: category.slug,
+        imageUrl: category.image_url,
+        order: category.order,
+        isActive: category.is_active,
       });
     }
-  }, [open, category, reset]);
+  }, [category, reset]);
 
   const imageUrl = watch('imageUrl');
   const isActive = watch('isActive');
 
   const onSubmit = async (values: CategoryFormValues) => {
     try {
-      if (category) {
+      if (id) {
         await updateCategory({
-          id: category._id,
+          id,
           title: values.title,
           slug: values.slug || undefined,
           imageUrl: values.imageUrl,
@@ -97,7 +96,7 @@ export function CategoryFormDialog({
         }).unwrap();
         toast.success(`Created category "${values.title}"`);
       }
-      onOpenChange(false);
+      navigate('/categories');
     } catch (err) {
       const message =
         (err as { data?: { message?: string } })?.data?.message || 'Failed to save category';
@@ -105,11 +104,19 @@ export function CategoryFormDialog({
     }
   };
 
+  if (isEditing && isFetching) {
+    return (
+      <div className="flex h-64 items-center justify-center">
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
   return (
-    <FormDialog
-      open={open}
-      onOpenChange={onOpenChange}
-      title={isEditing ? `Edit Category: ${category?.title}` : 'Create Category'}
+    <FormPageLayout
+      backTo="/categories"
+      backLabel="Back to Categories"
+      title={isEditing ? `Edit Category: ${category?.title ?? ''}` : 'Create Category'}
       description="Organize courses into browsable platform categories."
     >
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
@@ -161,8 +168,8 @@ export function CategoryFormDialog({
           )}
         </div>
 
-        <div className="flex justify-end gap-2 pt-2">
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+        <div className="flex justify-end gap-2 pt-4">
+          <Button type="button" variant="outline" onClick={() => navigate('/categories')}>
             Cancel
           </Button>
           <Button type="submit" disabled={isSubmitting}>
@@ -171,6 +178,6 @@ export function CategoryFormDialog({
           </Button>
         </div>
       </form>
-    </FormDialog>
+    </FormPageLayout>
   );
 }

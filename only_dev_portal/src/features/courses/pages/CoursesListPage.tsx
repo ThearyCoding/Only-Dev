@@ -35,7 +35,6 @@ import {
   useGetManageCoursesQuery,
   usePublishCourseMutation,
 } from '@/features/courses/api/coursesApi';
-import { CourseFormDialog } from '@/features/courses/components/CourseFormDialog';
 import type { Course } from '@/features/courses/types';
 import { PERMISSIONS } from '@/lib/permissions';
 
@@ -44,8 +43,6 @@ export function CoursesListPage() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
 
-  const [formOpen, setFormOpen] = useState(false);
-  const [editingCourse, setEditingCourse] = useState<Course | null>(null);
   const [deletingCourse, setDeletingCourse] = useState<Course | null>(null);
 
   const { data, isLoading } = useGetManageCoursesQuery({
@@ -166,14 +163,11 @@ export function CoursesListPage() {
                 <PermissionGate
                   permission={[PERMISSIONS.COURSES_UPDATE_OWN, PERMISSIONS.COURSES_UPDATE_ANY]}
                 >
-                  <DropdownMenuItem
-                    onClick={() => {
-                      setEditingCourse(course);
-                      setFormOpen(true);
-                    }}
-                  >
-                    <Pencil className="h-4 w-4" />
-                    Edit details
+                  <DropdownMenuItem asChild>
+                    <Link to={`/courses/${course._id}/edit`}>
+                      <Pencil className="h-4 w-4" />
+                      Edit details
+                    </Link>
                   </DropdownMenuItem>
                 </PermissionGate>
                 {course.status !== 'published' && (
@@ -209,14 +203,11 @@ export function CoursesListPage() {
         description="Create courses, manage curriculums, upload lesson videos, and publish."
         actionPermission={PERMISSIONS.COURSES_CREATE}
         action={
-          <Button
-            onClick={() => {
-              setEditingCourse(null);
-              setFormOpen(true);
-            }}
-          >
-            <Plus className="h-4 w-4" />
-            Create Course
+          <Button asChild>
+            <Link to="/courses/new">
+              <Plus className="h-4 w-4" />
+              Create Course
+            </Link>
           </Button>
         }
       />
@@ -257,12 +248,6 @@ export function CoursesListPage() {
           onPageChange: setPage,
         }}
         emptyMessage="No courses found. Create your first course!"
-      />
-
-      <CourseFormDialog
-        open={formOpen}
-        onOpenChange={setFormOpen}
-        course={editingCourse}
       />
 
       <ConfirmDialog

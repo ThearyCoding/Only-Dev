@@ -1,7 +1,8 @@
 import { Loader2 } from 'lucide-react';
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { FormDialog } from '@/components/shared/FormDialog';
+import { FormPageLayout } from '@/components/shared/FormPageLayout';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import {
@@ -15,14 +16,10 @@ import { useGetManageCoursesQuery } from '@/features/courses/api/coursesApi';
 import { useGrantEnrollmentMutation } from '@/features/enrollments/api/enrollmentsApi';
 import { useGetUsersQuery } from '@/features/users/api/usersApi';
 
-interface GrantEnrollmentDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}
-
-export function GrantEnrollmentDialog({ open, onOpenChange }: GrantEnrollmentDialogProps) {
-  const { data: usersData } = useGetUsersQuery({ limit: 50 }, { skip: !open });
-  const { data: coursesData } = useGetManageCoursesQuery({ limit: 50 }, { skip: !open });
+export function GrantEnrollmentPage() {
+  const navigate = useNavigate();
+  const { data: usersData } = useGetUsersQuery({ limit: 50 });
+  const { data: coursesData } = useGetManageCoursesQuery({ limit: 50 });
   const [grantEnrollment, { isLoading }] = useGrantEnrollmentMutation();
 
   const [userId, setUserId] = useState('');
@@ -38,9 +35,7 @@ export function GrantEnrollmentDialog({ open, onOpenChange }: GrantEnrollmentDia
     try {
       await grantEnrollment({ userId, courseId }).unwrap();
       toast.success('Course access granted');
-      setUserId('');
-      setCourseId('');
-      onOpenChange(false);
+      navigate('/enrollments');
     } catch (err) {
       const message =
         (err as { data?: { message?: string } })?.data?.message || 'Failed to grant access';
@@ -49,11 +44,12 @@ export function GrantEnrollmentDialog({ open, onOpenChange }: GrantEnrollmentDia
   };
 
   return (
-    <FormDialog
-      open={open}
-      onOpenChange={onOpenChange}
+    <FormPageLayout
+      backTo="/enrollments"
+      backLabel="Back to Enrollments"
       title="Grant Course Access"
       description="Enroll a student or user into a course manually."
+      maxWidthClass="max-w-2xl"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-2">
@@ -88,8 +84,8 @@ export function GrantEnrollmentDialog({ open, onOpenChange }: GrantEnrollmentDia
           </Select>
         </div>
 
-        <div className="flex justify-end gap-2 pt-2">
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+        <div className="flex justify-end gap-2 pt-4">
+          <Button type="button" variant="outline" onClick={() => navigate('/enrollments')}>
             Cancel
           </Button>
           <Button type="submit" disabled={isLoading}>
@@ -98,6 +94,6 @@ export function GrantEnrollmentDialog({ open, onOpenChange }: GrantEnrollmentDia
           </Button>
         </div>
       </form>
-    </FormDialog>
+    </FormPageLayout>
   );
 }

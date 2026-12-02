@@ -28,10 +28,10 @@ import {
   useProcessLessonVideoMutation,
   usePublishCourseMutation,
 } from '@/features/courses/api/coursesApi';
-import { CourseFormDialog } from '@/features/courses/components/CourseFormDialog';
 import { LessonFormDialog } from '@/features/courses/components/LessonFormDialog';
 import { SectionFormDialog } from '@/features/courses/components/SectionFormDialog';
 import type { CourseLesson, CourseSection, LessonType } from '@/features/courses/types';
+import { useGetQuizzesByCourseQuery } from '@/features/quizzes/api/quizzesApi';
 import { PERMISSIONS } from '@/lib/permissions';
 
 function LessonIcon({ type }: { type: LessonType }) {
@@ -48,6 +48,7 @@ function LessonIcon({ type }: { type: LessonType }) {
 export function CourseDetailPage() {
   const { id = '' } = useParams<{ id: string }>();
   const { data: course, isLoading } = useGetCourseDetailQuery(id, { skip: !id });
+  const { data: courseQuizzes = [] } = useGetQuizzesByCourseQuery(id, { skip: !id });
 
   const [publishCourse, { isLoading: isPublishing }] = usePublishCourseMutation();
   const [deleteSection, { isLoading: isDeletingSection }] = useDeleteSectionMutation();
@@ -55,7 +56,6 @@ export function CourseDetailPage() {
   const [processVideo] = useProcessLessonVideoMutation();
   const [fetchVideoStatus] = useLazyGetLessonVideoStatusQuery();
 
-  const [courseEditOpen, setCourseEditOpen] = useState(false);
   const [sectionDialog, setSectionDialog] = useState<{
     open: boolean;
     section: CourseSection | null;
@@ -146,9 +146,11 @@ export function CourseDetailPage() {
             <PermissionGate
               permission={[PERMISSIONS.COURSES_UPDATE_OWN, PERMISSIONS.COURSES_UPDATE_ANY]}
             >
-              <Button variant="outline" size="sm" onClick={() => setCourseEditOpen(true)}>
-                <Pencil className="h-4 w-4" />
-                Edit Details
+              <Button variant="outline" size="sm" asChild>
+                <Link to={`/courses/${course._id}/edit`}>
+                  <Pencil className="h-4 w-4" />
+                  Edit Details
+                </Link>
               </Button>
             </PermissionGate>
             {course.status !== 'published' && (
@@ -324,12 +326,6 @@ export function CourseDetailPage() {
         </div>
       )}
 
-      <CourseFormDialog
-        open={courseEditOpen}
-        onOpenChange={setCourseEditOpen}
-        course={course}
-      />
-
       <SectionFormDialog
         open={sectionDialog.open}
         onOpenChange={(open) => setSectionDialog((prev) => ({ ...prev, open }))}
@@ -340,9 +336,54 @@ export function CourseDetailPage() {
       <LessonFormDialog
         open={lessonDialog.open}
         onOpenChange={(open) => setLessonDialog((prev) => ({ ...prev, open }))}
+        courseId={course._id}
         sectionId={lessonDialog.sectionId}
         lesson={lessonDialog.lesson}
       />
+
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between">
+          <div>
+            <CardTitle className="text-base">Course &amp; Section Quizzes</CardTitle>
+            <CardDescription>
+              Assessments attached to this course, its sections, or individual lessons.
+            </CardDescription>
+          </div>
+          <PermissionGate permission={PERMISSIONS.QUIZZES_MANAGE_OWN}>
+            <Button size="sm" variant="outline" asChild>
+              <Link to={`/quizzes/new?courseId=${course._id}`}>
+                <Plus className="h-4 w-4" />
+                Add Quiz
+              </Link>
+            </Button>
+          </PermissionGate>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          {courseQuizzes.length === 0 ? (
+            <p className="text-xs text-muted-foreground">No quizzes created for this course yet.</p>
+          ) : (
+            courseQuizzes.map((q) => (
+              <div
+                key={q._id}
+                className="flex items-center justify-between rounded-md border p-3 text-sm"
+              >
+                <div className="flex items-center gap-2">
+                  <HelpCircle className="h-4 w-4 text-amber-500" />
+                  <span className="font-medium">{q.title}</span>
+                  <Badge variant="outline" className="capitalize text-[10px]">
+                    {q.scope ?? (q.lesson_id ? 'lesson' : q.section_id ? 'section' : 'course')}
+                  </Badge>
+                </div>
+                <PermissionGate permission={PERMISSIONS.QUIZZES_MANAGE_OWN}>
+                  <Button variant="ghost" size="sm" asChild>
+                    <Link to={`/quizzes/${q._id}/edit`}>Edit</Link>
+                  </Button>
+                </PermissionGate>
+              </div>
+            ))
+          )}
+        </CardContent>
+      </Card>
 
       <ConfirmDialog
         open={Boolean(deletingSection)}

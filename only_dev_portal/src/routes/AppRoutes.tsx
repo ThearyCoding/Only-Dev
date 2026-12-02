@@ -17,6 +17,9 @@ const DashboardPage = lazy(() =>
 const CoursesListPage = lazy(() =>
   import('@/features/courses/pages/CoursesListPage').then((m) => ({ default: m.CoursesListPage })),
 );
+const CourseFormPage = lazy(() =>
+  import('@/features/courses/pages/CourseFormPage').then((m) => ({ default: m.CourseFormPage })),
+);
 const CourseDetailPage = lazy(() =>
   import('@/features/courses/pages/CourseDetailPage').then((m) => ({
     default: m.CourseDetailPage,
@@ -27,19 +30,38 @@ const CategoriesListPage = lazy(() =>
     default: m.CategoriesListPage,
   })),
 );
+const CategoryFormPage = lazy(() =>
+  import('@/features/categories/pages/CategoryFormPage').then((m) => ({
+    default: m.CategoryFormPage,
+  })),
+);
 const QuizzesListPage = lazy(() =>
   import('@/features/quizzes/pages/QuizzesListPage').then((m) => ({ default: m.QuizzesListPage })),
+);
+const QuizFormPage = lazy(() =>
+  import('@/features/quizzes/pages/QuizFormPage').then((m) => ({ default: m.QuizFormPage })),
 );
 const EnrollmentsListPage = lazy(() =>
   import('@/features/enrollments/pages/EnrollmentsListPage').then((m) => ({
     default: m.EnrollmentsListPage,
   })),
 );
+const GrantEnrollmentPage = lazy(() =>
+  import('@/features/enrollments/pages/GrantEnrollmentPage').then((m) => ({
+    default: m.GrantEnrollmentPage,
+  })),
+);
 const UsersListPage = lazy(() =>
   import('@/features/users/pages/UsersListPage').then((m) => ({ default: m.UsersListPage })),
 );
+const UserManagePage = lazy(() =>
+  import('@/features/users/pages/UserManagePage').then((m) => ({ default: m.UserManagePage })),
+);
 const RolesListPage = lazy(() =>
   import('@/features/roles/pages/RolesListPage').then((m) => ({ default: m.RolesListPage })),
+);
+const RoleFormPage = lazy(() =>
+  import('@/features/roles/pages/RoleFormPage').then((m) => ({ default: m.RoleFormPage })),
 );
 
 function PageLoader() {
@@ -74,7 +96,9 @@ export function AppRoutes() {
                 }
               >
                 <Route path="/courses" element={<CoursesListPage />} />
+                <Route path="/courses/new" element={<CourseFormPage />} />
                 <Route path="/courses/:id" element={<CourseDetailPage />} />
+                <Route path="/courses/:id/edit" element={<CourseFormPage />} />
               </Route>
 
               <Route
@@ -85,6 +109,8 @@ export function AppRoutes() {
                 }
               >
                 <Route path="/categories" element={<CategoriesListPage />} />
+                <Route path="/categories/new" element={<CategoryFormPage />} />
+                <Route path="/categories/:id/edit" element={<CategoryFormPage />} />
               </Route>
 
               <Route
@@ -95,10 +121,13 @@ export function AppRoutes() {
                 }
               >
                 <Route path="/quizzes" element={<QuizzesListPage />} />
+                <Route path="/quizzes/new" element={<QuizFormPage />} />
+                <Route path="/quizzes/:id/edit" element={<QuizFormPage />} />
               </Route>
 
               <Route element={<ProtectedRoute requiredPermissions={[PERMISSIONS.USERS_READ]} />}>
                 <Route path="/users" element={<UsersListPage />} />
+                <Route path="/users/:id/edit" element={<UserManagePage />} />
               </Route>
 
               <Route
@@ -107,10 +136,13 @@ export function AppRoutes() {
                 }
               >
                 <Route path="/enrollments" element={<EnrollmentsListPage />} />
+                <Route path="/enrollments/grant" element={<GrantEnrollmentPage />} />
               </Route>
 
               <Route element={<ProtectedRoute requiredPermissions={[PERMISSIONS.ROLES_READ]} />}>
                 <Route path="/roles" element={<RolesListPage />} />
+                <Route path="/roles/new" element={<RoleFormPage />} />
+                <Route path="/roles/:id/edit" element={<RoleFormPage />} />
               </Route>
             </Route>
           </Route>

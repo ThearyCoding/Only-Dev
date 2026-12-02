@@ -1,6 +1,7 @@
 import type { ColumnDef } from '@tanstack/react-table';
 import { MoreHorizontal, Pencil, Plus, Shield, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { DataTable } from '@/components/shared/DataTable';
@@ -15,7 +16,6 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useDeleteRoleMutation, useGetRolesQuery } from '@/features/roles/api/rolesApi';
-import { RoleFormDialog } from '@/features/roles/components/RoleFormDialog';
 import type { Role } from '@/features/roles/types';
 import { PERMISSIONS } from '@/lib/permissions';
 
@@ -23,19 +23,7 @@ export function RolesListPage() {
   const { data: roles = [], isLoading } = useGetRolesQuery();
   const [deleteRole, { isLoading: isDeleting }] = useDeleteRoleMutation();
 
-  const [formOpen, setFormOpen] = useState(false);
-  const [editingRole, setEditingRole] = useState<Role | null>(null);
   const [deletingRole, setDeletingRole] = useState<Role | null>(null);
-
-  const handleCreate = () => {
-    setEditingRole(null);
-    setFormOpen(true);
-  };
-
-  const handleEdit = (role: Role) => {
-    setEditingRole(role);
-    setFormOpen(true);
-  };
 
   const handleConfirmDelete = async () => {
     if (!deletingRole) return;
@@ -112,9 +100,11 @@ export function RolesListPage() {
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem onClick={() => handleEdit(role)}>
-                    <Pencil className="h-4 w-4" />
-                    Edit permissions
+                  <DropdownMenuItem asChild>
+                    <Link to={`/roles/${role._id}/edit`}>
+                      <Pencil className="h-4 w-4" />
+                      Edit permissions
+                    </Link>
                   </DropdownMenuItem>
                   {!role.is_system && (
                     <DropdownMenuItem
@@ -142,9 +132,11 @@ export function RolesListPage() {
         description="Manage system and custom roles along with granular platform permissions."
         actionPermission={PERMISSIONS.ROLES_MANAGE}
         action={
-          <Button onClick={handleCreate}>
-            <Plus className="h-4 w-4" />
-            Create Role
+          <Button asChild>
+            <Link to="/roles/new">
+              <Plus className="h-4 w-4" />
+              Create Role
+            </Link>
           </Button>
         }
       />
@@ -156,8 +148,6 @@ export function RolesListPage() {
         searchPlaceholder="Filter roles..."
         emptyMessage="No roles found."
       />
-
-      <RoleFormDialog open={formOpen} onOpenChange={setFormOpen} role={editingRole} />
 
       <ConfirmDialog
         open={Boolean(deletingRole)}
