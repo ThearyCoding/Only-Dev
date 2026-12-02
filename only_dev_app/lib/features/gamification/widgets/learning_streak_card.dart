@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:only_dev_app/features/gamification/provider/gamification_provider.dart';
+import 'package:only_dev_app/routes/app_routes.dart';
 
 class LearningStreakCard extends ConsumerWidget {
   const LearningStreakCard({super.key});
@@ -51,6 +53,12 @@ class LearningStreakCard extends ConsumerWidget {
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: colorScheme.onSurfaceVariant,
                       ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.leaderboard_outlined, size: 18),
+                  tooltip: 'Top Learners',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => context.push(RoutesPath.leaderboardScreen),
                 ),
               ],
             ),

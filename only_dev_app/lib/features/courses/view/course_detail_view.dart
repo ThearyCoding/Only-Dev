@@ -454,8 +454,17 @@ class _CourseDetailViewState extends ConsumerState<CourseDetailView> {
           // Instructor Row
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              children: [
+            child: InkWell(
+              borderRadius: BorderRadius.circular(10),
+              onTap: course.adminId.isNotEmpty
+                  ? () => context.push(
+                        '${RoutesPath.instructorProfileScreen}/${course.adminId}',
+                      )
+                  : null,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  children: [
                 AppCircleAvatar(
                   imageUrl: course.instructor?.photoURL,
                   name: course.instructor?.fullName ?? 'Instructor',
@@ -493,7 +502,10 @@ class _CourseDetailViewState extends ConsumerState<CourseDetailView> {
                     ],
                   ),
                 ),
+                const Icon(Icons.chevron_right_rounded, size: 18),
               ],
+            ),
+              ),
             ),
           ),
           const SizedBox(height: 16),

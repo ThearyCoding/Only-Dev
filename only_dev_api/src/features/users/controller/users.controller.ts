@@ -12,6 +12,7 @@ import { UpdateProfileDto, UpdateUserRoleDto, UpdateUserPermissionsDto } from '.
 import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard.js';
 import { DynamicRbacGuard } from '../../../common/guards/roles.guard.js';
 import { CurrentUser, CurrentUserPayload } from '../../../common/decorators/current-user.decorator.js';
+import { Public } from '../../../common/decorators/public.decorator.js';
 import { RequirePermissions } from '../../../common/decorators/permissions.decorator.js';
 
 @Controller('users')
@@ -41,6 +42,12 @@ export class UsersController {
     @Query('search') search?: string,
   ) {
     return this.usersService.findAll({ page, limit, role, search });
+  }
+
+  @Public()
+  @Get('instructors/:id')
+  async getInstructorPublicProfile(@Param('id') id: string) {
+    return this.usersService.getInstructorPublicProfile(id);
   }
 
   @Get(':id')

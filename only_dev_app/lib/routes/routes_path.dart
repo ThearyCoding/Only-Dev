@@ -30,4 +30,6 @@ class RoutesPath {
   static const String savedCoursesScreen = '/saved-courses';
   static const String courseAnnouncementsScreen = '/announcements';
   static const String myQuizAttemptsScreen = '/quiz-attempts';
+  static const String instructorProfileScreen = '/instructor';
+  static const String leaderboardScreen = '/leaderboard';
 }

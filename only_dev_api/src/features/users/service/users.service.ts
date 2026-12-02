@@ -2,9 +2,11 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  Optional,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import mongoose, { Model } from 'mongoose';
+import { Course, CourseDocument } from '../../courses/schemas/course.schema.js';
 import { User, UserDocument } from '../schemas/user.schema.js';
 import { UpdateProfileDto, UpdateUserRoleDto, UpdateUserPermissionsDto } from '../dto/user.dto.js';
 import { RolesService } from '../../roles/service/roles.service.js';
@@ -14,6 +16,9 @@ export class UsersService {
   constructor(
     @InjectModel(User.name) private userModel: Model<UserDocument>,
     private readonly rolesService: RolesService,
+    @Optional()
+    @InjectModel(Course.name)
+    private readonly courseModel?: Model<CourseDocument>,
   ) {}
 
   async findById(id: string): Promise<UserDocument> {
@@ -22,6 +27,43 @@ export class UsersService {
       throw new NotFoundException('User not found');
     }
     return user;
+  }
+
+  async getInstructorPublicProfile(instructorId: string) {
+    const user = await this.userModel
+      .findById(instructorId)
+      .select('fullName headline bio avatarUrl role')
+      .lean()
+      .exec();
+    if (!user) {
+      throw new NotFoundException('Instructor not found');
+    }
+
+    const courses = this.courseModel
+      ? await this.courseModel
+          .find({
+            instructorId: new mongoose.Types.ObjectId(instructorId),
+            status: 'published',
+          })
+          .select('title thumbnailUrl price level enrollmentCounts ratingAverage categoryId')
+          .sort({ enrollmentCounts: -1, createdAt: -1 })
+          .lean()
+          .exec()
+      : [];
+
+    const totalStudents = courses.reduce(
+      (sum, c) => sum + (c.enrollmentCounts || 0),
+      0,
+    );
+
+    return {
+      instructor: user,
+      stats: {
+        totalCourses: courses.length,
+        totalStudents,
+      },
+      courses,
+    };
   }
 
   async findByEmail(email: string, includePassword = false): Promise<UserDocument | null> {

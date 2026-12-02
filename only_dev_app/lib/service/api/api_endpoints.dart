@@ -85,5 +85,9 @@ class ApiEndpoints {
 
   // Gamification (Streaks & Badges)
   static const String myGamification = '/gamification/my';
+  static const String gamificationLeaderboard = '/gamification/leaderboard';
+
+  // Instructor Public Profile
+  static String instructorProfile(String id) => '/users/instructors/$id';
 }
 

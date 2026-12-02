@@ -100,4 +100,15 @@ export class GamificationService {
       })),
     };
   }
+
+  async getLeaderboard(limitInput = 10) {
+    const limit = Math.max(1, Math.min(50, Number(limitInput || 10)));
+    return this.streakModel
+      .find({ totalLessonsCompleted: { $gt: 0 } })
+      .populate('userId', 'fullName avatarUrl')
+      .sort({ totalLessonsCompleted: -1, longestStreakDays: -1 })
+      .limit(limit)
+      .lean()
+      .exec();
+  }
 }

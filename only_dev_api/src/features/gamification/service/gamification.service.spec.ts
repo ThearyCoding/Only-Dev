@@ -73,4 +73,24 @@ describe('GamificationService Unit Tests', () => {
     expect(profile.badges.length).toBeGreaterThanOrEqual(4);
     expect(profile.badges.every((b) => !b.unlocked)).toBe(true);
   });
+
+  it('returns top learners sorted by lessons completed', async () => {
+    mockStreakModel.find = vi.fn().mockReturnValue({
+      populate: () => ({
+        sort: () => ({
+          limit: () => ({
+            lean: () => ({
+              exec: vi.fn().mockResolvedValue([
+                { totalLessonsCompleted: 25, longestStreakDays: 10 },
+              ]),
+            }),
+          }),
+        }),
+      }),
+    });
+
+    const leaders = await service.getLeaderboard(5);
+    expect(leaders).toHaveLength(1);
+    expect(leaders[0].totalLessonsCompleted).toBe(25);
+  });
 });
