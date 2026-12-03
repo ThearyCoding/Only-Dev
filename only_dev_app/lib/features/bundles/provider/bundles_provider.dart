@@ -10,6 +10,7 @@ class BundlesState {
     this.isLoading = false,
     this.enrollingBundleId,
     this.enrolledBundleIds = const {},
+    this.searchQuery = '',
     this.error,
   });
 
@@ -17,7 +18,20 @@ class BundlesState {
   final bool isLoading;
   final String? enrollingBundleId;
   final Set<String> enrolledBundleIds;
+  final String searchQuery;
   final String? error;
+
+  List<BundleModel> get filteredItems {
+    final q = searchQuery.trim().toLowerCase();
+    if (q.isEmpty) return items;
+    return items.where((bundle) {
+      if (bundle.title.toLowerCase().contains(q) ||
+          bundle.description.toLowerCase().contains(q)) {
+        return true;
+      }
+      return bundle.courses.any((c) => c.title.toLowerCase().contains(q));
+    }).toList();
+  }
 
   BundlesState copyWith({
     List<BundleModel>? items,
@@ -25,6 +39,7 @@ class BundlesState {
     String? enrollingBundleId,
     bool clearEnrolling = false,
     Set<String>? enrolledBundleIds,
+    String? searchQuery,
     String? error,
     bool clearError = false,
   }) {
@@ -35,6 +50,7 @@ class BundlesState {
           ? null
           : (enrollingBundleId ?? this.enrollingBundleId),
       enrolledBundleIds: enrolledBundleIds ?? this.enrolledBundleIds,
+      searchQuery: searchQuery ?? this.searchQuery,
       error: clearError ? null : (error ?? this.error),
     );
   }
@@ -122,6 +138,31 @@ class BundlesNotifier extends StateNotifier<BundlesState> {
     } catch (e) {
       state = state.copyWith(clearEnrolling: true, error: e.toString());
       return false;
+    }
+  }
+
+  void setSearchQuery(String query) {
+    state = state.copyWith(searchQuery: query);
+  }
+
+  Future<int?> validatePromoCode(String code) async {
+    final trimmed = code.trim().toUpperCase();
+    if (trimmed.isEmpty) return null;
+    try {
+      final response = await _dio.post(
+        ApiEndpoints.validateCoupon,
+        data: {'code': trimmed},
+      );
+      final body = response.data;
+      final data = body is Map<String, dynamic> ? (body['data'] ?? body) : body;
+      if (data is Map) {
+        final rawDiscount =
+            data['discount_percent'] ?? data['discountPercent'];
+        return int.tryParse(rawDiscount?.toString() ?? '');
+      }
+      return null;
+    } catch (_) {
+      return null;
     }
   }
 }

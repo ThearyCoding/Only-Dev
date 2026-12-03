@@ -19,6 +19,16 @@ class _FakeBundlesNotifier extends StateNotifier<BundlesState>
     );
     return true;
   }
+
+  @override
+  void setSearchQuery(String query) {
+    state = state.copyWith(searchQuery: query);
+  }
+
+  @override
+  Future<int?> validatePromoCode(String code) async {
+    return code.trim().toUpperCase() == 'WELCOME20' ? 20 : null;
+  }
 }
 
 void main() {
@@ -57,6 +67,11 @@ void main() {
     await tester.tap(find.text('Enroll in Bundle'));
     await tester.pumpAndSettle();
     expect(find.text('Confirm Enrollment'), findsOneWidget);
+
+    await tester.enterText(find.byType(EditableText).last, 'WELCOME20');
+    await tester.tap(find.text('Apply'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('20% promo applied'), findsOneWidget);
 
     await tester.tap(find.text('Confirm Enrollment'));
     await tester.pumpAndSettle();

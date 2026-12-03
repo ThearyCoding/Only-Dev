@@ -19,36 +19,50 @@ class BundlesScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Learning Paths'),
       ),
-      body: RefreshIndicator(
-        onRefresh: notifier.loadBundles,
-        child: state.isLoading && state.items.isEmpty
-            ? const Center(child: CircularProgressIndicator())
-            : state.items.isEmpty
-                ? ListView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.all(24),
-                    children: [
-                      const SizedBox(height: 100),
-                      Icon(
-                        Icons.layers_outlined,
-                        size: 64,
-                        color: colorScheme.primary,
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'No Learning Paths Available',
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
-                    ],
-                  )
-                : ListView.separated(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.all(16),
-                    itemCount: state.items.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 12),
-                    itemBuilder: (context, index) {
-                      final bundle = state.items[index];
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            child: AppTextField(
+              hintText: 'Search learning paths or courses...',
+              prefixIconData: Icons.search,
+              onChanged: notifier.setSearchQuery,
+            ),
+          ),
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: notifier.loadBundles,
+              child: state.isLoading && state.items.isEmpty
+                  ? const Center(child: CircularProgressIndicator())
+                  : state.filteredItems.isEmpty
+                      ? ListView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: const EdgeInsets.all(24),
+                          children: [
+                            const SizedBox(height: 100),
+                            Icon(
+                              Icons.layers_outlined,
+                              size: 64,
+                              color: colorScheme.primary,
+                            ),
+                            const SizedBox(height: 16),
+                            Text(
+                              state.searchQuery.trim().isNotEmpty
+                                  ? 'No matching learning paths'
+                                  : 'No Learning Paths Available',
+                              textAlign: TextAlign.center,
+                              style: Theme.of(context).textTheme.titleLarge,
+                            ),
+                          ],
+                        )
+                      : ListView.separated(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: const EdgeInsets.all(16),
+                          itemCount: state.filteredItems.length,
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(height: 12),
+                          itemBuilder: (context, index) {
+                            final bundle = state.filteredItems[index];
                       return Card(
                         elevation: 0,
                         shape: RoundedRectangleBorder(
@@ -193,6 +207,9 @@ class BundlesScreen extends ConsumerWidget {
                       );
                     },
                   ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -203,60 +220,119 @@ class BundlesScreen extends ConsumerWidget {
     BundlesNotifier notifier,
   ) async {
     final couponController = TextEditingController();
+    int? appliedDiscount;
+    bool isCheckingCoupon = false;
+    String? couponError;
+
     final confirmed = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       builder: (sheetContext) {
-        return Padding(
-          padding: EdgeInsets.fromLTRB(
-            20,
-            20,
-            20,
-            20 + MediaQuery.of(sheetContext).viewInsets.bottom,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Enroll in ${bundle.title}',
-                style: Theme.of(sheetContext)
-                    .textTheme
-                    .titleMedium
-                    ?.copyWith(fontWeight: FontWeight.bold),
+        return StatefulBuilder(
+          builder: (sheetContext, setSheetState) {
+            final discountedPrice = appliedDiscount != null
+                ? (bundle.price * (1 - appliedDiscount! / 100))
+                : bundle.price;
+            return Padding(
+              padding: EdgeInsets.fromLTRB(
+                20,
+                20,
+                20,
+                20 + MediaQuery.of(sheetContext).viewInsets.bottom,
               ),
-              const SizedBox(height: 6),
-              Text(
-                '${bundle.courses.length} courses · \$${bundle.price.toStringAsFixed(2)}',
-                style: Theme.of(sheetContext).textTheme.bodyMedium,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Enroll in ${bundle.title}',
+                    style: Theme.of(sheetContext)
+                        .textTheme
+                        .titleMedium
+                        ?.copyWith(fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    appliedDiscount != null
+                        ? '${bundle.courses.length} courses · \$${discountedPrice.toStringAsFixed(2)} ($appliedDiscount% promo applied)'
+                        : '${bundle.courses.length} courses · \$${bundle.price.toStringAsFixed(2)}',
+                    style: Theme.of(sheetContext).textTheme.bodyMedium,
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(
+                        child: AppTextField(
+                          controller: couponController,
+                          labelText: 'Promo Code (Optional)',
+                          hintText: 'e.g. WELCOME20',
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      OutlinedButton(
+                        onPressed: isCheckingCoupon
+                            ? null
+                            : () async {
+                                setSheetState(() {
+                                  isCheckingCoupon = true;
+                                  couponError = null;
+                                });
+                                final discount = await notifier
+                                    .validatePromoCode(couponController.text);
+                                setSheetState(() {
+                                  isCheckingCoupon = false;
+                                  if (discount != null) {
+                                    appliedDiscount = discount;
+                                  } else {
+                                    appliedDiscount = null;
+                                    couponError = 'Invalid promo code';
+                                  }
+                                });
+                              },
+                        child: Text(isCheckingCoupon ? '...' : 'Apply'),
+                      ),
+                    ],
+                  ),
+                  if (couponError != null) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      couponError!,
+                      style: TextStyle(
+                        color: Theme.of(sheetContext).colorScheme.error,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      onPressed: () => Navigator.of(sheetContext).pop(true),
+                      child: const Text('Confirm Enrollment'),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 14),
-              AppTextField(
-                controller: couponController,
-                labelText: 'Promo Code (Optional)',
-                hintText: 'e.g. WELCOME20',
-              ),
-              const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: () => Navigator.of(sheetContext).pop(true),
-                  child: const Text('Confirm Enrollment'),
-                ),
-              ),
-            ],
-          ),
+            );
+          },
         );
       },
     );
 
     if (confirmed != true) {
-      couponController.dispose();
+      Future<void>.delayed(
+        const Duration(milliseconds: 400),
+        couponController.dispose,
+      );
       return;
     }
 
     final code = couponController.text.trim();
-    couponController.dispose();
+    Future<void>.delayed(
+      const Duration(milliseconds: 400),
+      couponController.dispose,
+    );
     final ok = await notifier.enrollBundle(
       bundle.id,
       couponCode: code.isEmpty ? null : code,
