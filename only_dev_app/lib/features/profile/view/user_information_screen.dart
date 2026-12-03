@@ -598,6 +598,12 @@ class _UserInformationScreenState extends ConsumerState<UserInformationScreen> {
               subtitle: 'Review your quiz scores and pass history',
               onTap: () => context.push(RoutesPath.myQuizAttemptsScreen),
             ),
+            ProfileMenuItem(
+              icon: Icons.layers_outlined,
+              title: 'Learning Paths',
+              subtitle: 'Explore curated course bundles and save',
+              onTap: () => context.push(RoutesPath.bundlesScreen),
+            ),
           ],
         ),
         const SizedBox(height: 16),

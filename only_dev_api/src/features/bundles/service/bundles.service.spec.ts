@@ -55,4 +55,36 @@ describe('BundlesService Unit Tests', () => {
       NotFoundException,
     );
   });
+
+  it('throws NotFoundException when enrolling in unpublished or missing bundle', async () => {
+    mockBundleModel.findById.mockReturnValue({
+      lean: () => ({ exec: vi.fn().mockResolvedValue({ _id: bundleId, isPublished: false }) }),
+    });
+
+    await expect(
+      service.enrollBundle(bundleId, new mongoose.Types.ObjectId().toString()),
+    ).rejects.toThrow(NotFoundException);
+  });
+
+  it('enrolls user into every course in a published bundle', async () => {
+    const secondCourseId = new mongoose.Types.ObjectId().toString();
+    mockBundleModel.findById.mockReturnValue({
+      lean: () => ({
+        exec: vi.fn().mockResolvedValue({
+          _id: bundleId,
+          title: 'Full-Stack Mobile Track',
+          price: 79,
+          isPublished: true,
+          courseIds: [courseId, secondCourseId],
+        }),
+      }),
+    });
+
+    const result = await service.enrollBundle(
+      bundleId,
+      new mongoose.Types.ObjectId().toString(),
+    );
+    expect(result.enrolledCount).toBe(2);
+    expect(result.enrolledCourseIds).toEqual([courseId, secondCourseId]);
+  });
 });

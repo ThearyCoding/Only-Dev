@@ -109,6 +109,74 @@ class BundlesScreen extends ConsumerWidget {
                                     ),
                                 ],
                               ),
+                              if (bundle.courses.isNotEmpty) ...[
+                                const SizedBox(height: 8),
+                                ...bundle.courses.map(
+                                  (course) => Padding(
+                                    padding: const EdgeInsets.only(bottom: 4),
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          Icons.check_circle_outline,
+                                          size: 16,
+                                          color: colorScheme.primary,
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Expanded(
+                                          child: Text(
+                                            course.title,
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .bodySmall,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                              const SizedBox(height: 12),
+                              SizedBox(
+                                width: double.infinity,
+                                child: FilledButton.icon(
+                                  onPressed: state.enrollingBundleId ==
+                                              bundle.id ||
+                                          state.enrolledBundleIds
+                                              .contains(bundle.id)
+                                      ? null
+                                      : () async {
+                                          final ok = await notifier
+                                              .enrollBundle(bundle.id);
+                                          if (!context.mounted) return;
+                                          ScaffoldMessenger.of(context)
+                                              .showSnackBar(
+                                            SnackBar(
+                                              content: Text(
+                                                ok
+                                                    ? 'Enrolled in ${bundle.title}'
+                                                    : 'Failed to enroll in bundle',
+                                              ),
+                                            ),
+                                          );
+                                        },
+                                  icon: Icon(
+                                    state.enrolledBundleIds.contains(bundle.id)
+                                        ? Icons.check
+                                        : Icons.school_outlined,
+                                    size: 18,
+                                  ),
+                                  label: Text(
+                                    state.enrollingBundleId == bundle.id
+                                        ? 'Enrolling...'
+                                        : state.enrolledBundleIds
+                                                .contains(bundle.id)
+                                            ? 'Enrolled'
+                                            : 'Enroll in Bundle',
+                                  ),
+                                ),
+                              ),
                             ],
                           ),
                         ),

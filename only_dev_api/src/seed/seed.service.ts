@@ -17,6 +17,7 @@ import { Announcement, AnnouncementDocument } from '../features/announcements/sc
 import { Coupon, CouponDocument } from '../features/coupons/schemas/coupon.schema.js';
 import { Bookmark, BookmarkDocument } from '../features/bookmarks/schemas/bookmark.schema.js';
 import { LearningStreak, LearningStreakDocument } from '../features/gamification/schemas/learning-streak.schema.js';
+import { Bundle, BundleDocument } from '../features/bundles/schemas/bundle.schema.js';
 import { RedisService } from '../common/redis/redis.service.js';
 import { RolesService } from '../features/roles/service/roles.service.js';
 import {
@@ -72,6 +73,7 @@ export class SeedService {
     @Optional() @InjectModel(Coupon.name) private readonly couponModel?: Model<CouponDocument>,
     @Optional() @InjectModel(Bookmark.name) private readonly bookmarkModel?: Model<BookmarkDocument>,
     @Optional() @InjectModel(LearningStreak.name) private readonly streakModel?: Model<LearningStreakDocument>,
+    @Optional() @InjectModel(Bundle.name) private readonly bundleModel?: Model<BundleDocument>,
   ) {}
 
   async runSeed(): Promise<SeedResult> {
@@ -495,6 +497,38 @@ export class SeedService {
               lastActivityDate: today,
               totalLessonsCompleted: 9,
               unlockedBadges: ['first_lesson', 'streak_3'],
+            },
+            { upsert: true, new: true },
+          );
+        }
+      }
+
+      const seededCourseIds = Array.from(courseMap.values());
+      if (this.bundleModel && seededCourseIds.length >= 2) {
+        await this.bundleModel.findOneAndUpdate(
+          { title: 'Full-Stack Mobile Track' },
+          {
+            title: 'Full-Stack Mobile Track',
+            description:
+              'Master cross-platform mobile apps and scalable REST APIs together.',
+            courseIds: seededCourseIds.slice(0, 2),
+            price: 79,
+            discountPercent: 25,
+            isPublished: true,
+          },
+          { upsert: true, new: true },
+        );
+        if (seededCourseIds.length >= 3) {
+          await this.bundleModel.findOneAndUpdate(
+            { title: 'Engineering Foundations Path' },
+            {
+              title: 'Engineering Foundations Path',
+              description:
+                'Complete path covering architecture, state management, and deployment.',
+              courseIds: seededCourseIds.slice(0, 3),
+              price: 99,
+              discountPercent: 30,
+              isPublished: true,
             },
             { upsert: true, new: true },
           );

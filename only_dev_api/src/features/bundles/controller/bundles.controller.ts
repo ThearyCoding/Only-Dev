@@ -58,6 +58,14 @@ export class BundlesController {
     return this.bundlesService.togglePublish(id, user.userId);
   }
 
+  @Post(':id/enroll')
+  async enrollBundle(
+    @Param('id') id: string,
+    @CurrentUser() user: CurrentUserPayload,
+  ) {
+    return this.bundlesService.enrollBundle(id, user.userId);
+  }
+
   @Delete(':id')
   @RequirePermissions('courses:publish')
   async remove(

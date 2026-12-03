@@ -2,6 +2,7 @@ import { Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import mongoose, { Model } from 'mongoose';
 import { AuditService } from '../../audit/service/audit.service.js';
+import { EnrollmentsService } from '../../enrollments/service/enrollments.service.js';
 import { CreateBundleDto } from '../dto/bundle.dto.js';
 import { Bundle, BundleDocument } from '../schemas/bundle.schema.js';
 
@@ -11,6 +12,7 @@ export class BundlesService {
     @InjectModel(Bundle.name)
     private readonly bundleModel: Model<BundleDocument>,
     @Optional() private readonly auditService?: AuditService,
+    @Optional() private readonly enrollmentsService?: EnrollmentsService,
   ) {}
 
   async listPublic() {
@@ -82,6 +84,45 @@ export class BundlesService {
       summary: `${saved.isPublished ? 'Published' : 'Unpublished'} bundle "${saved.title}"`,
     });
     return saved;
+  }
+
+  async enrollBundle(id: string, userId: string) {
+    const bundle = await this.bundleModel.findById(id).lean().exec();
+    if (!bundle || !bundle.isPublished) {
+      throw new NotFoundException('Bundle not found');
+    }
+
+    const enrolledCourseIds: string[] = [];
+    const courseIds = (bundle.courseIds ?? []).map((cid) => cid.toString());
+    for (let idx = 0; idx < courseIds.length; idx += 1) {
+      const courseId = courseIds[idx];
+      if (this.enrollmentsService) {
+        await this.enrollmentsService.enroll(userId, {
+          courseId,
+          enrollmentType: bundle.price === 0 ? 'free' : 'paid',
+          pricePaid: {
+            amount: idx === 0 ? bundle.price : 0,
+            currency: 'USD',
+            paymentMethod: 'bundle',
+          },
+        });
+      }
+      enrolledCourseIds.push(courseId);
+    }
+
+    await this.auditService?.log({
+      actorId: userId,
+      action: 'bundle.enrolled',
+      resourceType: 'bundle',
+      resourceId: id,
+      summary: `Enrolled in bundle "${bundle.title}" (${enrolledCourseIds.length} courses)`,
+    });
+
+    return {
+      bundleId: id,
+      enrolledCourseIds,
+      enrolledCount: enrolledCourseIds.length,
+    };
   }
 
   async remove(id: string, actorId?: string) {

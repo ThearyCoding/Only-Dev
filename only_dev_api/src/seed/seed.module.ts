@@ -18,6 +18,7 @@ import { Announcement, AnnouncementSchema } from '../features/announcements/sche
 import { Coupon, CouponSchema } from '../features/coupons/schemas/coupon.schema.js';
 import { Bookmark, BookmarkSchema } from '../features/bookmarks/schemas/bookmark.schema.js';
 import { LearningStreak, LearningStreakSchema } from '../features/gamification/schemas/learning-streak.schema.js';
+import { Bundle, BundleSchema } from '../features/bundles/schemas/bundle.schema.js';
 import { RolesModule } from '../features/roles/roles.module.js';
 import { RedisModule } from '../common/redis/redis.module.js';
 import { SeedService } from './seed.service.js';
@@ -41,6 +42,7 @@ import { SeedController } from './seed.controller.js';
       { name: Coupon.name, schema: CouponSchema },
       { name: Bookmark.name, schema: BookmarkSchema },
       { name: LearningStreak.name, schema: LearningStreakSchema },
+      { name: Bundle.name, schema: BundleSchema },
     ]),
     RolesModule,
     RedisModule,

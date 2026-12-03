@@ -8,22 +8,33 @@ class BundlesState {
   const BundlesState({
     this.items = const [],
     this.isLoading = false,
+    this.enrollingBundleId,
+    this.enrolledBundleIds = const {},
     this.error,
   });
 
   final List<BundleModel> items;
   final bool isLoading;
+  final String? enrollingBundleId;
+  final Set<String> enrolledBundleIds;
   final String? error;
 
   BundlesState copyWith({
     List<BundleModel>? items,
     bool? isLoading,
+    String? enrollingBundleId,
+    bool clearEnrolling = false,
+    Set<String>? enrolledBundleIds,
     String? error,
     bool clearError = false,
   }) {
     return BundlesState(
       items: items ?? this.items,
       isLoading: isLoading ?? this.isLoading,
+      enrollingBundleId: clearEnrolling
+          ? null
+          : (enrollingBundleId ?? this.enrollingBundleId),
+      enrolledBundleIds: enrolledBundleIds ?? this.enrolledBundleIds,
       error: clearError ? null : (error ?? this.error),
     );
   }
@@ -55,6 +66,21 @@ class BundlesNotifier extends StateNotifier<BundlesState> {
       state = state.copyWith(items: parsed, isLoading: false);
     } catch (e) {
       state = state.copyWith(isLoading: false, error: e.toString());
+    }
+  }
+
+  Future<bool> enrollBundle(String bundleId) async {
+    state = state.copyWith(enrollingBundleId: bundleId, clearError: true);
+    try {
+      await _dio.post(ApiEndpoints.enrollBundle(bundleId));
+      state = state.copyWith(
+        clearEnrolling: true,
+        enrolledBundleIds: {...state.enrolledBundleIds, bundleId},
+      );
+      return true;
+    } catch (e) {
+      state = state.copyWith(clearEnrolling: true, error: e.toString());
+      return false;
     }
   }
 }
