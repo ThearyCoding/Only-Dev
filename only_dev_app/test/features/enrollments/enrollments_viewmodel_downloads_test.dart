@@ -74,4 +74,12 @@ void main() {
     await model.loadDownloadedVideos();
     expect(() => model.downloadedVideos.add('x.mp4'), throwsUnsupportedError);
   });
+
+  test('deleting a non-existent file does not throw and keeps existing files',
+      () async {
+    File('${dir.path}/keep-me.mp4').writeAsStringSync('x');
+    await model.loadDownloadedVideos();
+    await model.deleteDownloadedVideo('missing.mp4');
+    expect(model.downloadedVideos, {'keep-me.mp4'});
+  });
 }

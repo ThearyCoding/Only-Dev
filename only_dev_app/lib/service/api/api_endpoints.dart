@@ -97,5 +97,8 @@ class ApiEndpoints {
   // Course Bundles
   static const String bundles = '/bundles';
   static String enrollBundle(String id) => '/bundles/$id/enroll';
+
+  // Payments
+  static const String createPaymentIntent = '/payments/intent';
 }
 
