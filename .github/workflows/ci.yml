@@ -1,0 +1,60 @@
+name: Only Dev Monorepo CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  api-ci:
+    name: NestJS API (only_dev_api)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: only_dev_api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: only_dev_api/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+  portal-ci:
+    name: React Portal (only_dev_portal)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: only_dev_portal
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: only_dev_portal/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run build
+
+  flutter-ci:
+    name: Flutter App (only_dev_app)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: only_dev_app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter test

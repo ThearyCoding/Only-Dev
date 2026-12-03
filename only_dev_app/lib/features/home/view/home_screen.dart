@@ -94,6 +94,13 @@ class HomePageState extends ConsumerState<HomePage>
         ),
         actions: [
           IconButton(
+            tooltip: 'Learning Paths',
+            splashRadius: 20,
+            padding: EdgeInsets.zero,
+            icon: const Icon(Icons.layers_outlined, color: Colors.grey),
+            onPressed: () => context.push(RoutesPath.bundlesScreen),
+          ),
+          IconButton(
             tooltip: localizations.notifications,
             splashRadius: 20,
             padding: EdgeInsets.zero,

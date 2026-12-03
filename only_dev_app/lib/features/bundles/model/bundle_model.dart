@@ -4,12 +4,14 @@ class BundleCourseItem {
     required this.title,
     this.thumbnailUrl,
     this.level,
+    this.categoryId,
   });
 
   final String id;
   final String title;
   final String? thumbnailUrl;
   final String? level;
+  final String? categoryId;
 
   factory BundleCourseItem.fromMap(Map<String, dynamic> map) {
     return BundleCourseItem(
@@ -18,6 +20,7 @@ class BundleCourseItem {
       thumbnailUrl:
           (map['thumbnail_url'] ?? map['thumbnailUrl'])?.toString(),
       level: map['level']?.toString(),
+      categoryId: (map['category_id'] ?? map['categoryId'])?.toString(),
     );
   }
 }

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:only_dev_app/features/bundles/provider/bundles_provider.dart';
+import 'package:only_dev_app/routes/app_routes.dart';
 
 class BundlesScreen extends ConsumerWidget {
   const BundlesScreen({super.key});
@@ -112,27 +114,43 @@ class BundlesScreen extends ConsumerWidget {
                               if (bundle.courses.isNotEmpty) ...[
                                 const SizedBox(height: 8),
                                 ...bundle.courses.map(
-                                  (course) => Padding(
-                                    padding: const EdgeInsets.only(bottom: 4),
-                                    child: Row(
-                                      children: [
-                                        Icon(
-                                          Icons.check_circle_outline,
-                                          size: 16,
-                                          color: colorScheme.primary,
-                                        ),
-                                        const SizedBox(width: 6),
-                                        Expanded(
-                                          child: Text(
-                                            course.title,
-                                            style: Theme.of(context)
-                                                .textTheme
-                                                .bodySmall,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
+                                  (course) => InkWell(
+                                    borderRadius: BorderRadius.circular(8),
+                                    onTap: () => context.push(
+                                      RoutesPath.detailCourseScreen,
+                                      extra: {
+                                        'categoryId': course.categoryId ?? 'all',
+                                        'courseId': course.id,
+                                      },
+                                    ),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                          vertical: 4),
+                                      child: Row(
+                                        children: [
+                                          Icon(
+                                            Icons.check_circle_outline,
+                                            size: 16,
+                                            color: colorScheme.primary,
                                           ),
-                                        ),
-                                      ],
+                                          const SizedBox(width: 6),
+                                          Expanded(
+                                            child: Text(
+                                              course.title,
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .bodySmall,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                          Icon(
+                                            Icons.chevron_right,
+                                            size: 16,
+                                            color: colorScheme.onSurfaceVariant,
+                                          ),
+                                        ],
+                                      ),
                                     ),
                                   ),
                                 ),

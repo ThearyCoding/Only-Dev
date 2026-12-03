@@ -18,7 +18,7 @@ export class BundlesService {
   async listPublic() {
     return this.bundleModel
       .find({ isPublished: true })
-      .populate('courseIds', 'title thumbnailUrl price level')
+      .populate('courseIds', 'title thumbnailUrl price level categoryId')
       .sort({ createdAt: -1 })
       .lean()
       .exec();
