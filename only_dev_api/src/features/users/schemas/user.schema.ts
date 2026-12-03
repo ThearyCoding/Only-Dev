@@ -27,6 +27,21 @@ export class SocialLinksSub {
   youtube?: string;
 }
 
+@Schema({ _id: false })
+export class NotificationPreferencesSub {
+  @Prop({ default: true })
+  announcements: boolean;
+
+  @Prop({ default: true })
+  discussionReplies: boolean;
+
+  @Prop({ default: true })
+  promotions: boolean;
+
+  @Prop({ default: true })
+  quizReminders: boolean;
+}
+
 @Schema({ timestamps: true })
 export class User {
   @Prop({ required: true, unique: true, lowercase: true, trim: true })
@@ -64,6 +79,17 @@ export class User {
 
   @Prop({ type: SocialLinksSub, default: {} })
   socialLinks: SocialLinksSub;
+
+  @Prop({
+    type: NotificationPreferencesSub,
+    default: () => ({
+      announcements: true,
+      discussionReplies: true,
+      promotions: true,
+      quizReminders: true,
+    }),
+  })
+  notificationPreferences: NotificationPreferencesSub;
 
   @Prop({ default: true })
   isActive: boolean;

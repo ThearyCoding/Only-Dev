@@ -13,6 +13,7 @@ import 'package:only_dev_app/features/common/view/error_screen.dart';
 import 'package:only_dev_app/features/announcements/view/course_announcements_screen.dart';
 import 'package:only_dev_app/features/bookmarks/view/saved_courses_screen.dart';
 import 'package:only_dev_app/features/gamification/view/leaderboard_screen.dart';
+import 'package:only_dev_app/features/notifications/view/notification_preferences_screen.dart';
 import 'package:only_dev_app/features/profile/view/instructor_profile_screen.dart';
 import 'package:only_dev_app/features/quizzes/view/my_quiz_attempts_screen.dart';
 import 'package:only_dev_app/features/certificates/view/my_certificates_screen.dart';
@@ -270,6 +271,11 @@ class AppRoutes {
           name: RoutesPath.leaderboardScreen,
           path: RoutesPath.leaderboardScreen,
           builder: (context, state) => const LeaderboardScreen(),
+        ),
+        GoRoute(
+          name: RoutesPath.notificationPreferencesScreen,
+          path: RoutesPath.notificationPreferencesScreen,
+          builder: (context, state) => const NotificationPreferencesScreen(),
         ),
         GoRoute(
           name: RoutesPath.instructorProfileScreen,

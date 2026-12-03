@@ -32,4 +32,5 @@ class RoutesPath {
   static const String myQuizAttemptsScreen = '/quiz-attempts';
   static const String instructorProfileScreen = '/instructor';
   static const String leaderboardScreen = '/leaderboard';
+  static const String notificationPreferencesScreen = '/notification-preferences';
 }

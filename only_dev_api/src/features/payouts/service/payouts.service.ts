@@ -157,4 +157,46 @@ export class PayoutsService {
     });
     return saved;
   }
+
+  async exportCsv(
+    query: { status?: string },
+    userId: string,
+    userRole: string,
+  ): Promise<string> {
+    const { payouts } = await this.listPayouts(
+      { page: 1, limit: 1000, status: query.status },
+      userId,
+      userRole,
+    );
+
+    const escapeCsv = (val: unknown): string => {
+      const str = String(val ?? '');
+      if (/[",\n\r]/.test(str)) {
+        return `"${str.replace(/"/g, '""')}"`;
+      }
+      return str;
+    };
+
+    const header = [
+      'Date',
+      'Instructor',
+      'Email',
+      'Amount USD',
+      'Method',
+      'Status',
+      'Notes',
+    ].join(',');
+
+    const rows = payouts.map((p: any) => [
+      escapeCsv(p.createdAt ? new Date(p.createdAt).toISOString() : ''),
+      escapeCsv(p.instructorId?.fullName ?? ''),
+      escapeCsv(p.instructorId?.email ?? ''),
+      escapeCsv(Number(p.amountUsd ?? 0).toFixed(2)),
+      escapeCsv(p.paymentMethod ?? ''),
+      escapeCsv(p.status ?? ''),
+      escapeCsv(p.notes ?? ''),
+    ].join(','));
+
+    return [header, ...rows].join('\n');
+  }
 }

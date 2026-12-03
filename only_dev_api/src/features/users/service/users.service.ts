@@ -8,7 +8,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import mongoose, { Model } from 'mongoose';
 import { Course, CourseDocument } from '../../courses/schemas/course.schema.js';
 import { User, UserDocument } from '../schemas/user.schema.js';
-import { UpdateProfileDto, UpdateUserRoleDto, UpdateUserPermissionsDto } from '../dto/user.dto.js';
+import { UpdateProfileDto, UpdateUserRoleDto, UpdateUserPermissionsDto, UpdateNotificationPreferencesDto } from '../dto/user.dto.js';
 import { RolesService } from '../../roles/service/roles.service.js';
 
 @Injectable()
@@ -105,6 +105,48 @@ export class UsersService {
 
     await user.save();
     return this.findById(userId);
+  }
+
+  async getNotificationPreferences(userId: string) {
+    const user = await this.userModel
+      .findById(userId)
+      .select('notificationPreferences')
+      .lean()
+      .exec();
+    if (!user) throw new NotFoundException('User not found');
+
+    return {
+      announcements: user.notificationPreferences?.announcements ?? true,
+      discussionReplies: user.notificationPreferences?.discussionReplies ?? true,
+      promotions: user.notificationPreferences?.promotions ?? true,
+      quizReminders: user.notificationPreferences?.quizReminders ?? true,
+    };
+  }
+
+  async updateNotificationPreferences(
+    userId: string,
+    dto: UpdateNotificationPreferencesDto,
+  ) {
+    const user = await this.userModel.findById(userId);
+    if (!user) throw new NotFoundException('User not found');
+
+    const current = user.notificationPreferences ?? {
+      announcements: true,
+      discussionReplies: true,
+      promotions: true,
+      quizReminders: true,
+    };
+
+    user.notificationPreferences = {
+      announcements: dto.announcements ?? current.announcements ?? true,
+      discussionReplies:
+        dto.discussionReplies ?? current.discussionReplies ?? true,
+      promotions: dto.promotions ?? current.promotions ?? true,
+      quizReminders: dto.quizReminders ?? current.quizReminders ?? true,
+    };
+
+    await user.save();
+    return user.notificationPreferences;
   }
 
   async updateUserRole(targetUserId: string, dto: UpdateUserRoleDto): Promise<UserDocument> {

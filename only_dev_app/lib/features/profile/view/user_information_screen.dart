@@ -10,6 +10,7 @@ import 'package:only_dev_app/core/providers/app_providers.dart';
 import 'package:only_dev_app/features/profile/widgets/profile_header_card.dart';
 import 'package:only_dev_app/features/profile/widgets/profile_menu_group.dart';
 import 'package:only_dev_app/features/profile/widgets/profile_menu_item.dart';
+import 'package:only_dev_app/theme/app_palette.dart';
 import 'package:only_dev_app/features/profile/widgets/profile_stats_card.dart';
 import 'package:only_dev_app/features/settings/provider/language_provider.dart';
 import 'package:only_dev_app/features/settings/provider/theme_provider.dart';
@@ -106,8 +107,7 @@ class _UserInformationScreenState extends ConsumerState<UserInformationScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      backgroundColor:
-          isDark ? const Color(0xFF1E293B) : Theme.of(context).cardColor,
+      backgroundColor: AppPalette.of(context).card,
       builder: (context) {
         return SafeArea(
           child: Padding(
@@ -208,7 +208,7 @@ class _UserInformationScreenState extends ConsumerState<UserInformationScreen> {
           style: TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.bold,
-            color: isDark ? Colors.white : const Color(0xFF0F172A),
+            color: AppPalette.of(context).textPrimary,
           ),
         ),
         actions: [
@@ -218,7 +218,7 @@ class _UserInformationScreenState extends ConsumerState<UserInformationScreen> {
               themeProvider.currentTheme == ThemeMode.dark
                   ? Icons.light_mode_rounded
                   : Icons.dark_mode_rounded,
-              color: isDark ? Colors.amber : const Color(0xFF475569),
+              color: AppPalette.of(context).icon,
               size: 22,
             ),
             onPressed: () {
@@ -227,7 +227,11 @@ class _UserInformationScreenState extends ConsumerState<UserInformationScreen> {
           ),
           IconButton(
             tooltip: localization.editProfile,
-            icon: const Icon(CupertinoIcons.pencil, size: 20),
+            icon: Icon(
+              CupertinoIcons.pencil,
+              size: 20,
+              color: AppPalette.of(context).icon,
+            ),
             onPressed: () async {
               if (currentUser != null) {
                 userProviderState.setUserData(currentUser);
@@ -315,6 +319,7 @@ class _UserInformationScreenState extends ConsumerState<UserInformationScreen> {
     required CustomizeThemeProvider themeProvider,
     required LanguageProvider languageProvider,
   }) {
+    final palette = AppPalette.of(context);
     return ListView(
       controller: _scrollController,
       physics: const AlwaysScrollableScrollPhysics(),
@@ -323,27 +328,7 @@ class _UserInformationScreenState extends ConsumerState<UserInformationScreen> {
         // Guest Welcome Card
         Container(
           padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: isDark
-                  ? [const Color(0xFF1E293B), const Color(0xFF0F172A)]
-                  : [const Color(0xFFEFF6FF), Colors.white],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(
-              color: isDark ? const Color(0xFF334155) : const Color(0xFFBFDBFE),
-              width: 1,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.05),
-                blurRadius: 16,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
+          decoration: palette.cardDecoration(radius: 20),
           child: Column(
             children: [
               Container(
@@ -351,16 +336,12 @@ class _UserInformationScreenState extends ConsumerState<UserInformationScreen> {
                 height: 72,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: const Color(0xFF3B82F6).withValues(alpha: 0.15),
-                  border: Border.all(
-                    color: const Color(0xFF3B82F6).withValues(alpha: 0.3),
-                    width: 2,
-                  ),
+                  color: palette.accentSoft,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.person_outline_rounded,
                   size: 40,
-                  color: Color(0xFF3B82F6),
+                  color: palette.accent,
                 ),
               ),
               const SizedBox(height: 16),
@@ -369,7 +350,7 @@ class _UserInformationScreenState extends ConsumerState<UserInformationScreen> {
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
-                  color: isDark ? Colors.white : const Color(0xFF0F172A),
+                  color: palette.textPrimary,
                 ),
               ),
               const SizedBox(height: 8),
@@ -379,7 +360,7 @@ class _UserInformationScreenState extends ConsumerState<UserInformationScreen> {
                 style: TextStyle(
                   fontSize: 13,
                   height: 1.4,
-                  color: isDark ? Colors.white70 : const Color(0xFF64748B),
+                  color: palette.textSecondary,
                 ),
               ),
               const SizedBox(height: 20),
@@ -394,7 +375,7 @@ class _UserInformationScreenState extends ConsumerState<UserInformationScreen> {
                     style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF3B82F6),
+                    backgroundColor: palette.accent,
                     foregroundColor: Colors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
@@ -413,7 +394,6 @@ class _UserInformationScreenState extends ConsumerState<UserInformationScreen> {
           items: [
             ProfileMenuItem(
               icon: CupertinoIcons.person,
-              iconColor: const Color(0xFF3B82F6),
               title: localization.editProfile,
               subtitle: 'Update your name, headline and bio',
               onTap: () async {
@@ -429,7 +409,6 @@ class _UserInformationScreenState extends ConsumerState<UserInformationScreen> {
             ),
             ProfileMenuItem(
               icon: Icons.video_library_outlined,
-              iconColor: const Color(0xFF8B5CF6),
               title: localization.myCourses,
               subtitle: 'Access your enrolled courses and progress',
               onTap: () async {
@@ -445,7 +424,6 @@ class _UserInformationScreenState extends ConsumerState<UserInformationScreen> {
             ),
             ProfileMenuItem(
               icon: Icons.workspace_premium_outlined,
-              iconColor: const Color(0xFF10B981),
               title: 'My Certificates',
               subtitle: 'View and copy your earned course certificates',
               onTap: () async {
@@ -461,7 +439,6 @@ class _UserInformationScreenState extends ConsumerState<UserInformationScreen> {
             ),
             ProfileMenuItem(
               icon: Icons.favorite_border_rounded,
-              iconColor: const Color(0xFFEF4444),
               title: 'Saved Courses',
               subtitle: 'View your bookmarked courses and wishlist',
               onTap: () async {
@@ -477,7 +454,6 @@ class _UserInformationScreenState extends ConsumerState<UserInformationScreen> {
             ),
             ProfileMenuItem(
               icon: Icons.quiz_outlined,
-              iconColor: const Color(0xFF0EA5E9),
               title: 'My Quiz Attempts',
               subtitle: 'Review your quiz scores and pass history',
               onTap: () async {
@@ -502,12 +478,11 @@ class _UserInformationScreenState extends ConsumerState<UserInformationScreen> {
               icon: isDark
                   ? Icons.dark_mode_rounded
                   : Icons.light_mode_rounded,
-              iconColor: const Color(0xFFF59E0B),
               title: 'Dark Mode',
               subtitle: isDark ? 'Dark theme enabled' : 'Light theme enabled',
               trailing: Switch.adaptive(
                 value: isDark,
-                activeTrackColor: const Color(0xFFF59E0B),
+                activeTrackColor: AppPalette.of(context).accent,
                 onChanged: (value) {
                   themeProvider.switchTheme();
                 },
@@ -518,35 +493,10 @@ class _UserInformationScreenState extends ConsumerState<UserInformationScreen> {
             ),
             ProfileMenuItem(
               icon: Icons.translate_rounded,
-              iconColor: const Color(0xFF06B6D4),
               title: localization.chooseLanguage,
               subtitle: 'Selected: ${languageProvider.locale.languageCode == 'km' ? localization.khmer : localization.english}',
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 8, vertical: 3),
-                    margin: const EdgeInsets.only(right: 8),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF06B6D4).withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      languageProvider.locale.languageCode.toUpperCase(),
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF06B6D4),
-                      ),
-                    ),
-                  ),
-                  Icon(
-                    Icons.arrow_forward_ios_rounded,
-                    size: 14,
-                    color: isDark ? Colors.white30 : Colors.grey.shade400,
-                  ),
-                ],
+              trailing: ProfileBadgeTrailing(
+                badge: languageProvider.locale.languageCode.toUpperCase(),
               ),
               onTap: () =>
                   context.pushNamed(RoutesPath.languageSelectionScreen),
@@ -560,7 +510,6 @@ class _UserInformationScreenState extends ConsumerState<UserInformationScreen> {
           items: [
             ProfileMenuItem(
               icon: Icons.info_outline_rounded,
-              iconColor: const Color(0xFF6366F1),
               title: 'About Only Dev',
               subtitle: 'Version 1.0.0 (Build 2026)',
               onTap: () => _showAboutDialog(context, isDark),
@@ -613,7 +562,6 @@ class _UserInformationScreenState extends ConsumerState<UserInformationScreen> {
           items: [
             ProfileMenuItem(
               icon: CupertinoIcons.person,
-              iconColor: const Color(0xFF3B82F6),
               title: localization.editProfile,
               subtitle: 'Update your name, headline and bio',
               onTap: () {
@@ -623,56 +571,29 @@ class _UserInformationScreenState extends ConsumerState<UserInformationScreen> {
             ),
             ProfileMenuItem(
               icon: Icons.video_library_outlined,
-              iconColor: const Color(0xFF8B5CF6),
               title: localization.myCourses,
               subtitle: 'Access your enrolled courses and progress',
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (enrolledCoursesCount > 0)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 3),
-                      margin: const EdgeInsets.only(right: 8),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF8B5CF6).withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        '$enrolledCoursesCount active',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF8B5CF6),
-                        ),
-                      ),
-                    ),
-                  Icon(
-                    Icons.arrow_forward_ios_rounded,
-                    size: 14,
-                    color: isDark ? Colors.white30 : Colors.grey.shade400,
-                  ),
-                ],
+              trailing: ProfileBadgeTrailing(
+                badge: enrolledCoursesCount > 0
+                    ? '$enrolledCoursesCount active'
+                    : null,
               ),
               onTap: () => context.push(RoutesPath.myCoursesScreen),
             ),
             ProfileMenuItem(
               icon: Icons.workspace_premium_outlined,
-              iconColor: const Color(0xFF10B981),
               title: 'My Certificates',
               subtitle: 'View and copy your earned course certificates',
               onTap: () => context.push(RoutesPath.myCertificatesScreen),
             ),
             ProfileMenuItem(
               icon: Icons.favorite_border_rounded,
-              iconColor: const Color(0xFFEF4444),
               title: 'Saved Courses',
               subtitle: 'View your bookmarked courses and wishlist',
               onTap: () => context.push(RoutesPath.savedCoursesScreen),
             ),
             ProfileMenuItem(
               icon: Icons.quiz_outlined,
-              iconColor: const Color(0xFF0EA5E9),
               title: 'My Quiz Attempts',
               subtitle: 'Review your quiz scores and pass history',
               onTap: () => context.push(RoutesPath.myQuizAttemptsScreen),
@@ -689,12 +610,11 @@ class _UserInformationScreenState extends ConsumerState<UserInformationScreen> {
               icon: isDark
                   ? Icons.dark_mode_rounded
                   : Icons.light_mode_rounded,
-              iconColor: const Color(0xFFF59E0B),
               title: 'Dark Mode',
               subtitle: isDark ? 'Dark theme enabled' : 'Light theme enabled',
               trailing: Switch.adaptive(
                 value: isDark,
-                activeTrackColor: const Color(0xFFF59E0B),
+                activeTrackColor: AppPalette.of(context).accent,
                 onChanged: (value) {
                   themeProvider.switchTheme();
                 },
@@ -705,49 +625,22 @@ class _UserInformationScreenState extends ConsumerState<UserInformationScreen> {
             ),
             ProfileMenuItem(
               icon: Icons.translate_rounded,
-              iconColor: const Color(0xFF06B6D4),
               title: localization.chooseLanguage,
               subtitle: 'Selected: $languageName',
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 8, vertical: 3),
-                    margin: const EdgeInsets.only(right: 8),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF06B6D4).withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      languageProvider.locale.languageCode.toUpperCase(),
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF06B6D4),
-                      ),
-                    ),
-                  ),
-                  Icon(
-                    Icons.arrow_forward_ios_rounded,
-                    size: 14,
-                    color: isDark ? Colors.white30 : Colors.grey.shade400,
-                  ),
-                ],
+              trailing: ProfileBadgeTrailing(
+                badge: languageProvider.locale.languageCode.toUpperCase(),
               ),
               onTap: () =>
                   context.pushNamed(RoutesPath.languageSelectionScreen),
             ),
             ProfileMenuItem(
               icon: Icons.notifications_none_rounded,
-              iconColor: const Color(0xFFEC4899),
               title: localization.notifications,
               subtitle: 'Notification permissions and alerts',
               onTap: () => context.push(RoutesPath.isEnableNotifications),
             ),
             ProfileMenuItem(
               icon: Icons.settings_outlined,
-              iconColor: const Color(0xFF64748B),
               title: localization.settings,
               subtitle: 'General application settings',
               onTap: () => context.push(RoutesPath.settingscreen),
@@ -761,8 +654,14 @@ class _UserInformationScreenState extends ConsumerState<UserInformationScreen> {
           title: 'Support & Legal',
           items: [
             ProfileMenuItem(
+              icon: Icons.notifications_active_outlined,
+              title: 'Notification Preferences',
+              subtitle: 'Manage announcements, Q&A, and promo alerts',
+              onTap: () =>
+                  context.push(RoutesPath.notificationPreferencesScreen),
+            ),
+            ProfileMenuItem(
               icon: Icons.info_outline_rounded,
-              iconColor: const Color(0xFF6366F1),
               title: 'About Only Dev',
               subtitle: 'Version 1.0.0 (Build 2026)',
               onTap: () => _showAboutDialog(context, isDark),
@@ -776,7 +675,6 @@ class _UserInformationScreenState extends ConsumerState<UserInformationScreen> {
           items: [
             ProfileMenuItem(
               icon: Icons.logout_rounded,
-              iconColor: Colors.redAccent,
               title: localization.logOut,
               subtitle: 'Sign out from this device',
               isDestructive: true,

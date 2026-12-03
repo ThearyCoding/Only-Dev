@@ -89,5 +89,9 @@ class ApiEndpoints {
 
   // Instructor Public Profile
   static String instructorProfile(String id) => '/users/instructors/$id';
+
+  // Notification Preferences
+  static const String notificationPreferences =
+      '/users/me/notification-preferences';
 }
 

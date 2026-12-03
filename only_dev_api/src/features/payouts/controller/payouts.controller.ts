@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Query, Res, UseGuards } from '@nestjs/common';
+import type { Response } from 'express';
 import { CurrentUser, CurrentUserPayload } from '../../../common/decorators/current-user.decorator.js';
 import { RequirePermissions } from '../../../common/decorators/permissions.decorator.js';
 import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard.js';
@@ -15,6 +16,19 @@ export class PayoutsController {
   @RequirePermissions('courses:create')
   async getSummary(@CurrentUser() user: CurrentUserPayload) {
     return this.payoutsService.getEarningsSummary(user.userId, user.role);
+  }
+
+  @Get('export/csv')
+  @RequirePermissions('courses:create')
+  async exportPayoutsCsv(
+    @CurrentUser() user: CurrentUserPayload,
+    @Res() res: Response,
+    @Query('status') status?: string,
+  ) {
+    const csv = await this.payoutsService.exportCsv({ status }, user.userId, user.role);
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="payouts.csv"');
+    res.send(csv);
   }
 
   @Get()

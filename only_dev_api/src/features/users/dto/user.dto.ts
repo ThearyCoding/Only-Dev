@@ -44,6 +44,24 @@ export class UpdateUserRoleDto {
   role: string; // Any valid system or custom role
 }
 
+export class UpdateNotificationPreferencesDto {
+  @IsBoolean()
+  @IsOptional()
+  announcements?: boolean;
+
+  @IsBoolean()
+  @IsOptional()
+  discussionReplies?: boolean;
+
+  @IsBoolean()
+  @IsOptional()
+  promotions?: boolean;
+
+  @IsBoolean()
+  @IsOptional()
+  quizReminders?: boolean;
+}
+
 export class UpdateUserPermissionsDto {
   @IsArray()
   @IsString({ each: true })

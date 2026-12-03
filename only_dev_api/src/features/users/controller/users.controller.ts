@@ -8,7 +8,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { UsersService } from '../service/users.service.js';
-import { UpdateProfileDto, UpdateUserRoleDto, UpdateUserPermissionsDto } from '../dto/user.dto.js';
+import { UpdateProfileDto, UpdateUserRoleDto, UpdateUserPermissionsDto, UpdateNotificationPreferencesDto } from '../dto/user.dto.js';
 import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard.js';
 import { DynamicRbacGuard } from '../../../common/guards/roles.guard.js';
 import { CurrentUser, CurrentUserPayload } from '../../../common/decorators/current-user.decorator.js';
@@ -31,6 +31,19 @@ export class UsersController {
     @Body() dto: UpdateProfileDto,
   ) {
     return this.usersService.updateProfile(user.userId, dto);
+  }
+
+  @Get('me/notification-preferences')
+  async getMyNotificationPreferences(@CurrentUser() user: CurrentUserPayload) {
+    return this.usersService.getNotificationPreferences(user.userId);
+  }
+
+  @Patch('me/notification-preferences')
+  async updateMyNotificationPreferences(
+    @CurrentUser() user: CurrentUserPayload,
+    @Body() dto: UpdateNotificationPreferencesDto,
+  ) {
+    return this.usersService.updateNotificationPreferences(user.userId, dto);
   }
 
   @Get()

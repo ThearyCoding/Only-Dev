@@ -79,4 +79,25 @@ describe('UsersService Instructor Profile Unit Tests', () => {
     expect(result.stats.totalStudents).toBe(200);
     expect(result.courses).toHaveLength(2);
   });
+
+  it('updates notification preferences while preserving existing flags', async () => {
+    const userDoc: any = {
+      notificationPreferences: {
+        announcements: true,
+        discussionReplies: true,
+        promotions: true,
+        quizReminders: true,
+      },
+      save: vi.fn().mockResolvedValue(true),
+    };
+    mockUserModel.findById.mockResolvedValue(userDoc);
+
+    const updated = await service.updateNotificationPreferences(instructorId, {
+      promotions: false,
+    });
+
+    expect(updated.promotions).toBe(false);
+    expect(updated.announcements).toBe(true);
+    expect(userDoc.save).toHaveBeenCalledTimes(1);
+  });
 });

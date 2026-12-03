@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Clock,
   DollarSign,
+  Download,
   MoreHorizontal,
   Plus,
   Wallet,
@@ -12,6 +13,7 @@ import {
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
+import { useAppSelector } from '@/app/hooks';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { DataTable } from '@/components/shared/DataTable';
 import { PageHeader } from '@/components/shared/PageHeader';
@@ -42,8 +44,10 @@ import type { PayoutRecord } from '@/features/payouts/types';
 import { PERMISSIONS } from '@/lib/permissions';
 
 export function PayoutsListPage() {
+  const accessToken = useAppSelector((state) => state.auth.accessToken);
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState('ALL');
+  const [isExporting, setIsExporting] = useState(false);
   const [actionTarget, setActionTarget] = useState<{
     payout: PayoutRecord;
     nextStatus: 'approved' | 'paid' | 'rejected';
@@ -57,6 +61,32 @@ export function PayoutsListPage() {
   });
 
   const [updateStatus, { isLoading: isUpdating }] = useUpdatePayoutStatusMutation();
+
+  const handleExportCsv = async () => {
+    setIsExporting(true);
+    try {
+      const baseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000/api/v1';
+      const qs = statusFilter !== 'ALL' ? `?status=${encodeURIComponent(statusFilter)}` : '';
+      const res = await fetch(`${baseUrl}/payouts/export/csv${qs}`, {
+        headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
+      });
+      if (!res.ok) throw new Error('Export failed');
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'payouts.csv';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      toast.success('Exported payouts.csv');
+    } catch {
+      toast.error('Failed to export payouts CSV');
+    } finally {
+      setIsExporting(false);
+    }
+  };
 
   const handleConfirmAction = async () => {
     if (!actionTarget) return;
@@ -173,12 +203,18 @@ export function PayoutsListPage() {
         description="Track course earnings (80% instructor share) and manage payout requests."
         actionPermission={PERMISSIONS.COURSES_CREATE}
         action={
-          <Button asChild>
-            <Link to="/payouts/request">
-              <Plus className="h-4 w-4" />
-              Request Payout
-            </Link>
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" onClick={handleExportCsv} disabled={isExporting}>
+              <Download className="h-4 w-4" />
+              {isExporting ? 'Exporting...' : 'Export CSV'}
+            </Button>
+            <Button asChild>
+              <Link to="/payouts/request">
+                <Plus className="h-4 w-4" />
+                Request Payout
+              </Link>
+            </Button>
+          </div>
         }
       />
 
