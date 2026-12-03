@@ -93,4 +93,16 @@ describe('GamificationService Unit Tests', () => {
     expect(leaders).toHaveLength(1);
     expect(leaders[0].totalLessonsCompleted).toBe(25);
   });
+
+  it('unlocks a custom milestone badge id via $addToSet', async () => {
+    mockStreakModel.findOneAndUpdate = vi.fn().mockReturnValue({
+      exec: vi.fn().mockResolvedValue({
+        unlockedBadges: ['learning_path_completed'],
+      }),
+    });
+
+    const res = await service.unlockBadge(userId, 'learning_path_completed');
+    expect(mockStreakModel.findOneAndUpdate).toHaveBeenCalled();
+    expect(res.unlockedBadges).toContain('learning_path_completed');
+  });
 });

@@ -70,7 +70,7 @@ class LearningStreakCard extends ConsumerWidget {
                 children: unlockedBadges
                     .map(
                       (b) => Chip(
-                        avatar: const Icon(Icons.emoji_events_rounded, size: 16),
+                        avatar: Icon(_iconForBadge(b.id), size: 16),
                         label: Text(b.title),
                         visualDensity: VisualDensity.compact,
                       ),
@@ -82,5 +82,17 @@ class LearningStreakCard extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  IconData _iconForBadge(String id) {
+    switch (id) {
+      case 'learning_path_completed':
+        return Icons.layers_rounded;
+      case 'streak_3':
+      case 'streak_7':
+        return Icons.local_fire_department_rounded;
+      default:
+        return Icons.emoji_events_rounded;
+    }
   }
 }
