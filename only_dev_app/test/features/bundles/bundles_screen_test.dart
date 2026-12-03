@@ -77,4 +77,47 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Enrolled'), findsOneWidget);
   });
+
+  testWidgets('BundlesScreen filters learning paths by search query',
+      (tester) async {
+    const mobileBundle = BundleModel(
+      id: 'b1',
+      title: 'Full-Stack Mobile Track',
+      description: 'Flutter + NestJS',
+      price: 79.0,
+      courses: [BundleCourseItem(id: 'c1', title: 'Flutter')],
+    );
+    const cloudBundle = BundleModel(
+      id: 'b2',
+      title: 'Cloud Architecture Path',
+      description: 'Docker + Kubernetes',
+      price: 99.0,
+      courses: [BundleCourseItem(id: 'c3', title: 'Kubernetes')],
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          bundlesProvider.overrideWith(
+            (ref) => _FakeBundlesNotifier(
+              const BundlesState(items: [mobileBundle, cloudBundle]),
+            ),
+          ),
+        ],
+        child: const MaterialApp(home: BundlesScreen()),
+      ),
+    );
+
+    expect(find.text('Full-Stack Mobile Track'), findsOneWidget);
+    expect(find.text('Cloud Architecture Path'), findsOneWidget);
+
+    await tester.enterText(find.byType(EditableText).first, 'Kubernetes');
+    await tester.pumpAndSettle();
+    expect(find.text('Cloud Architecture Path'), findsOneWidget);
+    expect(find.text('Full-Stack Mobile Track'), findsNothing);
+
+    await tester.enterText(find.byType(EditableText).first, 'nonexistent');
+    await tester.pumpAndSettle();
+    expect(find.text('No matching learning paths'), findsOneWidget);
+  });
 }

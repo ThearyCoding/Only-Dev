@@ -11,6 +11,11 @@ export const BADGE_DEFINITIONS = [
   { id: 'streak_3', title: '3-Day Streak', description: 'Learned 3 days in a row' },
   { id: 'streak_7', title: 'Week Warrior', description: 'Learned 7 days in a row' },
   { id: 'lessons_10', title: 'Dedicated Learner', description: 'Completed 10 lessons' },
+  {
+    id: 'learning_path_completed',
+    title: 'Path Finisher',
+    description: 'Completed every course in a Learning Path',
+  },
 ];
 
 @Injectable()
@@ -79,6 +84,20 @@ export class GamificationService {
 
     streak.unlockedBadges = this.evaluateBadges(streak);
     return streak.save();
+  }
+
+  async unlockBadge(userId: string, badgeId: string) {
+    const userObjId = new mongoose.Types.ObjectId(userId);
+    return this.streakModel
+      .findOneAndUpdate(
+        { userId: userObjId },
+        {
+          $setOnInsert: { userId: userObjId },
+          $addToSet: { unlockedBadges: badgeId },
+        },
+        { upsert: true, new: true },
+      )
+      .exec();
   }
 
   async getMyProfile(userId: string) {

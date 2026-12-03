@@ -16,6 +16,7 @@ import { NotificationsService } from '../../../common/notifications/notification
 import { DevicesService } from '../../devices/service/devices.service.js';
 import { CouponsService } from '../../coupons/service/coupons.service.js';
 import { GamificationService } from '../../gamification/service/gamification.service.js';
+import { Bundle, BundleDocument } from '../../bundles/schemas/bundle.schema.js';
 
 @Injectable()
 export class EnrollmentsService {
@@ -30,6 +31,9 @@ export class EnrollmentsService {
     @Optional() private readonly auditService?: AuditService,
     @Optional() private readonly couponsService?: CouponsService,
     @Optional() private readonly gamificationService?: GamificationService,
+    @Optional()
+    @InjectModel(Bundle.name)
+    private readonly bundleModel?: Model<BundleDocument>,
   ) {}
 
   async enroll(userId: string, dto: CreateEnrollmentDto): Promise<EnrollmentDocument> {
@@ -278,7 +282,32 @@ export class EnrollmentsService {
       progress.completedAt = new Date();
     }
 
-    return progress.save();
+    const savedProgress = await progress.save();
+
+    if (savedProgress.isCompleted && this.bundleModel && this.gamificationService) {
+      const bundles = await this.bundleModel
+        .find({ isPublished: true, courseIds: courseObjId })
+        .lean()
+        .exec();
+      for (const bundle of bundles) {
+        const ids = bundle.courseIds ?? [];
+        if (ids.length === 0) continue;
+        const completedInBundle = await this.progressModel.countDocuments({
+          userId: userObjId,
+          courseId: { $in: ids },
+          isCompleted: true,
+        });
+        if (completedInBundle >= ids.length) {
+          await this.gamificationService.unlockBadge(
+            userId,
+            'learning_path_completed',
+          );
+          break;
+        }
+      }
+    }
+
+    return savedProgress;
   }
 
   async findAllForAdmin(query: {
