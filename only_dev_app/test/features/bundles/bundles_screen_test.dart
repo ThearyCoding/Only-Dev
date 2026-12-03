@@ -13,7 +13,7 @@ class _FakeBundlesNotifier extends StateNotifier<BundlesState>
   Future<void> loadBundles() async {}
 
   @override
-  Future<bool> enrollBundle(String bundleId) async {
+  Future<bool> enrollBundle(String bundleId, {String? couponCode}) async {
     state = state.copyWith(
       enrolledBundleIds: {...state.enrolledBundleIds, bundleId},
     );
@@ -55,6 +55,10 @@ void main() {
     expect(find.text('Enroll in Bundle'), findsOneWidget);
 
     await tester.tap(find.text('Enroll in Bundle'));
+    await tester.pumpAndSettle();
+    expect(find.text('Confirm Enrollment'), findsOneWidget);
+
+    await tester.tap(find.text('Confirm Enrollment'));
     await tester.pumpAndSettle();
     expect(find.text('Enrolled'), findsOneWidget);
   });

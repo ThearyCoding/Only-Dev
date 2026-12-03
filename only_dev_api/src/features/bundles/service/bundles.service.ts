@@ -2,6 +2,7 @@ import { Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import mongoose, { Model } from 'mongoose';
 import { AuditService } from '../../audit/service/audit.service.js';
+import { CouponsService } from '../../coupons/service/coupons.service.js';
 import { EnrollmentsService } from '../../enrollments/service/enrollments.service.js';
 import { CreateBundleDto, UpdateBundleDto } from '../dto/bundle.dto.js';
 import { Bundle, BundleDocument } from '../schemas/bundle.schema.js';
@@ -13,6 +14,7 @@ export class BundlesService {
     private readonly bundleModel: Model<BundleDocument>,
     @Optional() private readonly auditService?: AuditService,
     @Optional() private readonly enrollmentsService?: EnrollmentsService,
+    @Optional() private readonly couponsService?: CouponsService,
   ) {}
 
   async listPublic() {
@@ -125,22 +127,36 @@ export class BundlesService {
     return saved;
   }
 
-  async enrollBundle(id: string, userId: string) {
+  async enrollBundle(id: string, userId: string, couponCode?: string) {
     const bundle = await this.bundleModel.findById(id).lean().exec();
     if (!bundle || !bundle.isPublished) {
       throw new NotFoundException('Bundle not found');
     }
 
-    const enrolledCourseIds: string[] = [];
     const courseIds = (bundle.courseIds ?? []).map((cid) => cid.toString());
+    let finalAmount = bundle.price;
+    let discountApplied = 0;
+
+    if (couponCode && couponCode.trim().length > 0 && this.couponsService) {
+      const applied = await this.couponsService.applyAndIncrement(
+        couponCode,
+        courseIds[0] ?? '',
+      );
+      discountApplied = applied.discountPercent;
+      finalAmount = Number(
+        (finalAmount * (1 - applied.discountPercent / 100)).toFixed(2),
+      );
+    }
+
+    const enrolledCourseIds: string[] = [];
     for (let idx = 0; idx < courseIds.length; idx += 1) {
       const courseId = courseIds[idx];
       if (this.enrollmentsService) {
         await this.enrollmentsService.enroll(userId, {
           courseId,
-          enrollmentType: bundle.price === 0 ? 'free' : 'paid',
+          enrollmentType: finalAmount === 0 ? 'free' : 'paid',
           pricePaid: {
-            amount: idx === 0 ? bundle.price : 0,
+            amount: idx === 0 ? finalAmount : 0,
             currency: 'USD',
             paymentMethod: 'bundle',
           },
@@ -149,18 +165,24 @@ export class BundlesService {
       enrolledCourseIds.push(courseId);
     }
 
+    await this.bundleModel
+      .updateOne({ _id: bundle._id }, { $inc: { enrolledCount: 1 } })
+      .exec?.();
+
     await this.auditService?.log({
       actorId: userId,
       action: 'bundle.enrolled',
       resourceType: 'bundle',
       resourceId: id,
-      summary: `Enrolled in bundle "${bundle.title}" (${enrolledCourseIds.length} courses)`,
+      summary: `Enrolled in bundle "${bundle.title}" (${enrolledCourseIds.length} courses, $${finalAmount})`,
     });
 
     return {
       bundleId: id,
       enrolledCourseIds,
       enrolledCount: enrolledCourseIds.length,
+      finalAmount,
+      discountApplied,
     };
   }
 

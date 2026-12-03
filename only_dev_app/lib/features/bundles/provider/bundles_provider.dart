@@ -104,10 +104,16 @@ class BundlesNotifier extends StateNotifier<BundlesState> {
     }
   }
 
-  Future<bool> enrollBundle(String bundleId) async {
+  Future<bool> enrollBundle(String bundleId, {String? couponCode}) async {
     state = state.copyWith(enrollingBundleId: bundleId, clearError: true);
     try {
-      await _dio.post(ApiEndpoints.enrollBundle(bundleId));
+      final trimmed = couponCode?.trim().toUpperCase();
+      await _dio.post(
+        ApiEndpoints.enrollBundle(bundleId),
+        data: {
+          if (trimmed != null && trimmed.isNotEmpty) 'coupon_code': trimmed,
+        },
+      );
       state = state.copyWith(
         clearEnrolling: true,
         enrolledBundleIds: {...state.enrolledBundleIds, bundleId},

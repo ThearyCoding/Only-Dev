@@ -13,6 +13,7 @@ export interface BundleRecord {
   price: number;
   discount_percent: number;
   is_published: boolean;
+  enrolled_count?: number;
   created_at: string;
 }
 

@@ -22,6 +22,9 @@ describe('BundlesService Unit Tests', () => {
     MockBundleModel.findById = vi.fn();
     MockBundleModel.countDocuments = vi.fn();
     MockBundleModel.deleteOne = vi.fn();
+    MockBundleModel.updateOne = vi
+      .fn()
+      .mockReturnValue({ exec: vi.fn().mockResolvedValue({}) });
 
     mockBundleModel = MockBundleModel;
 

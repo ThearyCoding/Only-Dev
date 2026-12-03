@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:only_dev_app/features/bundles/model/bundle_model.dart';
 import 'package:only_dev_app/features/bundles/provider/bundles_provider.dart';
 import 'package:only_dev_app/routes/app_routes.dart';
+import 'package:only_dev_app/widgets/app_widgets/app_textfield_widget.dart';
 
 class BundlesScreen extends ConsumerWidget {
   const BundlesScreen({super.key});
@@ -164,21 +166,11 @@ class BundlesScreen extends ConsumerWidget {
                                           state.enrolledBundleIds
                                               .contains(bundle.id)
                                       ? null
-                                      : () async {
-                                          final ok = await notifier
-                                              .enrollBundle(bundle.id);
-                                          if (!context.mounted) return;
-                                          ScaffoldMessenger.of(context)
-                                              .showSnackBar(
-                                            SnackBar(
-                                              content: Text(
-                                                ok
-                                                    ? 'Enrolled in ${bundle.title}'
-                                                    : 'Failed to enroll in bundle',
-                                              ),
-                                            ),
-                                          );
-                                        },
+                                      : () => _showCheckoutSheet(
+                                            context,
+                                            bundle,
+                                            notifier,
+                                          ),
                                   icon: Icon(
                                     state.enrolledBundleIds.contains(bundle.id)
                                         ? Icons.check
@@ -201,6 +193,80 @@ class BundlesScreen extends ConsumerWidget {
                       );
                     },
                   ),
+      ),
+    );
+  }
+
+  Future<void> _showCheckoutSheet(
+    BuildContext context,
+    BundleModel bundle,
+    BundlesNotifier notifier,
+  ) async {
+    final couponController = TextEditingController();
+    final confirmed = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) {
+        return Padding(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            20,
+            20,
+            20 + MediaQuery.of(sheetContext).viewInsets.bottom,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Enroll in ${bundle.title}',
+                style: Theme.of(sheetContext)
+                    .textTheme
+                    .titleMedium
+                    ?.copyWith(fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                '${bundle.courses.length} courses · \$${bundle.price.toStringAsFixed(2)}',
+                style: Theme.of(sheetContext).textTheme.bodyMedium,
+              ),
+              const SizedBox(height: 14),
+              AppTextField(
+                controller: couponController,
+                labelText: 'Promo Code (Optional)',
+                hintText: 'e.g. WELCOME20',
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: () => Navigator.of(sheetContext).pop(true),
+                  child: const Text('Confirm Enrollment'),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+
+    if (confirmed != true) {
+      couponController.dispose();
+      return;
+    }
+
+    final code = couponController.text.trim();
+    couponController.dispose();
+    final ok = await notifier.enrollBundle(
+      bundle.id,
+      couponCode: code.isEmpty ? null : code,
+    );
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          ok ? 'Enrolled in ${bundle.title}' : 'Failed to enroll in bundle',
+        ),
       ),
     );
   }

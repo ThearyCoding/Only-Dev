@@ -28,6 +28,9 @@ export class Bundle {
 
   @Prop({ default: true, index: true })
   isPublished: boolean;
+
+  @Prop({ default: 0, min: 0 })
+  enrolledCount: number;
 }
 
 export const BundleSchema = SchemaFactory.createForClass(Bundle);

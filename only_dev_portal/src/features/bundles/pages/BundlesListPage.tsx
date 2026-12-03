@@ -77,6 +77,24 @@ export function BundlesListPage() {
       ),
     },
     {
+      accessorKey: 'enrolled_count',
+      header: 'Enrollments',
+      cell: ({ row }) => {
+        const count = Number(row.original.enrolled_count ?? 0);
+        const revenue = count * Number(row.original.price ?? 0);
+        return (
+          <div className="text-sm">
+            <span className="font-medium">{count}</span>
+            {revenue > 0 && (
+              <span className="ml-1.5 text-xs text-muted-foreground">
+                (${revenue.toFixed(0)})
+              </span>
+            )}
+          </div>
+        );
+      },
+    },
+    {
       accessorKey: 'is_published',
       header: 'Status',
       cell: ({ row }) => (

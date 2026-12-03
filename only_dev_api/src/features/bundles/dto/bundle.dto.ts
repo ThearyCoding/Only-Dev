@@ -86,3 +86,9 @@ export class UpdateBundleDto {
   @IsBoolean()
   isPublished?: boolean;
 }
+
+export class EnrollBundleDto {
+  @IsOptional()
+  @IsString()
+  couponCode?: string;
+}

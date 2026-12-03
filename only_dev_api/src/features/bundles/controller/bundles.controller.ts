@@ -17,7 +17,11 @@ import { RequirePermissions } from '../../../common/decorators/permissions.decor
 import { Public } from '../../../common/decorators/public.decorator.js';
 import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard.js';
 import { DynamicRbacGuard } from '../../../common/guards/roles.guard.js';
-import { CreateBundleDto, UpdateBundleDto } from '../dto/bundle.dto.js';
+import {
+  CreateBundleDto,
+  EnrollBundleDto,
+  UpdateBundleDto,
+} from '../dto/bundle.dto.js';
 import { BundlesService } from '../service/bundles.service.js';
 
 @Controller('bundles')
@@ -77,9 +81,10 @@ export class BundlesController {
   @Post(':id/enroll')
   async enrollBundle(
     @Param('id') id: string,
+    @Body() dto: EnrollBundleDto,
     @CurrentUser() user: CurrentUserPayload,
   ) {
-    return this.bundlesService.enrollBundle(id, user.userId);
+    return this.bundlesService.enrollBundle(id, user.userId, dto?.couponCode);
   }
 
   @Delete(':id')
