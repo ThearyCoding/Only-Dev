@@ -47,3 +47,42 @@ export class CreateBundleDto {
   @IsBoolean()
   isPublished?: boolean;
 }
+
+export class UpdateBundleDto {
+  @IsOptional()
+  @IsString()
+  @MinLength(3)
+  @MaxLength(160)
+  title?: string;
+
+  @IsOptional()
+  @IsString()
+  @MinLength(3)
+  @MaxLength(1000)
+  description?: string;
+
+  @IsOptional()
+  @IsString()
+  thumbnailUrl?: string;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMinSize(1)
+  @IsMongoId({ each: true })
+  courseIds?: string[];
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  price?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(90)
+  discountPercent?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  isPublished?: boolean;
+}

@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { FormPageLayout } from '@/components/shared/FormPageLayout';
 import { Button } from '@/components/ui/button';
@@ -8,10 +8,16 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { useCreateBundleMutation } from '@/features/bundles/api/bundlesApi';
+import {
+  useCreateBundleMutation,
+  useGetBundleByIdQuery,
+  useUpdateBundleMutation,
+} from '@/features/bundles/api/bundlesApi';
 import { useGetManageCoursesQuery } from '@/features/courses/api/coursesApi';
 
 export function BundleFormPage() {
+  const { id } = useParams<{ id: string }>();
+  const isEdit = Boolean(id);
   const navigate = useNavigate();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -19,8 +25,22 @@ export function BundleFormPage() {
   const [discountPercent, setDiscountPercent] = useState('20');
   const [selectedCourseIds, setSelectedCourseIds] = useState<string[]>([]);
 
+  const { data: existingBundle } = useGetBundleByIdQuery(id!, { skip: !id });
   const { data: coursesData } = useGetManageCoursesQuery({ page: 1, limit: 100 });
-  const [createBundle, { isLoading }] = useCreateBundleMutation();
+  const [createBundle, { isLoading: isCreating }] = useCreateBundleMutation();
+  const [updateBundle, { isLoading: isUpdating }] = useUpdateBundleMutation();
+  const isLoading = isCreating || isUpdating;
+
+  useEffect(() => {
+    if (!existingBundle) return;
+    setTitle(existingBundle.title ?? '');
+    setDescription(existingBundle.description ?? '');
+    setPrice(String(existingBundle.price ?? 0));
+    setDiscountPercent(String(existingBundle.discount_percent ?? 0));
+    setSelectedCourseIds(
+      (existingBundle.course_ids ?? []).map((course) => course._id),
+    );
+  }, [existingBundle]);
 
   const toggleCourse = (id: string) => {
     setSelectedCourseIds((prev) =>
@@ -36,24 +56,29 @@ export function BundleFormPage() {
     }
 
     try {
-      await createBundle({
+      const payload = {
         title: title.trim(),
         description: description.trim(),
         courseIds: selectedCourseIds,
         price: Number(price) || 0,
         discountPercent: Number(discountPercent) || 0,
-        isPublished: true,
-      }).unwrap();
-      toast.success(`Created bundle "${title.trim()}"`);
+      };
+      if (isEdit && id) {
+        await updateBundle({ id, body: payload }).unwrap();
+        toast.success(`Updated bundle "${title.trim()}"`);
+      } else {
+        await createBundle({ ...payload, isPublished: true }).unwrap();
+        toast.success(`Created bundle "${title.trim()}"`);
+      }
       navigate('/bundles');
     } catch {
-      toast.error('Failed to create bundle');
+      toast.error(isEdit ? 'Failed to update bundle' : 'Failed to create bundle');
     }
   };
 
   return (
     <FormPageLayout
-      title="Create Course Bundle"
+      title={isEdit ? 'Edit Course Bundle' : 'Create Course Bundle'}
       description="Combine multiple courses into a curated learning path."
       backTo="/bundles"
       backLabel="Back to Bundles"
@@ -137,7 +162,13 @@ export function BundleFormPage() {
                 Cancel
               </Button>
               <Button type="submit" disabled={isLoading}>
-                {isLoading ? 'Creating...' : 'Create Bundle'}
+                {isLoading
+                  ? isEdit
+                    ? 'Saving...'
+                    : 'Creating...'
+                  : isEdit
+                    ? 'Save Changes'
+                    : 'Create Bundle'}
               </Button>
             </div>
           </CardContent>

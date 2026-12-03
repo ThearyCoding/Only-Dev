@@ -17,7 +17,7 @@ import { RequirePermissions } from '../../../common/decorators/permissions.decor
 import { Public } from '../../../common/decorators/public.decorator.js';
 import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard.js';
 import { DynamicRbacGuard } from '../../../common/guards/roles.guard.js';
-import { CreateBundleDto } from '../dto/bundle.dto.js';
+import { CreateBundleDto, UpdateBundleDto } from '../dto/bundle.dto.js';
 import { BundlesService } from '../service/bundles.service.js';
 
 @Controller('bundles')
@@ -40,6 +40,12 @@ export class BundlesController {
     return this.bundlesService.listForAdmin({ page, limit });
   }
 
+  @Get(':id')
+  @RequirePermissions('courses:publish')
+  async findById(@Param('id') id: string) {
+    return this.bundlesService.findById(id);
+  }
+
   @Post()
   @RequirePermissions('courses:publish')
   async create(
@@ -47,6 +53,16 @@ export class BundlesController {
     @CurrentUser() user: CurrentUserPayload,
   ) {
     return this.bundlesService.create(dto, user.userId);
+  }
+
+  @Patch(':id')
+  @RequirePermissions('courses:publish')
+  async update(
+    @Param('id') id: string,
+    @Body() dto: UpdateBundleDto,
+    @CurrentUser() user: CurrentUserPayload,
+  ) {
+    return this.bundlesService.update(id, dto, user.userId);
   }
 
   @Patch(':id/publish')

@@ -14,10 +14,25 @@ export const bundlesApi = baseApi.injectEndpoints({
       }),
       providesTags: ['Bundle'],
     }),
+    getBundleById: builder.query<BundleRecord, string>({
+      query: (id) => `/bundles/${id}`,
+      providesTags: ['Bundle'],
+    }),
     createBundle: builder.mutation<BundleRecord, CreateBundlePayload>({
       query: (body) => ({
         url: '/bundles',
         method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['Bundle'],
+    }),
+    updateBundle: builder.mutation<
+      BundleRecord,
+      { id: string; body: Partial<CreateBundlePayload> }
+    >({
+      query: ({ id, body }) => ({
+        url: `/bundles/${id}`,
+        method: 'PATCH',
         body,
       }),
       invalidatesTags: ['Bundle'],
@@ -41,7 +56,9 @@ export const bundlesApi = baseApi.injectEndpoints({
 
 export const {
   useGetManageBundlesQuery,
+  useGetBundleByIdQuery,
   useCreateBundleMutation,
+  useUpdateBundleMutation,
   useToggleBundlePublishMutation,
   useDeleteBundleMutation,
 } = bundlesApi;

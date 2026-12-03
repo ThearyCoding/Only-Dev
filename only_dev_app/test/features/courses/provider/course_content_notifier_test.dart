@@ -103,7 +103,16 @@ class MockQuizRepository implements QuizRepository {
   Future<int> fetchTotalQuestions(String courseId) async => totalQuestionsToReturn;
 
   @override
-  Future<List<Map<String, dynamic>>> getQuizzesByCourse(String courseId) async => [];
+  Future<List<Map<String, dynamic>>> getQuizzesByCourse(String courseId) async => [
+        {
+          '_id': 'q1',
+          'title': 'Course Quiz',
+          'questions': List.generate(
+            totalQuestionsToReturn,
+            (i) => {'id': 'q-$i'},
+          ),
+        },
+      ];
 
   @override
   Future<Map<String, dynamic>> getQuizDetail(String quizId) async => {};

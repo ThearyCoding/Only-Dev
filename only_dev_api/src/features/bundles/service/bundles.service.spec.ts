@@ -87,4 +87,29 @@ describe('BundlesService Unit Tests', () => {
     expect(result.enrolledCount).toBe(2);
     expect(result.enrolledCourseIds).toEqual([courseId, secondCourseId]);
   });
+
+  it('updates an existing bundle', async () => {
+    const saveMock = vi.fn().mockResolvedValue({
+      _id: bundleId,
+      title: 'Updated Track',
+      description: 'Updated description',
+      price: 59,
+      discountPercent: 15,
+    });
+    mockBundleModel.findById.mockResolvedValue({
+      _id: bundleId,
+      title: 'Old Track',
+      description: 'Old description',
+      price: 79,
+      discountPercent: 20,
+      save: saveMock,
+    });
+
+    const updated = await service.update(bundleId, {
+      title: 'Updated Track',
+      price: 59,
+    });
+    expect(updated.title).toBe('Updated Track');
+    expect(updated.price).toBe(59);
+  });
 });

@@ -63,7 +63,42 @@ class BundlesNotifier extends StateNotifier<BundlesState> {
           }
         }
       }
-      state = state.copyWith(items: parsed, isLoading: false);
+      final Set<String> enrolledCourseIds = {};
+      try {
+        final enrollmentsRes = await _dio.get(ApiEndpoints.myCourses);
+        final enrollmentsBody = enrollmentsRes.data;
+        final enrollmentsRaw = enrollmentsBody is Map<String, dynamic>
+            ? enrollmentsBody['data']
+            : enrollmentsBody;
+        if (enrollmentsRaw is List) {
+          for (final item in enrollmentsRaw) {
+            if (item is Map) {
+              final course = item['course_id'] ?? item['courseId'];
+              final cid = course is Map
+                  ? (course['_id'] ?? course['id'])?.toString()
+                  : course?.toString();
+              if (cid != null && cid.isNotEmpty) {
+                enrolledCourseIds.add(cid);
+              }
+            }
+          }
+        }
+      } catch (_) {
+        // Best-effort: unauthenticated users or offline mode keep empty set.
+      }
+
+      final Set<String> enrolledBundles = {
+        for (final bundle in parsed)
+          if (bundle.courses.isNotEmpty &&
+              bundle.courses.every((c) => enrolledCourseIds.contains(c.id)))
+            bundle.id,
+      };
+
+      state = state.copyWith(
+        items: parsed,
+        enrolledBundleIds: enrolledBundles,
+        isLoading: false,
+      );
     } catch (e) {
       state = state.copyWith(isLoading: false, error: e.toString());
     }

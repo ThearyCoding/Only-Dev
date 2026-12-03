@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +10,23 @@ import 'package:only_dev_app/di/dependency_injection.dart';
 import 'package:only_dev_app/features/courses/view/course_detail_view.dart';
 import 'package:only_dev_app/features/courses/viewmodel/course_detail_viewmodel.dart';
 import 'package:only_dev_app/generated/l10n.dart';
+import 'package:only_dev_app/service/api/dio_client.dart';
+
+class _FakeDioClient extends Fake implements DioClient {
+  @override
+  Future<Response<T>> get<T>(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+    Options? options,
+    CancelToken? cancelToken,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    return Response<T>(
+      requestOptions: RequestOptions(path: path),
+      statusCode: 200,
+    );
+  }
+}
 
 class MockCourseRepo implements CourseRepository {
   @override
@@ -65,6 +83,10 @@ void main() {
     if (locator.isRegistered<CourseDetailViewModel>()) {
       locator.unregister<CourseDetailViewModel>();
     }
+    if (locator.isRegistered<DioClient>()) {
+      locator.unregister<DioClient>();
+    }
+    locator.registerSingleton<DioClient>(_FakeDioClient());
     locator.registerFactory<CourseDetailViewModel>(
       () => CourseDetailViewModel(MockCourseRepo(), MockEnrollmentRepo()),
     );
@@ -73,6 +95,9 @@ void main() {
   tearDown(() {
     if (locator.isRegistered<CourseDetailViewModel>()) {
       locator.unregister<CourseDetailViewModel>();
+    }
+    if (locator.isRegistered<DioClient>()) {
+      locator.unregister<DioClient>();
     }
   });
 

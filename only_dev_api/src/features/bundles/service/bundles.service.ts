@@ -3,7 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import mongoose, { Model } from 'mongoose';
 import { AuditService } from '../../audit/service/audit.service.js';
 import { EnrollmentsService } from '../../enrollments/service/enrollments.service.js';
-import { CreateBundleDto } from '../dto/bundle.dto.js';
+import { CreateBundleDto, UpdateBundleDto } from '../dto/bundle.dto.js';
 import { Bundle, BundleDocument } from '../schemas/bundle.schema.js';
 
 @Injectable()
@@ -66,6 +66,45 @@ export class BundlesService {
       resourceType: 'bundle',
       resourceId: saved._id?.toString(),
       summary: `Created course bundle "${saved.title}" ($${saved.price})`,
+    });
+    return saved;
+  }
+
+  async findById(id: string) {
+    const bundle = await this.bundleModel
+      .findById(id)
+      .populate('courseIds', 'title price')
+      .lean()
+      .exec();
+    if (!bundle) throw new NotFoundException('Bundle not found');
+    return bundle;
+  }
+
+  async update(id: string, dto: UpdateBundleDto, actorId?: string) {
+    const bundle = await this.bundleModel.findById(id);
+    if (!bundle) throw new NotFoundException('Bundle not found');
+
+    if (dto.title !== undefined) bundle.title = dto.title.trim();
+    if (dto.description !== undefined) bundle.description = dto.description.trim();
+    if (dto.thumbnailUrl !== undefined) bundle.thumbnailUrl = dto.thumbnailUrl;
+    if (dto.courseIds !== undefined) {
+      bundle.courseIds = dto.courseIds.map(
+        (cid) => new mongoose.Types.ObjectId(cid),
+      );
+    }
+    if (dto.price !== undefined) bundle.price = dto.price;
+    if (dto.discountPercent !== undefined) {
+      bundle.discountPercent = dto.discountPercent;
+    }
+    if (dto.isPublished !== undefined) bundle.isPublished = dto.isPublished;
+
+    const saved = await bundle.save();
+    await this.auditService?.log({
+      actorId,
+      action: 'bundle.updated',
+      resourceType: 'bundle',
+      resourceId: id,
+      summary: `Updated bundle "${saved.title}" ($${saved.price})`,
     });
     return saved;
   }

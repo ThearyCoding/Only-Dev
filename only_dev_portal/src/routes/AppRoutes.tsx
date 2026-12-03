@@ -213,6 +213,7 @@ export function AppRoutes() {
                 <Route path="/coupons/new" element={<CouponFormPage />} />
                 <Route path="/bundles" element={<BundlesListPage />} />
                 <Route path="/bundles/new" element={<BundleFormPage />} />
+                <Route path="/bundles/:id/edit" element={<BundleFormPage />} />
               </Route>
 
               <Route
