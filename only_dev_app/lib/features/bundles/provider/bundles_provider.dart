@@ -124,15 +124,6 @@ class BundlesNotifier extends StateNotifier<BundlesState> {
     state = state.copyWith(enrollingBundleId: bundleId, clearError: true);
     try {
       final trimmed = couponCode?.trim().toUpperCase();
-      // Create payment intent first when paid; backend returns free/test_stub/stripe.
-      await _dio.post(
-        ApiEndpoints.createPaymentIntent,
-        data: {
-          'target_type': 'bundle',
-          'target_id': bundleId,
-          if (trimmed != null && trimmed.isNotEmpty) 'coupon_code': trimmed,
-        },
-      );
       await _dio.post(
         ApiEndpoints.enrollBundle(bundleId),
         data: {
