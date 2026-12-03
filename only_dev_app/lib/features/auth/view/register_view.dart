@@ -5,7 +5,7 @@ import 'package:only_dev_app/core/app_style.dart';
 import 'package:only_dev_app/core/providers/app_providers.dart';
 import 'package:only_dev_app/core/viewmodel/base_view.dart';
 import 'package:only_dev_app/routes/app_routes.dart';
-import 'package:only_dev_app/widgets/buttons/custom_btn_loading_widget.dart';
+import 'package:only_dev_app/widgets/buttons/app_button_widget.dart';
 import 'package:only_dev_app/widgets/app_widgets/app_textfield_widget.dart';
 import '../viewmodel/auth_viewmodel.dart';
 import '../widgets/google_sign_in_button.dart';
@@ -173,7 +173,7 @@ class _RegisterViewState extends ConsumerState<RegisterView> {
                 ),
 
               // Create Account CTA Button
-              CustomBtnLoadingWidget(
+              AppButtonWidget(
                 btnText: 'Create Account',
                 backgroundColor: AppStyle.primaryColor,
                 borderRadius: AppStyle.radiusMd,

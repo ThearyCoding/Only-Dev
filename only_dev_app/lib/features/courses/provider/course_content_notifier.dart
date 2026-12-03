@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:only_dev_app/data/repositories/course_repository.dart';
 import 'package:only_dev_app/data/repositories/enrollment_repository.dart';
 import 'package:only_dev_app/data/repositories/quiz_repository.dart';
+import 'package:only_dev_app/features/courses/widgets/listen_only_cover.dart';
 import 'package:only_dev_app/model/lecture_model.dart';
 import 'package:only_dev_app/model/section_model.dart';
 import 'package:only_dev_app/service/shared/shared_preferences_service.dart';
@@ -49,6 +50,15 @@ class CourseContentState {
   final bool loadingQuestions;
   final Set<String> downloadedVideos;
 
+  /// "Listen only": the video is hidden behind the course cover and HLS
+  /// lessons drop to their lowest quality to save data.
+  final bool isListenOnly;
+
+  /// Shown on the lock screen / notification controls and the listen-only cover.
+  final String courseTitle;
+  final String courseImageUrl;
+  final String instructorName;
+
   const CourseContentState({
     this.isLoading = true,
     this.errorMessage,
@@ -65,6 +75,10 @@ class CourseContentState {
     this.quizzes = const [],
     this.loadingQuestions = false,
     this.downloadedVideos = const {},
+    this.isListenOnly = false,
+    this.courseTitle = '',
+    this.courseImageUrl = '',
+    this.instructorName = '',
   });
 
   CourseContentState copyWith({
@@ -84,6 +98,10 @@ class CourseContentState {
     List<Map<String, dynamic>>? quizzes,
     bool? loadingQuestions,
     Set<String>? downloadedVideos,
+    bool? isListenOnly,
+    String? courseTitle,
+    String? courseImageUrl,
+    String? instructorName,
   }) {
     return CourseContentState(
       isLoading: isLoading ?? this.isLoading,
@@ -103,6 +121,10 @@ class CourseContentState {
       quizzes: quizzes ?? this.quizzes,
       loadingQuestions: loadingQuestions ?? this.loadingQuestions,
       downloadedVideos: downloadedVideos ?? this.downloadedVideos,
+      isListenOnly: isListenOnly ?? this.isListenOnly,
+      courseTitle: courseTitle ?? this.courseTitle,
+      courseImageUrl: courseImageUrl ?? this.courseImageUrl,
+      instructorName: instructorName ?? this.instructorName,
     );
   }
 }
@@ -133,6 +155,11 @@ class CourseContentNotifier extends StateNotifier<CourseContentState> {
     try {
       final course = await _courseRepository.getCourseById(courseId);
       final sections = course.sections ?? [];
+      state = state.copyWith(
+        courseTitle: course.title,
+        courseImageUrl: course.imageUrl,
+        instructorName: course.instructor?.fullName ?? '',
+      );
 
       if (sections.isEmpty) {
         state = state.copyWith(isLoading: false, sections: []);
@@ -238,14 +265,32 @@ class CourseContentNotifier extends StateNotifier<CourseContentState> {
       }
     } catch (_) {}
 
+    // Background audio: keep playing when the app goes to the background or
+    // the screen locks, with play/pause on the lock screen and in the
+    // notification. `showNotification: true` also turns off the player's own
+    // pause-on-background; the native side keeps the audio alive (iOS
+    // `UIBackgroundModes: audio`, Android foreground media service).
     final playerConfig = configurationBetterPlayer(
       startPosition * 1000,
+      handleLifecycle: false,
+      overlay: ListenOnlyCover(
+        params: CourseContentParams(courseId: courseId, categoryId: categoryId),
+      ),
     );
 
     final dataSource = PlayerDataSource(
       DataSourceType.network,
       lecture.videoUrl.trim(),
       cacheConfiguration: cacheConfiguration(lecture.videoUrl.trim()),
+      notificationConfiguration: NotificationConfiguration(
+        showNotification: true,
+        title: lecture.title,
+        author: state.courseTitle.isNotEmpty
+            ? state.courseTitle
+            : (state.instructorName.isNotEmpty ? state.instructorName : null),
+        imageUrl: state.courseImageUrl.isNotEmpty ? state.courseImageUrl : null,
+        activityName: 'MainActivity',
+      ),
     );
 
     final controller = BetterPlayerController(
@@ -254,6 +299,10 @@ class CourseContentNotifier extends StateNotifier<CourseContentState> {
     );
 
     controller.addEventsListener((PlayerEvent event) {
+      if (event.betterPlayerEventType == PlayerEventType.initialized &&
+          state.isListenOnly) {
+        _applyListenOnlyQuality(controller, true);
+      }
       if (event.betterPlayerEventType == PlayerEventType.progress) {
         final positionSec =
             controller.videoPlayerValue?.position.inSeconds ?? 0;
@@ -368,6 +417,39 @@ class CourseContentNotifier extends StateNotifier<CourseContentState> {
     }
   }
 
+  /// Turns "Listen only" on or off for the current and following lessons.
+  void toggleListenOnly() {
+    final enabled = !state.isListenOnly;
+    state = state.copyWith(isListenOnly: enabled);
+    final controller = state.betterPlayerController;
+    if (controller != null) {
+      _applyListenOnlyQuality(controller, enabled);
+    }
+  }
+
+  /// HLS lessons carry the same audio in every quality level, so listen-only
+  /// mode switches to the lowest one (least data, same sound). Turning it off
+  /// goes back to automatic quality. MP4 lessons have no levels: no-op.
+  void _applyListenOnlyQuality(
+    BetterPlayerController controller,
+    bool listenOnly,
+  ) {
+    try {
+      if (!listenOnly) {
+        if (controller.betterPlayerAsmsTrack != null) {
+          controller.setTrack(PlayerAsmsTrack.defaultTrack());
+        }
+        return;
+      }
+      final lowest = lowestQualityTrack(controller.betterPlayerAsmsTracks);
+      if (lowest != null) {
+        controller.setTrack(lowest);
+      }
+    } catch (e) {
+      log('Listen-only quality switch skipped: $e');
+    }
+  }
+
   void setPanelOpen(bool open) {
     state = state.copyWith(isPanelOpen: open);
     if (open) {
@@ -391,4 +473,19 @@ class CourseContentNotifier extends StateNotifier<CourseContentState> {
     } catch (_) {}
     super.dispose();
   }
+}
+
+/// The HLS level with the lowest bitrate (or height when no bitrate is
+/// given), ignoring the "auto" placeholder. Null when there are no levels.
+PlayerAsmsTrack? lowestQualityTrack(List<PlayerAsmsTrack> tracks) {
+  int score(PlayerAsmsTrack t) {
+    final bitrate = t.bitrate ?? 0;
+    if (bitrate > 0) return bitrate;
+    return (t.height ?? 0) * 1000;
+  }
+
+  final real = tracks.where((t) => score(t) > 0).toList();
+  if (real.isEmpty) return null;
+  real.sort((a, b) => score(a).compareTo(score(b)));
+  return real.first;
 }

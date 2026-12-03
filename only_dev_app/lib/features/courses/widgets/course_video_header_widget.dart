@@ -67,6 +67,13 @@ class CourseVideoHeaderWidget extends ConsumerWidget {
                 style: TextStyle(fontSize: 12, color: secondaryTextColor),
               ),
               const Spacer(),
+              _ListenOnlyChip(
+                isOn: state.isListenOnly,
+                onTap: () => ref
+                    .read(courseContentNotifierProvider(params).notifier)
+                    .toggleListenOnly(),
+              ),
+              const SizedBox(width: 8),
               InkWell(
                 onTap: onMoreTap,
                 borderRadius: BorderRadius.circular(16),
@@ -104,6 +111,57 @@ class CourseVideoHeaderWidget extends ConsumerWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Switches the lesson player between video and "Listen only" (audio with the
+/// video hidden).
+class _ListenOnlyChip extends StatelessWidget {
+  final bool isOn;
+  final VoidCallback onTap;
+
+  const _ListenOnlyChip({required this.isOn, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
+    final foreground = isOn ? Colors.white : primary;
+
+    return Semantics(
+      button: true,
+      toggled: isOn,
+      label: 'Listen only',
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(
+            color: isOn ? primary : primary.withValues(alpha: 0.1),
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                isOn ? Icons.headphones_rounded : Icons.headphones_outlined,
+                size: 14,
+                color: foreground,
+              ),
+              const SizedBox(width: 4),
+              Text(
+                'Listen',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: foreground,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

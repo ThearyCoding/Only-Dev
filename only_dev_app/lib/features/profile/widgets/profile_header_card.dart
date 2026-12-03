@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:only_dev_app/theme/app_palette.dart';
 import 'package:only_dev_app/model/user_model.dart';
 import 'package:only_dev_app/routes/app_routes.dart';
 import 'package:only_dev_app/widgets/app_widgets/app_image_widget.dart';
@@ -15,7 +16,7 @@ class ProfileHeaderCard extends StatelessWidget {
     required this.onCameraTap,
   });
 
-  Color _resolveUserColor(String? rawColor) {
+  Color _resolveUserColor(String? rawColor, Color fallback) {
     if (rawColor != null && rawColor.trim().isNotEmpty) {
       final sanitized = rawColor.trim();
       final hex = sanitized.startsWith('#')
@@ -26,13 +27,13 @@ class ProfileHeaderCard extends StatelessWidget {
         return Color(parsed);
       }
     }
-    return const Color(0xFF3B82F6);
+    return fallback;
   }
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final primaryColor = Theme.of(context).colorScheme.primary;
+    final palette = AppPalette.of(context);
+    final primaryColor = palette.accent;
 
     final avatarUrl = user.photoURL.isNotEmpty
         ? user.photoURL
@@ -40,28 +41,12 @@ class ProfileHeaderCard extends StatelessWidget {
             ? user.avatarUrl!
             : null;
 
-    final userBgColor = _resolveUserColor(user.backgroundColor);
+    final userBgColor = _resolveUserColor(user.backgroundColor, primaryColor);
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.grey.shade200,
-          width: 1,
-        ),
-        boxShadow: isDark
-            ? []
-            : [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.04),
-                  blurRadius: 16,
-                  offset: const Offset(0, 6),
-                ),
-              ],
-      ),
+      decoration: palette.cardDecoration(radius: 20),
       child: Column(
         children: [
           // Avatar Stack
@@ -69,17 +54,10 @@ class ProfileHeaderCard extends StatelessWidget {
             alignment: Alignment.bottomRight,
             children: [
               Container(
-                padding: const EdgeInsets.all(4),
+                padding: const EdgeInsets.all(3),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  gradient: LinearGradient(
-                    colors: [
-                      primaryColor,
-                      primaryColor.withValues(alpha: 0.4),
-                    ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
+                  border: Border.all(color: palette.accentSoft, width: 3),
                 ),
                 child: GestureDetector(
                   onTap: (avatarUrl != null && avatarUrl.isNotEmpty)
@@ -113,7 +91,7 @@ class ProfileHeaderCard extends StatelessWidget {
                       color: primaryColor,
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                        color: palette.card,
                         width: 2.5,
                       ),
                       boxShadow: [
@@ -148,7 +126,7 @@ class ProfileHeaderCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : const Color(0xFF0F172A),
+                    color: palette.textPrimary,
                     letterSpacing: -0.3,
                   ),
                   maxLines: 1,
@@ -156,7 +134,7 @@ class ProfileHeaderCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              _buildRolePill(user.role),
+              _buildRolePill(user.role, palette),
             ],
           ),
           const SizedBox(height: 4),
@@ -169,14 +147,14 @@ class ProfileHeaderCard extends StatelessWidget {
                 Icon(
                   Icons.mail_outline_rounded,
                   size: 14,
-                  color: isDark ? Colors.white54 : Colors.grey.shade600,
+                  color: palette.textSecondary,
                 ),
                 const SizedBox(width: 5),
                 Text(
                   user.email,
                   style: TextStyle(
                     fontSize: 13,
-                    color: isDark ? Colors.white54 : Colors.grey.shade600,
+                    color: palette.textSecondary,
                   ),
                 ),
               ],
@@ -189,15 +167,8 @@ class ProfileHeaderCard extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
-                color: isDark
-                    ? Colors.white.withValues(alpha: 0.05)
-                    : const Color(0xFFF8FAFC),
+                color: palette.iconTile,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: isDark
-                      ? Colors.white.withValues(alpha: 0.08)
-                      : Colors.grey.shade200,
-                ),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -219,8 +190,8 @@ class ProfileHeaderCard extends StatelessWidget {
                         fontSize: 12,
                         fontStyle: FontStyle.italic,
                         color: (user.headline?.isNotEmpty == true || user.bio?.isNotEmpty == true)
-                            ? (isDark ? Colors.white70 : Colors.black87)
-                            : (isDark ? Colors.white38 : Colors.grey.shade500),
+                            ? palette.textPrimary
+                            : palette.textMuted,
                       ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -236,26 +207,20 @@ class ProfileHeaderCard extends StatelessWidget {
     );
   }
 
-  Widget _buildRolePill(String role) {
-    Color bg;
-    Color fg;
-    IconData icon;
+  Widget _buildRolePill(String role, AppPalette palette) {
+    final bg = palette.accentSoft;
+    final fg = palette.accent;
+    final IconData icon;
 
     switch (role.toUpperCase()) {
       case 'ADMIN':
       case 'SUPER_ADMIN':
-        bg = const Color(0xFFFEF3C7);
-        fg = const Color(0xFFB45309);
         icon = Icons.shield_rounded;
         break;
       case 'INSTRUCTOR':
-        bg = const Color(0xFFEEF2FF);
-        fg = const Color(0xFF4338CA);
         icon = Icons.school_rounded;
         break;
       default:
-        bg = const Color(0xFFE0F2FE);
-        fg = const Color(0xFF0369A1);
         icon = Icons.code_rounded;
     }
 

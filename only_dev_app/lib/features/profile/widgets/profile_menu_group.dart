@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:only_dev_app/theme/app_palette.dart';
 
 class ProfileMenuGroup extends StatelessWidget {
   final String? title;
@@ -12,9 +13,7 @@ class ProfileMenuGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardColor = isDark ? const Color(0xFF1E293B) : Colors.white;
-    final borderColor = isDark ? Colors.white.withValues(alpha: 0.08) : Colors.grey.shade200;
+    final palette = AppPalette.of(context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -28,26 +27,13 @@ class ProfileMenuGroup extends StatelessWidget {
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 0.8,
-                color: isDark ? Colors.white54 : Colors.grey.shade600,
+                color: palette.textSecondary,
               ),
             ),
           ),
         ],
         Container(
-          decoration: BoxDecoration(
-            color: cardColor,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: borderColor, width: 1),
-            boxShadow: isDark
-                ? []
-                : [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.03),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-          ),
+          decoration: palette.cardDecoration(),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(16),
             child: Column(
@@ -58,11 +44,9 @@ class ProfileMenuGroup extends StatelessWidget {
                     Divider(
                       height: 1,
                       thickness: 1,
-                      indent: 56,
+                      indent: 66,
                       endIndent: 14,
-                      color: isDark
-                          ? Colors.white.withValues(alpha: 0.06)
-                          : Colors.grey.shade100,
+                      color: palette.divider,
                     ),
                 ],
               ],
@@ -73,4 +57,3 @@ class ProfileMenuGroup extends StatelessWidget {
     );
   }
 }
-

@@ -82,7 +82,6 @@ void main() {
               items: [
                 ProfileMenuItem(
                   icon: Icons.person_outline,
-                  iconColor: Colors.blue,
                   title: 'Edit Profile',
                   subtitle: 'Change name and bio',
                   onTap: () => itemTapped = true,

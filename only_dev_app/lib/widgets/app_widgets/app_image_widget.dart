@@ -252,6 +252,9 @@ class AppCircleAvatar extends StatelessWidget {
         height: size,
         shape: BoxShape.circle,
         fit: BoxFit.cover,
+        // Same color as the circle, so the initials show on the avatar color
+        // instead of the image widget's gray placeholder.
+        backgroundColor: defaultBg,
         fallbackWidget: Center(
           child: Text(
             initials,

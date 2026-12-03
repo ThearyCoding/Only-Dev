@@ -7,10 +7,14 @@ PlayerConfiguration configurationBetterPlayer(
   bool fullScreenByDefault = false,
   bool allowedScreenSleep = false,
   bool showControls = true,
+  bool handleLifecycle = true,
+  Widget? overlay,
 }) {
   return PlayerConfiguration(
     autoPlay: true,
     looping: false,
+    handleLifecycle: handleLifecycle,
+    overlay: overlay,
 
     fullScreenByDefault: fullScreenByDefault,
     allowedScreenSleep: allowedScreenSleep,

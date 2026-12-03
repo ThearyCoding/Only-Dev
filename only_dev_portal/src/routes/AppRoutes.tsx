@@ -55,6 +55,16 @@ const CouponFormPage = lazy(() =>
     default: m.CouponFormPage,
   })),
 );
+const BundlesListPage = lazy(() =>
+  import('@/features/bundles/pages/BundlesListPage').then((m) => ({
+    default: m.BundlesListPage,
+  })),
+);
+const BundleFormPage = lazy(() =>
+  import('@/features/bundles/pages/BundleFormPage').then((m) => ({
+    default: m.BundleFormPage,
+  })),
+);
 const QuizzesListPage = lazy(() =>
   import('@/features/quizzes/pages/QuizzesListPage').then((m) => ({ default: m.QuizzesListPage })),
 );
@@ -201,6 +211,8 @@ export function AppRoutes() {
                 <Route path="/banners/:id/edit" element={<BannerFormPage />} />
                 <Route path="/coupons" element={<CouponsListPage />} />
                 <Route path="/coupons/new" element={<CouponFormPage />} />
+                <Route path="/bundles" element={<BundlesListPage />} />
+                <Route path="/bundles/new" element={<BundleFormPage />} />
               </Route>
 
               <Route

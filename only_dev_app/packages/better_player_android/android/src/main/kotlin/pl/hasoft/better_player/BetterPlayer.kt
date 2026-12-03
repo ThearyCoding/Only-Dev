@@ -68,7 +68,10 @@ class BetterPlayer(
     val callback: BetterPlayerCallback,
     customDefaultLoadControl: CustomDefaultLoadControl? = null,
 ) {
-    
+
+    // Only Dev patch: used to start BetterPlayerPlaybackService.
+    private val appContext: Context = context.applicationContext
+
     private val mainHandler = Handler(Looper.getMainLooper())
     private fun runOnMainThread(action: () -> Unit) {
         if (Looper.myLooper() == Looper.getMainLooper()) {
@@ -356,7 +359,29 @@ class BetterPlayer(
         playerNotificationManager = PlayerNotificationManager.Builder(
             context, NOTIFICATION_ID,
             playerNotificationChannelName
-        ).setMediaDescriptionAdapter(mediaDescriptionAdapter).build()
+        ).setMediaDescriptionAdapter(mediaDescriptionAdapter)
+            // Only Dev patch: hold the notification in a foreground service
+            // while playing so background audio is not stopped by the system.
+            .setNotificationListener(object : PlayerNotificationManager.NotificationListener {
+                override fun onNotificationPosted(
+                    notificationId: Int,
+                    notification: android.app.Notification,
+                    ongoing: Boolean
+                ) {
+                    if (ongoing) {
+                        BetterPlayerPlaybackService.start(
+                            appContext, this@BetterPlayer, notificationId, notification
+                        )
+                    } else {
+                        BetterPlayerPlaybackService.stop(this@BetterPlayer, removeNotification = false)
+                    }
+                }
+
+                override fun onNotificationCancelled(notificationId: Int, dismissedByUser: Boolean) {
+                    BetterPlayerPlaybackService.stop(this@BetterPlayer, removeNotification = true)
+                }
+            })
+            .build()
 
         playerNotificationManager?.apply {
             exoPlayer?.let {
@@ -364,6 +389,9 @@ class BetterPlayer(
                 setUseNextAction(false)
                 setUsePreviousAction(false)
                 setUseStopAction(false)
+                // Only Dev patch: keep CPU and Wi-Fi awake while playing with
+                // the screen off.
+                it.setWakeMode(C.WAKE_MODE_NETWORK)
             }
 
             setupMediaSession(context)?.let {
@@ -377,6 +405,12 @@ class BetterPlayer(
         BetterPlayerApi.log(1, "disposeRemoteNotifications()")
         playerNotificationManager?.setPlayer(null)
         playerNotificationManager = null
+        // Only Dev patch: release the wake lock and the foreground service.
+        try {
+            exoPlayer?.setWakeMode(C.WAKE_MODE_NONE)
+        } catch (_: Exception) {
+        }
+        BetterPlayerPlaybackService.stop(this, removeNotification = true)
         bitmap = null
     }
 

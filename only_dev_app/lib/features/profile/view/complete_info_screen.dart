@@ -13,7 +13,7 @@ import 'package:only_dev_app/core/providers/app_providers.dart';
 import 'package:only_dev_app/routes/app_routes.dart';
 import 'package:only_dev_app/utils/date_picker_utils.dart';
 import 'package:only_dev_app/utils/image_picker_utils.dart';
-import 'package:only_dev_app/widgets/buttons/custom_btn_loading_widget.dart';
+import 'package:only_dev_app/widgets/buttons/app_button_widget.dart';
 import 'package:only_dev_app/widgets/check-box-widget/custom_check_box_widget_02.dart';
 import 'package:only_dev_app/widgets/other-widget/custom_date_picker_widget.dart';
 import 'package:only_dev_app/widgets/app_widgets/app_textfield_widget.dart';
@@ -50,7 +50,9 @@ class _CompleteInformationsState extends ConsumerState<CompleteInformations> {
       _populateTextFields();
       final userProfile = ref.read(userProfileProvider);
       if (userProfile.avatarUrl != null && userProfile.avatarUrl!.isNotEmpty) {
-        ref.read(completeInfoProvider.notifier).setPhotoUrl(userProfile.avatarUrl);
+        ref
+            .read(completeInfoProvider.notifier)
+            .setPhotoUrl(userProfile.avatarUrl);
       }
     });
   }
@@ -128,7 +130,8 @@ class _CompleteInformationsState extends ConsumerState<CompleteInformations> {
     }
   }
 
-  Future<void> onDateSelected(BuildContext context, DateTime currentDate) async {
+  Future<void> onDateSelected(
+      BuildContext context, DateTime currentDate) async {
     final DateTime? pickedDate = await selectDate(context, currentDate);
     if (pickedDate != null && pickedDate != currentDate) {
       ref.read(completeInfoProvider.notifier).setSelectedDate(pickedDate);
@@ -297,38 +300,33 @@ class _CompleteInformationsState extends ConsumerState<CompleteInformations> {
                   },
                 ),
                 const SizedBox(height: 15),
-                AbsorbPointer(
-                  absorbing: !formState.isFormValid,
-                  child: CustomBtnLoadingWidget(
-                    btnText: 'Save Changes',
-                    backgroundColor: formState.isFormValid
-                        ? const Color.fromARGB(255, 53, 205, 58)
-                        : Colors.grey,
-                    onTap: formState.isFormValid
-                        ? (startLoading, stopLoading, btnState) async {
-                            if (btnState == ButtonState.idle) {
-                              startLoading();
-                              if (_formKey.currentState!.validate()) {
-                                try {
-                                  await ref
-                                      .read(completeInfoProvider.notifier)
-                                      .saveProfile();
-                                  if (!context.mounted) return;
-                                  ref
-                                      .read(authNotifierProvider)
-                                      .saveUserLoginStatus(true);
-                                  context.push(RoutesPath.home);
-                                } catch (e) {
-                                  if (kDebugMode) {
-                                    print('Save profile error: $e');
-                                  }
+                AppButtonWidget(
+                  btnText: 'Save Changes',
+                  enabled: formState.isFormValid,
+                  onTap: formState.isFormValid
+                      ? (startLoading, stopLoading, btnState) async {
+                          if (btnState == ButtonState.idle) {
+                            startLoading();
+                            if (_formKey.currentState!.validate()) {
+                              try {
+                                await ref
+                                    .read(completeInfoProvider.notifier)
+                                    .saveProfile();
+                                if (!context.mounted) return;
+                                ref
+                                    .read(authNotifierProvider)
+                                    .saveUserLoginStatus(true);
+                                context.push(RoutesPath.home);
+                              } catch (e) {
+                                if (kDebugMode) {
+                                  print('Save profile error: $e');
                                 }
                               }
-                              stopLoading();
                             }
+                            stopLoading();
                           }
-                        : null,
-                  ),
+                        }
+                      : null,
                 ),
               ],
             ),

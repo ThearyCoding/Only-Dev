@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:only_dev_app/theme/app_palette.dart';
 import 'package:zoom_tap_animation/zoom_tap_animation.dart';
 
 class ProfileMenuItem extends StatelessWidget {
   final IconData icon;
-  final Color iconColor;
-  final Color? iconBackgroundColor;
   final String title;
   final String? subtitle;
   final Widget? trailing;
@@ -14,8 +13,6 @@ class ProfileMenuItem extends StatelessWidget {
   const ProfileMenuItem({
     super.key,
     required this.icon,
-    required this.iconColor,
-    this.iconBackgroundColor,
     required this.title,
     this.subtitle,
     this.trailing,
@@ -25,18 +22,10 @@ class ProfileMenuItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final primaryTextColor = isDestructive
-        ? Colors.redAccent
-        : (isDark ? Colors.white : const Color(0xFF0F172A));
-    final secondaryTextColor = isDestructive
-        ? Colors.redAccent.withValues(alpha: 0.8)
-        : (isDark ? Colors.white54 : Colors.grey.shade600);
-
-    final bgIconColor = iconBackgroundColor ??
-        (isDestructive
-            ? Colors.red.withValues(alpha: 0.12)
-            : iconColor.withValues(alpha: 0.12));
+    final palette = AppPalette.of(context);
+    final titleColor = isDestructive ? palette.danger : palette.textPrimary;
+    final iconColor = isDestructive ? palette.danger : palette.icon;
+    final iconTile = isDestructive ? palette.dangerSoft : palette.iconTile;
 
     return ZoomTapAnimation(
       beginDuration: const Duration(milliseconds: 20),
@@ -51,14 +40,10 @@ class ProfileMenuItem extends StatelessWidget {
               width: 38,
               height: 38,
               decoration: BoxDecoration(
-                color: bgIconColor,
+                color: iconTile,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Icon(
-                icon,
-                color: isDestructive ? Colors.redAccent : iconColor,
-                size: 20,
-              ),
+              child: Icon(icon, color: iconColor, size: 20),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -71,7 +56,7 @@ class ProfileMenuItem extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
-                      color: primaryTextColor,
+                      color: titleColor,
                     ),
                   ),
                   if (subtitle != null && subtitle!.isNotEmpty) ...[
@@ -80,22 +65,17 @@ class ProfileMenuItem extends StatelessWidget {
                       subtitle!,
                       style: TextStyle(
                         fontSize: 12,
-                        color: secondaryTextColor,
+                        color: palette.textSecondary,
                       ),
                     ),
                   ],
                 ],
               ),
             ),
-            if (trailing != null) ...[
-              trailing!,
-            ] else if (onTap != null) ...[
-              Icon(
-                Icons.arrow_forward_ios_rounded,
-                size: 14,
-                color: isDark ? Colors.white30 : Colors.grey.shade400,
-              ),
-            ],
+            if (trailing != null)
+              trailing!
+            else if (onTap != null && !isDestructive)
+              ProfileChevron(color: palette.textMuted),
           ],
         ),
       ),
@@ -103,3 +83,63 @@ class ProfileMenuItem extends StatelessWidget {
   }
 }
 
+/// The "go to" arrow at the end of a menu row.
+class ProfileChevron extends StatelessWidget {
+  final Color color;
+
+  const ProfileChevron({super.key, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Icon(Icons.arrow_forward_ios_rounded, size: 14, color: color);
+  }
+}
+
+/// Small rounded label in the brand color, e.g. "3 active" or "EN".
+class ProfileBadge extends StatelessWidget {
+  final String label;
+
+  const ProfileBadge({super.key, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: palette.accentSoft,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.bold,
+          color: palette.accent,
+        ),
+      ),
+    );
+  }
+}
+
+/// Badge followed by the chevron, for rows that show a value.
+class ProfileBadgeTrailing extends StatelessWidget {
+  final String? badge;
+
+  const ProfileBadgeTrailing({super.key, this.badge});
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (badge != null && badge!.isNotEmpty) ...[
+          ProfileBadge(label: badge!),
+          const SizedBox(width: 8),
+        ],
+        ProfileChevron(color: palette.textMuted),
+      ],
+    );
+  }
+}

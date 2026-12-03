@@ -12,7 +12,7 @@ import 'package:only_dev_app/features/courses/provider/lecture_provider.dart';
 import 'package:only_dev_app/routes/app_routes.dart';
 import 'package:only_dev_app/utils/app_toast_utils.dart';
 import 'package:only_dev_app/utils/auth_guard_utils.dart';
-import 'package:only_dev_app/widgets/buttons/custom_btn_loading_widget.dart';
+import 'package:only_dev_app/widgets/buttons/app_button_widget.dart';
 import 'package:only_dev_app/widgets/course-widget/build_course_curriculum.dart';
 import 'package:only_dev_app/features/bookmarks/provider/bookmarks_provider.dart';
 import 'package:only_dev_app/features/coupons/provider/coupon_provider.dart';
@@ -749,7 +749,7 @@ class _CourseDetailViewState extends ConsumerState<CourseDetailView> {
               // Action Button
               Expanded(
                 flex: 6,
-                child: CustomBtnLoadingWidget(
+                child: AppButtonWidget(
                   backgroundColor: primaryColor,
                   borderRadius: 12.0,
                   btnText: model.isEnrolled

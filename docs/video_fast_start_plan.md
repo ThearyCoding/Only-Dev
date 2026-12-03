@@ -16,13 +16,13 @@ Make lesson videos start (almost) instantly in the Feed tab and on the course pa
 
 | Phase | Effort | Impact | Status |
 | :--- | :---: | :---: | :---: |
-| [0. Measure baseline](#phase-0--measure-baseline) | ½ day | Baseline | 🟡 Wi-Fi done, LTE pending |
+| [0. Measure baseline](#phase-0--measure-baseline) | ½ day | Baseline | 🟡 Wi-Fi done, Android LTE done, iOS LTE pending |
 | [1. Faststart + 720p re-encode](#phase-1--quick-fix-existing-videos) | 1 day | 🔥🔥🔥 | ✅ Done (dev) |
-| [2. CDN + cache headers](#phase-2--cdn--cache-headers) | ½ day | 🔥🔥 | ⬜ Not started |
-| [3. `GET /api/v1/feed` endpoint](#phase-3--get-apiv1feed-endpoint) | 1–2 days | 🔥🔥 | ⬜ Not started |
-| [4. App preload + buffering](#phase-4--app-preload--buffering) | ½ day | 🔥🔥🔥 | ⬜ Not started |
-| [5. HLS processing pipeline](#phase-5--automatic-hls-processing-pipeline) | 3–5 days | 🔥🔥🔥 | ⬜ Not started |
-| [6. Re-measure & tune](#phase-6--re-measure--tune) | ½ day | Confirms gains | ⬜ Not started |
+| [2. CDN + cache headers](#phase-2--cdn--cache-headers) | ½ day | 🔥🔥 | 🟡 Verified on `dpdns.org`; final domain switch pending |
+| [3. `GET /api/v1/feed` endpoint](#phase-3--get-apiv1feed-endpoint) | 1–2 days | 🔥🔥 | ✅ Done |
+| [4. App preload + buffering](#phase-4--app-preload--buffering) | ½ day | 🔥🔥🔥 | ✅ Done |
+| [5. HLS processing pipeline](#phase-5--automatic-hls-processing-pipeline) | 3–5 days | 🔥🔥🔥 | ✅ Done (dev; uat/prod deploy pending) |
+| [6. Re-measure & tune](#phase-6--re-measure--tune) | ½ day | Confirms gains | 🟡 Pre-CDN numbers recorded; final pending |
 
 **Recommended order:** 0 → 1 → 2 → 4 → 3 → 5 → 6.
 Phases 1 + 2 + 4 (~2 days) deliver most of the improvement; 3 + 5 make it scale.
@@ -115,21 +115,24 @@ Re-encode the current lesson videos so they never need a full download and are p
 | `flower` | 1.1 MB | 0.4 MB | 960×540 | 5 s |
 | `friday` | 0.5 MB | 0.5 MB | 640×480 | 6 s |
 
-All 18 seeded lessons now use `rawUrl` / `thumbnailUrl` on `pub-c7a2c45b465b414e915ffe5409a91c84.r2.dev`.
+All 18 seeded lessons now use `rawUrl` / `thumbnailUrl` on `pub-c7a2c45b465b414e915ffe5409a91c84.r2.dev` (later superseded by `hlsUrl` in Phase 5).
 
-## Phase 2 — CDN + cache headers
+## Phase 2 — CDN + cache headers 🟡
 
-- [ ] Connect the R2 bucket to a custom domain in Cloudflare (e.g. `media.yourdomain.com`); set `R2_PUBLIC_URL` in `only_dev_api/.env`.
-- [ ] Cloudflare **Cache Rules**:
+- [x] Connect the R2 bucket to a Cloudflare custom domain (`media.onlydev.dpdns.org`) and add `npm run media:rewrite-host` (`only_dev_api/scripts/rewrite-media-host.mjs`) to migrate stored URLs.
+- [ ] **Final domain + URL switch (pending):** office DNS blocks `*.dpdns.org` (and free domains are often filtered on corporate/ISP networks). Switch to a real domain on Cloudflare, set `R2_PUBLIC_URL` and `SEED_VIDEO_BASE_URL` in `only_dev_api/.env.<env>` (e.g. `.env.development`), and run `npm run media:rewrite-host -- --apply`.
+- [x] Cloudflare **Cache Rules** (configured and verified `cf-cache-status: HIT` on `media.onlydev.dpdns.org`, ~2× faster first byte than `r2.dev`):
   - `*.m4s`, `*.mp4`, `*.jpg`, `*.webp`, `init.mp4` → Edge TTL 1 year, `Cache-Control: public, max-age=31536000, immutable`
   - `*.m3u8` → Edge TTL 60 s
-- [ ] Confirm byte-range support (must return `206 Partial Content`):
+- [x] Confirm byte-range support (must return `206 Partial Content`; re-verify after final domain switch):
   ```bash
-  curl -sI -r 0-1 https://media.yourdomain.com/videos/<id>/fast.mp4
+  curl -sI -r 0-1 https://media.yourdomain.com/videos/<key>/fast.mp4
+  # or for HLS segments:
+  curl -sI -r 0-1 https://media.yourdomain.com/videos/<lectureId>/hls/<version>/v0/seg_000.m4s
   ```
 - [ ] R2 bucket **CORS**: allow `GET`, `HEAD` from `*` (needed for Flutter Web).
 
-**Done when:** a repeated request shows `cf-cache-status: HIT`.
+**Done when:** a repeated request on the final domain shows `cf-cache-status: HIT`.
 
 ---
 
@@ -215,7 +218,7 @@ Every uploaded video becomes adaptive HLS automatically.
 
 - [x] `Lecture.fromMap` prefers `hls_url` over `raw_url` (course pages); the feed API already returns HLS first.
 - [x] Feed data sources: `.m3u8` → `VideoFormat.hls`, no file cache and no `preCache` (those only handle single files).
-- [ ] Instructor upload UI: the app has no upload screen yet — when it gets one, poll `GET /lessons/:id/video/status` and show "Processing…" until `ready`.
+- [ ] Instructor upload UI: the app has no upload screen yet — when it gets one, poll `GET /api/v1/lessons/:id/video/status` and show "Processing…" until `ready`.
 - [x] Watch positions are saved per lesson (`<user>_lecture_<id>_progress`) as well as per URL, so they survive the switch to HLS and later re-processing; positions saved by older app versions (URL keys only) are found by the lesson id stored inside them.
 
 **Done when:** a new upload becomes HLS on its own and appears in the feed once `ready`.
@@ -245,8 +248,8 @@ Measured with `integration_test/feed_start_time_test.dart` on an iPhone 16 Pro s
 | Swipe → playing (median of 8) | Wi-Fi, warm cache | **853 ms** (min 581, max 12428) | **681 ms** (min 577, max 1231) | **281 / 283 ms** (min 263, max 298) | **281–296 ms** over 12 swipes incl. page 2 (min 257, max 578) | **276 ms** (12 swipes, min 262, max 298) | |
 | Swipes served from preload | Wi-Fi | **2 of 8** | 2 of 8 | **8 of 8** (every run) | **all** (8/8, and 12/12 across the page boundary) | **12 of 12** (every run) | |
 | Rebuffers per 8 videos | Wi-Fi | 0 | 0 | 0 | 0 | 0 | |
-| First video, tab → playing | LTE (throttled) | *pending* | *pending* | | | Android: **6.2–7.8 s** → see *Mobile-network results* | |
-| Swipe → playing (median) | LTE (throttled) | *pending* | *pending* | | | Android: **275–316 ms** → see *Mobile-network results* | |
+| First video, tab → playing | LTE (throttled) | *pending* | *pending* | | | Android: **6.2–7.8 s** (pre-fork) / **6.5–11.2 s** (post-fork) → see *Mobile-network results* | |
+| Swipe → playing (median) | LTE (throttled) | *pending* | *pending* | | | Android: **275–316 ms** (pre-fork) / **393–478 ms** (post-fork) → see *Mobile-network results* | |
 
 ### Baseline details (2026-11-30)
 

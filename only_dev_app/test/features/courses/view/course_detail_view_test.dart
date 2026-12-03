@@ -43,7 +43,7 @@ class MockEnrollmentRepo implements EnrollmentRepository {
   Future<bool> checkEnrollment(String courseId) async => false;
 
   @override
-  Future<EnrollmentModel> enroll(String courseId, {String enrollmentType = 'free'}) async {
+  Future<EnrollmentModel> enroll(String courseId, {String enrollmentType = 'free', String? couponCode}) async {
     return EnrollmentModel(
       id: 'enr-1',
       userId: 'usr-1',

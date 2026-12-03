@@ -7,6 +7,7 @@ import {
   GraduationCap,
   History,
   Image as ImageIcon,
+  Layers,
   LayoutDashboard,
   LogOut,
   Megaphone,
@@ -74,6 +75,12 @@ const NAV_ITEMS: NavItem[] = [
     label: 'Coupons',
     to: '/coupons',
     icon: Tag,
+    permission: PERMISSIONS.COURSES_PUBLISH,
+  },
+  {
+    label: 'Bundles',
+    to: '/bundles',
+    icon: Layers,
     permission: PERMISSIONS.COURSES_PUBLISH,
   },
   {

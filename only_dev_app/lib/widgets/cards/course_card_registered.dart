@@ -1,153 +1,148 @@
-import '../app_widgets/app_image_widget.dart';
-import '../../model/user_model.dart';
-import '../../model/courses_model.dart';
-import '../../routes/app_routes.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:zoom_tap_animation/zoom_tap_animation.dart';
 
-class CourseCardRegistered extends StatefulWidget {
-  final UserModel admin;
+import '../../model/courses_model.dart';
+import '../../routes/app_routes.dart';
+import '../../theme/app_palette.dart';
+import '../app_widgets/app_image_widget.dart';
+
+/// A course the user is enrolled in, as a compact row: thumbnail, title,
+/// instructor and progress. Tapping opens the course.
+class CourseCardRegistered extends StatelessWidget {
   final CourseModel course;
-  final int currentLessons;
-  final int totalLessons;
+
+  /// 0–100, from the enrollment.
+  final int percentComplete;
+
+  /// Extra content under the progress, e.g. the certificate button.
+  final Widget? footer;
 
   const CourseCardRegistered({
     super.key,
-    required this.admin,
     required this.course,
-    required this.currentLessons,
-    required this.totalLessons,
+    required this.percentComplete,
+    this.footer,
   });
 
   @override
-  CourseCardRegisteredState createState() => CourseCardRegisteredState();
-}
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final percent = percentComplete.clamp(0, 100);
+    final isCompleted = percent >= 100;
+    final instructor = course.instructor?.fullName.trim() ?? '';
+    final totalLessons = course.totalLessons ?? 0;
+    final doneLessons = (totalLessons * percent / 100).round();
 
-class CourseCardRegisteredState extends State<CourseCardRegistered> {
-  double getProgress() {
-    return widget.totalLessons == 0
-        ? 0.0
-        : widget.currentLessons / widget.totalLessons;
-  }
-
-
- @override
-Widget build(BuildContext context) {
-  double progress = getProgress();
-  final isDarkMode = Theme.of(context).brightness == Brightness.dark;
-  final cardColor = isDarkMode ? Colors.grey.withValues(alpha: .1) : Colors.white;
-  final textColor = isDarkMode ? Colors.white : Colors.black;
-  final secondaryTextColor = isDarkMode ? Colors.white70 : Colors.black87;
-  const borderColor = Colors.transparent;
-
-  return ZoomTapAnimation(
-    onTap: () {
-      context.push(RoutesPath.topicScreen, extra: {
-        'categoryId': widget.course.categoryId,
-        'courseId': widget.course.id,
-        'title': widget.course.title,
-      });
-    },
-    child: Card(
-      color: cardColor,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
-        side: const BorderSide(color: borderColor, width: 1.0),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          AppImageWidget(
-            imageUrl: widget.course.imageUrl,
-            height: 180.0,
-            width: double.infinity,
-            fit: BoxFit.cover,
-            borderRadius: const BorderRadius.only(
-              topLeft: Radius.circular(10.0),
-              topRight: Radius.circular(10.0),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Column(
+    return ZoomTapAnimation(
+      onTap: () {
+        context.push(RoutesPath.topicScreen, extra: {
+          'categoryId': course.categoryId,
+          'courseId': course.id,
+          'title': course.title,
+        });
+      },
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(12),
+        decoration: palette.cardDecoration(),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'A Course by ${widget.admin.name}',
-                  style: GoogleFonts.roboto(
-                    textStyle: TextStyle(
-                      fontSize: 14.0,
-                      color: textColor,
-                    ),
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                AppImageWidget(
+                  imageUrl: course.imageUrl,
+                  blurHash: course.blurHash,
+                  width: 112,
+                  height: 70,
+                  fit: BoxFit.cover,
+                  borderRadius: BorderRadius.circular(10),
+                  backgroundColor: palette.iconTile,
                 ),
-                const SizedBox(height: 8.0),
-                Text(
-                  widget.course.title,
-                  style: GoogleFonts.roboto(
-                    textStyle: const TextStyle(
-                      fontSize: 16.0,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  widget.course.description ?? '',
-                  softWrap: true,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: secondaryTextColor, fontSize: 12),
-                ),
-                const SizedBox(height: 8.0),
-                Row(
-                  children: [
-                    Text(
-                      '${widget.currentLessons} / ${widget.totalLessons} lessons',
-                      style: GoogleFonts.roboto(
-                        textStyle: const TextStyle(
-                          fontSize: 14.0,
-                          color: Colors.grey,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        course.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          height: 1.3,
+                          color: palette.textPrimary,
                         ),
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const Spacer(),
-                    Text(
-                      progress == 1.0 ? 'Completed' : '${(progress * 100).toInt()}%',
-                      style: GoogleFonts.roboto(
-                        textStyle: const TextStyle(
-                          fontSize: 14.0,
-                          color: Colors.grey,
+                      if (instructor.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          instructor,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: palette.textSecondary,
+                          ),
                         ),
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
+                      ],
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 8.0),
-                if (progress < 1.0)
-                  LinearProgressIndicator(
-                    value: progress,
-                    backgroundColor: Colors.grey[200],
-                    valueColor: const AlwaysStoppedAnimation<Color>(Colors.blue),
-                    minHeight: 8.0,
+              ],
+            ),
+            const SizedBox(height: 12),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(
+                value: percent / 100,
+                minHeight: 6,
+                backgroundColor: palette.iconTile,
+                valueColor: AlwaysStoppedAnimation<Color>(palette.accent),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                if (totalLessons > 0)
+                  Text(
+                    '$doneLessons of $totalLessons lessons',
+                    style: TextStyle(fontSize: 12, color: palette.textSecondary),
+                  ),
+                const Spacer(),
+                if (isCompleted) ...[
+                  Icon(Icons.check_circle_rounded,
+                      size: 14, color: palette.accent),
+                  const SizedBox(width: 4),
+                  Text(
+                    'Completed',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: palette.accent,
+                    ),
+                  ),
+                ] else
+                  Text(
+                    '$percent%',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: palette.textPrimary,
+                    ),
                   ),
               ],
             ),
-          ),
-        ],
+            if (footer != null) ...[
+              const SizedBox(height: 10),
+              footer!,
+            ],
+          ],
+        ),
       ),
-    ),
-  );
-}
-
+    );
+  }
 }

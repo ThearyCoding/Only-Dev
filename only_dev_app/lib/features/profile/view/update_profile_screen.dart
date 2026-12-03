@@ -10,7 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:loading_btn/loading_btn.dart';
-import 'package:only_dev_app/widgets/buttons/custom_btn_loading_widget.dart';
+import 'package:only_dev_app/widgets/buttons/app_button_widget.dart';
 import 'package:only_dev_app/widgets/other-widget/custom_date_picker_widget.dart';
 
 class EditProfileInformation extends ConsumerStatefulWidget {
@@ -43,6 +43,13 @@ class EditProfileInformationState
   // Add ValueNotifier to track unsaved changes
   final ValueNotifier<bool> _hasUnsavedChanges = ValueNotifier<bool>(false);
   UserModel? userModel;
+
+  /// Form values when the screen opened, used to detect real edits.
+  String _initialFirstName = '';
+  String _initialLastName = '';
+  String _initialBio = '';
+  DateTime? _initialDate;
+
   @override
   void initState() {
     super.initState();
@@ -57,6 +64,14 @@ class EditProfileInformationState
         txtbio.text = userModel!.bio ?? '';
         _selectedDateNotifier.value =
             DateTime.tryParse(userModel!.dob) ?? DateTime(2006, 1, 5);
+
+        // Snapshot after filling the form: filling it fires the text
+        // listeners, so re-check once everything is in place.
+        _initialFirstName = txtfirstname.text;
+        _initialLastName = txtlastname.text;
+        _initialBio = txtbio.text;
+        _initialDate = _selectedDateNotifier.value;
+        _checkForUnsavedChanges();
       }
     });
 
@@ -107,13 +122,18 @@ class EditProfileInformationState
   }
 
   void _checkForUnsavedChanges() {
-    if (userModel == null) return;
-    bool hasChanges = txtfirstname.text != userModel!.firstName ||
-        txtlastname.text != userModel!.lastName ||
-        txtbio.text != userModel!.bio ||
-        (_selectedDateNotifier.value.toIso8601String() != userModel!.dob);
+    final initialDate = _initialDate;
+    // Not filled yet: nothing the user could have changed.
+    if (userModel == null || initialDate == null) return;
+    final date = _selectedDateNotifier.value;
+    final dateChanged = date.year != initialDate.year ||
+        date.month != initialDate.month ||
+        date.day != initialDate.day;
 
-    _hasUnsavedChanges.value = hasChanges;
+    _hasUnsavedChanges.value = txtfirstname.text != _initialFirstName ||
+        txtlastname.text != _initialLastName ||
+        txtbio.text != _initialBio ||
+        dateChanged;
   }
 
   Future<void> onDateSelected(BuildContext context) async {
@@ -182,10 +202,21 @@ class EditProfileInformationState
   Widget build(BuildContext context) {
     final isdark = Theme.of(context).brightness == Brightness.dark;
 
-    return PopScope(
-      onPopInvokedWithResult: (didPop, result) {
-        _onWillPop();
-      },
+    // Block back (system button / swipe) only while there are unsaved
+    // changes, then ask. The dialog must open after a *blocked* pop: opening
+    // it while a pop is in progress trips Navigator's `!_debugLocked` assert.
+    return ValueListenableBuilder<bool>(
+      valueListenable: _hasUnsavedChanges,
+      builder: (context, hasUnsavedChanges, scaffold) => PopScope(
+        canPop: !hasUnsavedChanges,
+        onPopInvokedWithResult: (didPop, result) async {
+          if (didPop) return;
+          if (await _onWillPop() && context.mounted) {
+            context.pop();
+          }
+        },
+        child: scaffold!,
+      ),
       child: Scaffold(
         appBar: AppBar(
           elevation: 0,
@@ -253,7 +284,8 @@ class EditProfileInformationState
                                 ),
                               ],
                               validator: (value) => customValidator(value),
-                              onChanged: (value) => handleInputChange(value, true),
+                              onChanged: (value) =>
+                                  handleInputChange(value, true),
                             );
                           },
                         ),
@@ -270,7 +302,8 @@ class EditProfileInformationState
                               hintText: 'E.g., Smith',
                               errorText: errorText,
                               validator: (value) => customValidator(value),
-                              onChanged: (value) => handleInputChange(value, false),
+                              onChanged: (value) =>
+                                  handleInputChange(value, false),
                               inputFormatters: [
                                 FilteringTextInputFormatter.allow(
                                   RegExp(r'^[a-zA-Z0-9]+$'),
@@ -302,52 +335,48 @@ class EditProfileInformationState
                     maxLines: 4,
                     maxLength: 100,
                     maxLengthEnforcement: MaxLengthEnforcement.enforced,
-                    onChanged: (_) {
-                      if (!_hasUnsavedChanges.value) {
-                        _hasUnsavedChanges.value = true;
-                      }
-                    },
                   ),
                   const SizedBox(height: 20),
                   ValueListenableBuilder<bool>(
                     valueListenable: _hasUnsavedChanges,
                     builder: (context, hasChanges, child) {
-                      return AbsorbPointer(
-                        absorbing: hasChanges ? false : true,
-                        child: CustomBtnLoadingWidget(
-                          btnText: 'Save Changes',
-                          borderRadius: 10,
-                          isInput: hasChanges,
-                          backgroundColor:
-                              hasChanges ? Colors.blue : Colors.transparent,
-                          onTap: hasChanges
-                              ? (startLoading, stopLoading, btnState) async {
-                                  if (btnState == ButtonState.idle) {
-                                    startLoading();
-                                    if (formKey.currentState!.validate()) {
-                                      try {
-                                        final updatedUser = await ref
-                                            .read(userProfileProvider.notifier)
-                                            .updateProfile(
-                                              fullName:
-                                                  '${txtfirstname.text.trim()} ${txtlastname.text.trim()}',
-                                              bio: txtbio.text.trim(),
-                                            );
-                                        if (!context.mounted) return;
-                                        ref.read(userNotifierProvider).setUserData(updatedUser);
-                                        await _showSuccessDialog();
-                                      } catch (e) {
-                                        if (!context.mounted) return;
-                                        ScaffoldMessenger.of(context).showSnackBar(
-                                          SnackBar(content: Text('Failed to update profile: $e')),
-                                        );
-                                      }
+                      return AppButtonWidget(
+                        btnText: 'Save Changes',
+                        borderRadius: 10,
+                        enabled: hasChanges,
+                        onTap: hasChanges
+                            ? (startLoading, stopLoading, btnState) async {
+                                if (btnState == ButtonState.idle) {
+                                  startLoading();
+                                  if (formKey.currentState!.validate()) {
+                                    try {
+                                      final updatedUser = await ref
+                                          .read(userProfileProvider.notifier)
+                                          .updateProfile(
+                                            fullName:
+                                                '${txtfirstname.text.trim()} ${txtlastname.text.trim()}',
+                                            bio: txtbio.text.trim(),
+                                          );
+                                      if (!context.mounted) return;
+                                      ref
+                                          .read(userNotifierProvider)
+                                          .setUserData(updatedUser);
+                                      _hasUnsavedChanges.value = false;
+                                      await _showSuccessDialog();
+                                    } catch (e) {
+                                      if (!context.mounted) return;
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                        SnackBar(
+                                            content: Text(
+                                                'Failed to update profile: $e')),
+                                      );
                                     }
-                                    stopLoading();
                                   }
+                                  stopLoading();
                                 }
-                              : null,
-                        ),
+                              }
+                            : null,
                       );
                     },
                   ),

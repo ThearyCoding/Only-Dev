@@ -82,7 +82,7 @@ class PlayerAboutDialog extends StatelessWidget {
       barrierDismissible: true,
       barrierLabel: translations.aboutClose,
       barrierColor: Colors.black54,
-      pageBuilder: (routeContext, _, _) => Localizations.override(
+      pageBuilder: (routeContext, _, __) => Localizations.override(
         context: routeContext,
         delegates: [
           PlayerMaterialLocalizationsDelegate(translations),
@@ -91,7 +91,7 @@ class PlayerAboutDialog extends StatelessWidget {
         child: themes.wrap(dialog),
       ),
       transitionDuration: const Duration(milliseconds: 150),
-      transitionBuilder: (_, animation, _, child) => FadeTransition(
+      transitionBuilder: (_, animation, __, child) => FadeTransition(
         opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
         child: child,
       ),

@@ -49,7 +49,7 @@ class FakeEnrollmentRepository implements EnrollmentRepository {
   }
 
   @override
-  Future<EnrollmentModel> enroll(String courseId, {String enrollmentType = 'free'}) async {
+  Future<EnrollmentModel> enroll(String courseId, {String enrollmentType = 'free', String? couponCode}) async {
     enrollCalled = true;
     isEnrolled = true;
     return EnrollmentModel(

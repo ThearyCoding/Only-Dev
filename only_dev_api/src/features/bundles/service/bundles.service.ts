@@ -1,0 +1,101 @@
+import { Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import mongoose, { Model } from 'mongoose';
+import { AuditService } from '../../audit/service/audit.service.js';
+import { CreateBundleDto } from '../dto/bundle.dto.js';
+import { Bundle, BundleDocument } from '../schemas/bundle.schema.js';
+
+@Injectable()
+export class BundlesService {
+  constructor(
+    @InjectModel(Bundle.name)
+    private readonly bundleModel: Model<BundleDocument>,
+    @Optional() private readonly auditService?: AuditService,
+  ) {}
+
+  async listPublic() {
+    return this.bundleModel
+      .find({ isPublished: true })
+      .populate('courseIds', 'title thumbnailUrl price level')
+      .sort({ createdAt: -1 })
+      .lean()
+      .exec();
+  }
+
+  async listForAdmin(query: { page?: number; limit?: number }) {
+    const page = Math.max(1, Number(query.page || 1));
+    const limit = Math.max(1, Math.min(100, Number(query.limit || 20)));
+
+    const [bundles, total] = await Promise.all([
+      this.bundleModel
+        .find()
+        .populate('courseIds', 'title price')
+        .sort({ createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .lean()
+        .exec(),
+      this.bundleModel.countDocuments(),
+    ]);
+
+    return {
+      bundles,
+      total,
+      page,
+      totalPages: Math.ceil(total / limit),
+    };
+  }
+
+  async create(dto: CreateBundleDto, actorId?: string) {
+    const doc = new this.bundleModel({
+      title: dto.title.trim(),
+      description: dto.description.trim(),
+      thumbnailUrl: dto.thumbnailUrl ?? '',
+      courseIds: dto.courseIds.map((id) => new mongoose.Types.ObjectId(id)),
+      price: dto.price,
+      discountPercent: dto.discountPercent ?? 0,
+      isPublished: dto.isPublished ?? true,
+    });
+
+    const saved = await doc.save();
+    await this.auditService?.log({
+      actorId,
+      action: 'bundle.created',
+      resourceType: 'bundle',
+      resourceId: saved._id?.toString(),
+      summary: `Created course bundle "${saved.title}" ($${saved.price})`,
+    });
+    return saved;
+  }
+
+  async togglePublish(id: string, actorId?: string) {
+    const bundle = await this.bundleModel.findById(id);
+    if (!bundle) throw new NotFoundException('Bundle not found');
+
+    bundle.isPublished = !bundle.isPublished;
+    const saved = await bundle.save();
+    await this.auditService?.log({
+      actorId,
+      action: saved.isPublished ? 'bundle.published' : 'bundle.unpublished',
+      resourceType: 'bundle',
+      resourceId: id,
+      summary: `${saved.isPublished ? 'Published' : 'Unpublished'} bundle "${saved.title}"`,
+    });
+    return saved;
+  }
+
+  async remove(id: string, actorId?: string) {
+    const bundle = await this.bundleModel.findById(id);
+    if (!bundle) throw new NotFoundException('Bundle not found');
+
+    await this.bundleModel.deleteOne({ _id: bundle._id });
+    await this.auditService?.log({
+      actorId,
+      action: 'bundle.deleted',
+      resourceType: 'bundle',
+      resourceId: id,
+      summary: `Deleted bundle "${bundle.title}"`,
+    });
+    return { deleted: true };
+  }
+}

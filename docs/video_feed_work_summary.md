@@ -15,7 +15,7 @@ iOS simulator (iPhone 16 Pro), Wi-Fi, empty cache:
 | Requests before the first frame | 1 + 10 | **1** |
 | Rebuffers | 0 | 0 |
 
-Android emulator, LTE-shaped network: video data per 90 s session **~70 MB → ~17 MB**, swipes ~0.3–0.5 s, every swipe preloaded.
+Android emulator, LTE-shaped network: video data per 90 s session **~70 MB → ~17 MB**, swipes ~0.3–0.5 s, every swipe preloaded. First-video cold start on the emulator is still **6.5–11.2 s** (uncached `r2.dev` + software GPU, pending CDN switch and real-device check).
 
 Load test: 150 extra videos uploaded through the API and converted to HLS automatically, **0 failures**. The feed now serves 168 HLS videos.
 
@@ -82,7 +82,7 @@ These were measured and not shipped; the reasons are in the plan.
 | 4 | **iOS LTE measurement** (Network Link Conditioner). | Admin rights |
 | 5 | **Real Android phone check** of the weak-network slowest-swipe watch item (emulator results were noisy). | A device |
 | 6 | **Android `dev` flavor:** `google-services.json` has no `com.onlydev.app.dev` client; Android builds use `--flavor prod`. | Firebase console |
-| 7 | **Instructor upload UI** with "Processing…" state (`GET /lessons/:id/video/status` is ready). The app has no upload screen yet. | Product decision |
+| 7 | **Instructor upload UI** with "Processing…" state (`GET /api/v1/lessons/:id/video/status` is ready). The app has no upload screen yet. | Product decision |
 | 8 | **~146 Flutter 3.50 deprecation infos** (`material.dart` → `material_ui`). | Time |
 | 9 | **Jenkins agents** need Flutter 3.50.1 and JDK 21. | CI admin |
 | 10 | **Load-test data** (150 videos, ~1.3 GB on R2) is still in dev. Remove with `npm run videos:load-test -- --cleanup`. | When done testing |

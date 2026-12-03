@@ -93,5 +93,8 @@ class ApiEndpoints {
   // Notification Preferences
   static const String notificationPreferences =
       '/users/me/notification-preferences';
+
+  // Course Bundles
+  static const String bundles = '/bundles';
 }
 

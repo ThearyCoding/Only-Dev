@@ -6,6 +6,7 @@ import { AuditService } from '../../audit/service/audit.service.js';
 import { Course, CourseDocument } from '../../courses/schemas/course.schema.js';
 import { DevicesService } from '../../devices/service/devices.service.js';
 import { Enrollment, EnrollmentDocument } from '../../enrollments/schemas/enrollment.schema.js';
+import { User, UserDocument } from '../../users/schemas/user.schema.js';
 import { CreateAnnouncementDto } from '../dto/announcement.dto.js';
 import { Announcement, AnnouncementDocument } from '../schemas/announcement.schema.js';
 
@@ -22,6 +23,9 @@ export class AnnouncementsService {
     private readonly enrollmentModel?: Model<EnrollmentDocument>,
     @Optional() private readonly devicesService?: DevicesService,
     @Optional() private readonly notificationsService?: NotificationsService,
+    @Optional()
+    @InjectModel(User.name)
+    private readonly userModel?: Model<UserDocument>,
   ) {}
 
   async listByCourse(courseId: string) {
@@ -93,7 +97,19 @@ export class AnnouncementsService {
           .select('userId')
           .lean()
           .exec();
-        const userIds = enrollments.map((e) => e.userId.toString());
+        let userIds = enrollments.map((e) => e.userId.toString());
+        if (userIds.length > 0 && this.userModel) {
+          const optedOutUsers = await this.userModel
+            .find({
+              _id: { $in: userIds.map((id) => new mongoose.Types.ObjectId(id)) },
+              'notificationPreferences.announcements': false,
+            })
+            .select('_id')
+            .lean()
+            .exec();
+          const optedOutSet = new Set(optedOutUsers.map((u) => u._id.toString()));
+          userIds = userIds.filter((id) => !optedOutSet.has(id));
+        }
         if (userIds.length > 0) {
           const tokens = await this.devicesService.getActiveTokensForUsers(userIds);
           if (tokens.length > 0) {

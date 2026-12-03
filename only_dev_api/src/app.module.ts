@@ -27,6 +27,7 @@ import { CouponsModule } from './features/coupons/coupons.module.js';
 import { BookmarksModule } from './features/bookmarks/bookmarks.module.js';
 import { AnnouncementsModule } from './features/announcements/announcements.module.js';
 import { GamificationModule } from './features/gamification/gamification.module.js';
+import { BundlesModule } from './features/bundles/bundles.module.js';
 import { SeedModule } from './seed/seed.module.js';
 import { AppController } from './app.controller.js';
 
@@ -84,6 +85,7 @@ import { AppController } from './app.controller.js';
     BookmarksModule,
     AnnouncementsModule,
     GamificationModule,
+    BundlesModule,
     SeedModule,
   ],
   controllers: [AppController],
