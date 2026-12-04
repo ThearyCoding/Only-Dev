@@ -609,7 +609,8 @@ class BetterPlayerAndroid extends BetterPlayerPlatform {
       case DrmSecurityLevel.hwSecureDecode:
       case DrmSecurityLevel.hwSecureAll:
         throw UnsupportedError(
-          'BetterPlayer: DrmSecurityLevel.${level.name} is only supported on Web platform.',
+          'BetterPlayer: DrmSecurityLevel.${level.name} is only supported '
+          'on Web platform.',
         );
     }
   }

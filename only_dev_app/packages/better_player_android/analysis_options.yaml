@@ -10,3 +10,5 @@ linter:
   rules:
     avoid_positional_boolean_parameters: false
     discarded_futures: false
+    public_member_api_docs: false
+    lines_longer_than_80_chars: false

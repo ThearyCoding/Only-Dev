@@ -310,7 +310,8 @@ class BetterPlayerIOS extends BetterPlayerPlatform {
         PlatformException(
           code: 'UNSUPPORTED_FORMAT',
           message:
-              'DASH streams are not supported on iOS platform. Please use HLS instead.',
+              'DASH streams are not supported on iOS platform. '
+              'Please use HLS instead.',
         ),
       );
       return;
