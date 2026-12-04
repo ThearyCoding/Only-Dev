@@ -5,7 +5,7 @@ import 'package:only_dev_app/data/repositories/storage_repository.dart';
 import 'package:only_dev_app/data/repositories/user_repository.dart';
 import 'package:only_dev_app/di/dependency_injection.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:only_dev_app/core/global_navigation.dart';
 import 'package:only_dev_app/messaging/firebase_messaging_service.dart';

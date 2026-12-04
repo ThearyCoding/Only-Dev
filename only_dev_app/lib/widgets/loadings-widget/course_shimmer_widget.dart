@@ -1,5 +1,5 @@
 import 'package:only_dev_app/utils/responsive_utils.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shimmer/shimmer.dart';
 
 import '../../core/colors.dart';

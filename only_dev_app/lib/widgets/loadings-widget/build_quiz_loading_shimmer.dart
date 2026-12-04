@@ -1,5 +1,5 @@
 import '../../core/colors.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shimmer/shimmer.dart';
 
 class BuildQuizLoadingShimmer extends StatelessWidget {

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:only_dev_app/core/app_style.dart';
 import 'package:only_dev_app/core/providers/app_providers.dart';
@@ -768,7 +768,7 @@ class _CourseDetailViewState extends ConsumerState<CourseDetailView> {
                         message:
                             'Please sign in to enroll in this course and track your learning progress.',
                       );
-                      if (!loggedIn) return;
+                      if (!loggedIn || !context.mounted) return;
                     }
 
                     String? appliedCouponCode;
@@ -893,7 +893,7 @@ class _CourseDetailViewState extends ConsumerState<CourseDetailView> {
                           message:
                               'Please sign in to save courses to your wishlist.',
                         );
-                        if (!loggedIn) return;
+                        if (!loggedIn || !context.mounted) return;
                         final saved = await ref
                             .read(bookmarksProvider.notifier)
                             .toggleBookmark(course.id);

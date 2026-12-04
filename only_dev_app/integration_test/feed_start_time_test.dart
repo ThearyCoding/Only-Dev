@@ -8,11 +8,9 @@
 //   xcrun simctl uninstall <device-id> com.onlydev.app.dev
 //
 // Look for the `BASELINE` lines in the output.
-import 'dart:async';
-
 import 'package:better_player/better_player.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -105,7 +103,7 @@ void main() {
       final ms = await untilPlaying(tester, c);
       final total = ms < 0 ? -1 : sw.elapsedMilliseconds;
       swipeMs.add(total);
-      mark('SWIPE ${from}->${c.currentIndex} playing_after=${total}ms '
+      mark('SWIPE $from->${c.currentIndex} playing_after=${total}ms '
           'url=${c.entries[c.currentIndex].dataSource.url}');
     }
     // Leave the last item so its metrics are emitted too.

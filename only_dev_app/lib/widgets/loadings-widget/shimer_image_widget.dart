@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../app_widgets/app_image_widget.dart';
 
 class ShimmerImage extends StatelessWidget {

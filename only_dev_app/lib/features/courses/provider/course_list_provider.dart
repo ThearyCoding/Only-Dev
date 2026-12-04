@@ -1,5 +1,5 @@
 import 'dart:math';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:only_dev_app/data/repositories/course_repository.dart';
 import 'package:only_dev_app/di/dependency_injection.dart';

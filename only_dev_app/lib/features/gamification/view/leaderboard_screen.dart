@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:only_dev_app/features/gamification/provider/leaderboard_provider.dart';
 import 'package:only_dev_app/widgets/app_widgets/app_image_widget.dart';

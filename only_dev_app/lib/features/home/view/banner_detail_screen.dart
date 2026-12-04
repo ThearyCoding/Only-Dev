@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:only_dev_app/model/banner_model.dart';
 import 'package:only_dev_app/widgets/app_widgets/app_image_widget.dart';
 import 'package:url_launcher/url_launcher.dart';

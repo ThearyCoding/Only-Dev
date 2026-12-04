@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:only_dev_app/features/courses/provider/categories_provider.dart';
 import '../../routes/app_routes.dart';

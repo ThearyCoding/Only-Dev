@@ -1,6 +1,6 @@
 import 'package:only_dev_app/features/auth/view/login_with_email_screen.dart';
 import 'package:only_dev_app/features/auth/view/sign_up_with_email_screen.dart';
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
 class LoginOrSignupWithEmail extends StatefulWidget {
   const LoginOrSignupWithEmail({super.key});

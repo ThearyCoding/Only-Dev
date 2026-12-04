@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:loading_btn/loading_btn.dart';
 
 /// Full-width primary button with a loading state.

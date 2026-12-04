@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'dart:math' as math;
 
 class GenerateColor {
@@ -15,10 +15,9 @@ class GenerateColor {
 
   // Function to determine if the background color is light or dark
   static Color getContrastingTextColor(Color backgroundColor) {
-    double brightness = (backgroundColor.red * 0.299 +
-            backgroundColor.green * 0.587 +
-            backgroundColor.blue * 0.114) /
-        255;
+    double brightness = backgroundColor.r * 0.299 +
+        backgroundColor.g * 0.587 +
+        backgroundColor.b * 0.114;
     return brightness > 0.5 ? Colors.black : Colors.white;
   }
 

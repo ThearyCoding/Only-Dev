@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A widget that manages a `ScrollController` and provides it to a child widget.
 /// It ensures the `ScrollController` persists across widget rebuilds (e.g., hot reloads)
@@ -18,7 +18,7 @@ class PersistentScrollView extends StatefulWidget {
   }) : super(key: key);
 
   @override
-  _PersistentScrollViewState createState() => _PersistentScrollViewState();
+  State<PersistentScrollView> createState() => _PersistentScrollViewState();
 }
 
 class _PersistentScrollViewState extends State<PersistentScrollView> {

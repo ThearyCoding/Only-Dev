@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:only_dev_app/features/discussions/model/discussion_model.dart';
 import 'package:only_dev_app/features/discussions/provider/discussions_provider.dart';

@@ -1,5 +1,5 @@
 import 'package:colorful_progress_indicators/colorful_progress_indicators.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 Widget customCirularProgress() {
     return const ColorfulCircularProgressIndicator(

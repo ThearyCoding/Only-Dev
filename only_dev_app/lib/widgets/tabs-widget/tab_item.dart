@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Segment label for the home tab bar: title + optional small count capsule.
 ///

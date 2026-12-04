@@ -1,7 +1,7 @@
 import 'dart:developer';
 import 'dart:io';
 import 'package:only_dev_app/core/global_navigation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:image_cropper/image_cropper.dart';
 import 'package:image_picker/image_picker.dart';
 

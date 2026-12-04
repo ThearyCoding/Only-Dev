@@ -1,5 +1,5 @@
 import 'package:only_dev_app/features/courses/provider/lecture_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../service/download/download_manager.dart';
 import 'package:path_provider/path_provider.dart';
 

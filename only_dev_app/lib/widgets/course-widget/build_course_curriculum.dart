@@ -1,5 +1,5 @@
 import 'package:expandable/expandable.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:only_dev_app/core/app_style.dart';
 import 'package:only_dev_app/features/courses/provider/lecture_provider.dart';
 import 'package:only_dev_app/model/section_model.dart';

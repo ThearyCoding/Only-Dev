@@ -1,5 +1,7 @@
 import 'package:expandable/expandable.dart';
-import 'package:flutter/material.dart';
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart' as fl_material;
+import 'package:material_ui/material_ui.dart';
 import 'package:only_dev_app/core/app_style.dart';
 
 class ReviewQuestionCard extends StatelessWidget {
@@ -35,7 +37,9 @@ class ReviewQuestionCard extends StatelessWidget {
               : const Color(0xFFFFEBEB), // Light red for light mode
       child: Padding(
         padding: const EdgeInsets.all(16.0),
-        child: ExpandableNotifier(
+        child: fl_material.Material(
+          type: fl_material.MaterialType.transparency,
+          child: ExpandableNotifier(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -175,10 +179,13 @@ class ReviewQuestionCard extends StatelessWidget {
                                       : i == selectedAnswer && !isCorrect
                                           ? const Icon(Icons.cancel,
                                               color: Colors.red)
-                                          : Radio(
-                                              value: i,
+                                          : RadioGroup<int>(
                                               groupValue: selectedAnswer,
-                                              onChanged: null,
+                                              onChanged: (_) {},
+                                              child: Radio<int>(
+                                                value: i,
+                                                enabled: false,
+                                              ),
                                             ),
                                 ),
                                 Expanded(
@@ -233,6 +240,7 @@ class ReviewQuestionCard extends StatelessWidget {
               ),
             ],
           ),
+        ),
         ),
       ),
     );

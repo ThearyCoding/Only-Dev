@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:only_dev_app/theme/app_palette.dart';
 
 class ProfileMenuGroup extends StatelessWidget {

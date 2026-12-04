@@ -1,5 +1,5 @@
 import 'package:animated_background/animated_background.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class BuildBackgroundAnimation extends StatefulWidget {
   const BuildBackgroundAnimation({Key? key}) : super(key: key);

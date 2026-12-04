@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'package:better_player/better_player.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:only_dev_app/data/models/models.dart';
@@ -6,8 +5,6 @@ import 'package:only_dev_app/data/repositories/course_repository.dart';
 import 'package:only_dev_app/data/repositories/enrollment_repository.dart';
 import 'package:only_dev_app/data/repositories/quiz_repository.dart';
 import 'package:only_dev_app/features/courses/provider/course_content_notifier.dart';
-import 'package:only_dev_app/model/lecture_model.dart';
-import 'package:only_dev_app/model/section_model.dart';
 import 'package:only_dev_app/service/shared/shared_preferences_service.dart';
 
 import '../../../helpers/mock_better_player_platform.dart';

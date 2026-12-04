@@ -1,4 +1,5 @@
 import 'dart:async';
+// ignore: depend_on_referenced_packages
 import 'package:better_player_platform_interface/better_player_platform_interface.dart';
 import 'package:flutter/widgets.dart';
 

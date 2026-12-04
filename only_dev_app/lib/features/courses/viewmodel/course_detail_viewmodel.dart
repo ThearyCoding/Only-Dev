@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:palette_generator/palette_generator.dart';
 import 'package:only_dev_app/core/viewmodel/base_viewmodel.dart';
 import 'package:only_dev_app/data/models/models.dart';

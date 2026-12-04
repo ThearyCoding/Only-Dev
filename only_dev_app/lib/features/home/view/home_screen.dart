@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:only_dev_app/features/home/view/main_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:only_dev_app/core/app_style.dart';
@@ -10,7 +10,7 @@ import 'package:only_dev_app/features/enrollments/provider/registration_provider
 import 'package:only_dev_app/widgets/tabs-widget/tab_item.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:go_router/go_router.dart';
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
 import 'package:only_dev_app/di/dependency_injection.dart';
 import 'package:only_dev_app/generated/l10n.dart';
