@@ -1,4 +1,4 @@
-﻿import 'package:better_player/better_player.dart';
+import 'package:better_player/better_player.dart';
 import 'package:better_player/src/core/player_full_screen_video.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -58,7 +58,7 @@ void main() {
           color: const Color(0xFF000000),
           pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
             settings: settings,
-            pageBuilder: (ctx, _, _) => builder(ctx),
+            pageBuilder: (ctx, _, __) => builder(ctx),
           ),
           home: PlayerFullScreenVideo(
             controllerProvider: controllerProvider,

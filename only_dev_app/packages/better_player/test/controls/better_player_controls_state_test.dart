@@ -214,7 +214,7 @@ void main() {
             color: const Color(0xFF000000),
             pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
               settings: settings,
-              pageBuilder: (ctx, _, _) => builder(ctx),
+              pageBuilder: (ctx, _, __) => builder(ctx),
             ),
             home: MockControlsWidget(controller: materialController),
           ),
@@ -250,7 +250,7 @@ void main() {
             color: const Color(0xFF000000),
             pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
               settings: settings,
-              pageBuilder: (ctx, _, _) => builder(ctx),
+              pageBuilder: (ctx, _, __) => builder(ctx),
             ),
             home: MockControlsWidget(controller: cupertinoController),
           ),

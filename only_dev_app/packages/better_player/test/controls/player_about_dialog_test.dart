@@ -158,7 +158,7 @@ void main() {
             color: const Color(0xFF000000),
             pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
               settings: settings,
-              pageBuilder: (ctx, _, _) => builder(ctx),
+              pageBuilder: (ctx, _, __) => builder(ctx),
             ),
             home: Builder(
               builder: (context) => GestureDetector(
@@ -193,7 +193,7 @@ void main() {
             color: const Color(0xFF000000),
             pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
               settings: settings,
-              pageBuilder: (ctx, _, _) => builder(ctx),
+              pageBuilder: (ctx, _, __) => builder(ctx),
             ),
             home: Builder(
               builder: (context) => GestureDetector(
