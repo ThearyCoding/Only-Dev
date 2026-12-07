@@ -12,6 +12,8 @@
 //   npm run videos:load-test -- --count 200 --per-course 40
 //   npm run videos:load-test -- --source pexels    # needs PEXELS_API_KEY
 //   npm run videos:load-test -- --dry-run          # search only
+//   npm run videos:load-test -- --count 50 --exclude-file ids.txt --course-start 6
+//        # add more without repeating clips (ids.txt: one source video id per line)
 //   npm run videos:load-test -- --cleanup          # delete courses + R2 files
 //
 // Needs in .env.<NODE_ENV>: PIXABAY_API_KEY (free, shown on
@@ -22,7 +24,7 @@
 //
 // Pixabay / Pexels licenses: free to use, no attribution required — the
 // creator and source page are stored in each lesson's description anyway.
-import { createReadStream, createWriteStream, existsSync, mkdirSync, statSync, unlinkSync } from 'node:fs';
+import { createReadStream, createWriteStream, existsSync, mkdirSync, readFileSync, statSync, unlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
@@ -47,6 +49,12 @@ const TAG = 'load-test';
 const TITLE_PREFIX = '[Load test]';
 
 const COUNT = Number(opt('--count', 150));
+const COURSE_START = Number(opt('--course-start', 1));
+const EXCLUDE = new Set(
+  opt('--exclude-file')
+    ? readFileSync(opt('--exclude-file'), 'utf8').split(/\s+/).filter(Boolean).map(Number)
+    : [],
+);
 const PER_COURSE = Number(opt('--per-course', 30));
 const MAX_SECONDS = Number(opt('--max-seconds', 45));
 const MIN_SECONDS = 5;
@@ -129,7 +137,7 @@ async function searchPexels(key, want) {
       const json = await res.json();
       for (const v of json.videos ?? []) {
         if (picked.size >= want) break;
-        if (picked.has(v.id) || v.duration < MIN_SECONDS || v.duration > MAX_SECONDS) continue;
+        if (picked.has(v.id) || EXCLUDE.has(v.id) || v.duration < MIN_SECONDS || v.duration > MAX_SECONDS) continue;
         const file = pickPexelsFile(v);
         if (!file) continue;
         picked.set(v.id, {
@@ -162,7 +170,7 @@ async function searchPixabay(key, want) {
       if (!res.ok) throw new Error(`Pixabay search failed: ${res.status} ${(await res.text()).slice(0, 120)}`);
       const json = await res.json();
       for (const h of json.hits ?? []) {
-        if (portrait.has(h.id) || landscape.has(h.id)) continue;
+        if (portrait.has(h.id) || landscape.has(h.id) || EXCLUDE.has(h.id)) continue;
         if (h.duration < MIN_SECONDS || h.duration > MAX_SECONDS) continue;
         const file = pickPixabayFile(h);
         if (!file) continue;
@@ -253,7 +261,7 @@ async function load() {
       'POST',
       '/courses',
       {
-        title: `${TITLE_PREFIX} Feed videos ${c + 1}`,
+        title: `${TITLE_PREFIX} Feed videos ${COURSE_START + c}`,
         description: `Auto-generated load-test data (${SOURCE} videos). Remove with \`npm run videos:load-test -- --cleanup\`.`,
         shortDescription: 'Load-test data',
         thumbnailUrl: first?.image || 'https://placehold.co/640x360.jpg',
