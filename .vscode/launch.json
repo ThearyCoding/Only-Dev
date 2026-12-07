@@ -8,6 +8,13 @@
       "program": "only_dev_app/lib/main_dev.dart"
     },
     {
+      "name": "Only Dev [DEV → Render]",
+      "request": "launch",
+      "type": "dart",
+      "program": "only_dev_app/lib/main_dev.dart",
+      "toolArgs": ["--dart-define=API_URL=https://only-dev-api.onrender.com/api/v1"]
+    },
+    {
       "name": "Only Dev [UAT]",
       "request": "launch",
       "type": "dart",

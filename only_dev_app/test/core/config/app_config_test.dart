@@ -45,7 +45,7 @@ void main() {
       expect(config.isProd, isTrue);
       expect(config.appName, 'Only Dev');
       expect(config.enableLogging, isFalse);
-      expect(config.apiBaseUrl, 'https://api.onlydev.com/api/v1');
+      expect(config.apiBaseUrl, 'https://only-dev-api.onrender.com/api/v1');
     });
 
     test('AppConfig.initialize overrides singleton instance', () {

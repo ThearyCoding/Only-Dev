@@ -1,4 +1,4 @@
 {
   "ENV": "prod",
-  "API_URL": "https://api.onlydev.com/api/v1"
+  "API_URL": "https://only-dev-api.onrender.com/api/v1"
 }

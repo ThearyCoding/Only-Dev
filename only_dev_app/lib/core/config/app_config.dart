@@ -92,7 +92,7 @@ class AppConfig {
     return AppConfig(
       environment: AppEnvironment.prod,
       appName: 'Only Dev',
-      apiBaseUrl: customUrl.isNotEmpty ? customUrl : 'https://api.onlydev.com/api/v1',
+      apiBaseUrl: customUrl.isNotEmpty ? customUrl : 'https://only-dev-api.onrender.com/api/v1',
       enableLogging: false,
     );
   }
