@@ -18,7 +18,6 @@ import 'package:only_dev_app/generated/l10n.dart';
 import 'package:only_dev_app/model/user_model.dart';
 import 'package:only_dev_app/routes/app_routes.dart';
 import 'package:only_dev_app/utils/auth_guard_utils.dart';
-import 'package:only_dev_app/utils/compress_image_util.dart';
 import 'package:only_dev_app/utils/image_picker_utils.dart';
 import 'package:only_dev_app/utils/show_dialog_sign_out_utils.dart';
 
@@ -53,21 +52,15 @@ class _UserInformationScreenState extends ConsumerState<UserInformationScreen> {
     try {
       final File? croppedFile = await ImageUtils.pickImage();
       if (croppedFile != null) {
-        final File? compressedImage =
-            await CompressImageUtils.compressImage(croppedFile);
-        if (compressedImage != null) {
-          EasyLoading.show(status: 'Updating profile avatar...');
-          await ref
-              .read(userProfileProvider.notifier)
-              .uploadAvatar(compressedImage);
+        EasyLoading.show(status: 'Updating profile avatar...');
+        await ref.read(userProfileProvider.notifier).uploadAvatar(croppedFile);
 
-          if (!mounted) return;
-          final updatedUser = ref.read(userProfileProvider).user;
-          if (updatedUser != null) {
-            ref.read(userNotifierProvider).setUserData(updatedUser);
-          }
-          EasyLoading.showSuccess('Avatar updated successfully!');
+        if (!mounted) return;
+        final updatedUser = ref.read(userProfileProvider).user;
+        if (updatedUser != null) {
+          ref.read(userNotifierProvider).setUserData(updatedUser);
         }
+        EasyLoading.showSuccess('Avatar updated successfully!');
       }
     } catch (e) {
       EasyLoading.dismiss();

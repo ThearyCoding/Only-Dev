@@ -42,7 +42,8 @@ class ImageUtils {
       final CroppedFile? croppedFile = await ImageCropper().cropImage(
         sourcePath: pickedFile.path,
         compressFormat: ImageCompressFormat.jpg,
-        compressQuality: 100,
+        // Cropper re-encodes to JPEG; 70 keeps avatars small for upload.
+        compressQuality: 70,
         uiSettings: [
           AndroidUiSettings(
             toolbarTitle: 'Cropper',
