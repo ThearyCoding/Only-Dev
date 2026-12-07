@@ -1,0 +1,139 @@
+name: Build Mobile (APK + IPA)
+
+# Builds the prod app (API: env/prod.json → Render) for Android and iOS.
+# Run it from GitHub → Actions → "Build Mobile (APK + IPA)" → Run workflow,
+# or push a tag like v1.0.0 to also publish a GitHub Release.
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write # needed only to create the GitHub Release on tag pushes
+
+concurrency:
+  group: build-mobile-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: '3.50.1' # keep in sync with only_dev_app/.fvmrc
+  BUILD_ARGS: >-
+    -t lib/main_prod.dart
+    --dart-define-from-file=env/prod.json
+    --build-number=${{ github.run_number }}
+
+jobs:
+  android:
+    name: Android APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: only_dev_app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      # Optional real release key. Without these secrets the APK is signed
+      # with the debug key (fine for testing / sideloading, not for Play Store).
+      - name: Set up release keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::warning::ANDROID_KEYSTORE_BASE64 not set: APK will be signed with the debug key."
+            exit 0
+          fi
+          echo "$KEYSTORE_BASE64" | base64 --decode > android/app/upload-keystore.jks
+          cat > android/key.properties <<EOF
+          storePassword=$KEYSTORE_PASSWORD
+          keyPassword=$KEY_PASSWORD
+          keyAlias=$KEY_ALIAS
+          storeFile=app/upload-keystore.jks
+          EOF
+
+      - name: Build APK
+        run: flutter build apk --release --flavor prod $BUILD_ARGS
+
+      - name: Rename APK
+        run: |
+          mkdir -p ../dist
+          cp build/app/outputs/flutter-apk/app-prod-release.apk \
+             ../dist/only-dev-${{ github.ref_name }}-${{ github.run_number }}.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: only-dev-apk
+          path: dist/*.apk
+          retention-days: 14
+
+  ios:
+    name: iOS IPA (unsigned)
+    runs-on: macos-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: only_dev_app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      - name: Install CocoaPods
+        working-directory: only_dev_app/ios
+        run: pod install --repo-update
+
+      # No Apple certificate in CI yet, so the app is built without code
+      # signing. The .ipa must be re-signed (e.g. Sideloadly / AltStore /
+      # Xcode) before it can be installed on a device.
+      - name: Build iOS app (no codesign)
+        run: flutter build ios --release --no-codesign $BUILD_ARGS
+
+      - name: Package IPA
+        run: |
+          mkdir -p ../dist Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qry ../dist/only-dev-${{ github.ref_name }}-${{ github.run_number }}-unsigned.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: only-dev-ipa
+          path: dist/*.ipa
+          retention-days: 14
+
+  release:
+    name: GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [android, ios]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true
