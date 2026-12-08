@@ -12,7 +12,9 @@
       "request": "launch",
       "type": "dart",
       "program": "only_dev_app/lib/main_dev.dart",
-      "toolArgs": ["--dart-define=API_URL=https://only-dev-api.onrender.com/api/v1"]
+      "toolArgs": [
+        "--dart-define=API_URL=https://only-dev-api.onrender.com/api/v1"
+      ]
     },
     {
       "name": "Only Dev [UAT]",
@@ -39,6 +41,49 @@
       "type": "dart",
       "program": "only_dev_app/lib/main_prod.dart",
       "flutterMode": "release"
+    },
+    {
+      "name": "Only Dev [DEV] (Android)",
+      "request": "launch",
+      "type": "dart",
+      "program": "only_dev_app/lib/main_dev.dart",
+      "args": [
+        "--flavor",
+        "dev"
+      ]
+    },
+    {
+      "name": "Only Dev [DEV → Render] (Android)",
+      "request": "launch",
+      "type": "dart",
+      "program": "only_dev_app/lib/main_dev.dart",
+      "args": [
+        "--flavor",
+        "dev"
+      ],
+      "toolArgs": [
+        "--dart-define=API_URL=https://only-dev-api.onrender.com/api/v1"
+      ]
+    },
+    {
+      "name": "Only Dev [UAT] (Android)",
+      "request": "launch",
+      "type": "dart",
+      "program": "only_dev_app/lib/main_uat.dart",
+      "args": [
+        "--flavor",
+        "uat"
+      ]
+    },
+    {
+      "name": "Only Dev [PROD] (Android)",
+      "request": "launch",
+      "type": "dart",
+      "program": "only_dev_app/lib/main_prod.dart",
+      "args": [
+        "--flavor",
+        "prod"
+      ]
     }
   ]
 }

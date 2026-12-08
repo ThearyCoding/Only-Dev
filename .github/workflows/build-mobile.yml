@@ -1,10 +1,26 @@
 name: Build Mobile (APK + IPA)
 
-# Builds the prod app (API: env/prod.json → Render) for Android and iOS.
-# Run it from GitHub → Actions → "Build Mobile (APK + IPA)" → Run workflow,
-# or push a tag like v1.0.0 to also publish a GitHub Release.
+# Builds the app for Android and iOS.
+# Run it from GitHub → Actions → "Build Mobile (APK + IPA)" → Run workflow and
+# pick an environment (dev / uat / prod), or push a tag like v1.0.0 to build
+# prod and also publish a GitHub Release.
+#
+# Android: --flavor <env> (app id com.onlydev.app[.dev|.uat], so all three can
+# be installed side by side). iOS has no flavor schemes yet, so it only uses
+# lib/main_<env>.dart + env/<env>.json.
 on:
   workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Environment to build'
+        type: choice
+        options: [prod, uat, dev]
+        default: prod
+      api_url:
+        description: 'Optional API_URL override (e.g. https://only-dev-api.onrender.com/api/v1). env/dev.json points at localhost, which a phone cannot reach.'
+        type: string
+        required: false
+        default: ''
   push:
     tags: ['v*']
 
@@ -17,10 +33,10 @@ concurrency:
 
 env:
   FLUTTER_VERSION: '3.50.1' # keep in sync with only_dev_app/.fvmrc
-  BUILD_ARGS: >-
-    -t lib/main_prod.dart
-    --dart-define-from-file=env/prod.json
-    --build-number=${{ github.run_number }}
+  # Tag pushes have no inputs, so they fall back to prod.
+  APP_ENV: ${{ inputs.environment || 'prod' }}
+  API_URL_OVERRIDE: ${{ inputs.api_url }}
+  ARTIFACT_NAME: only-dev-${{ inputs.environment || 'prod' }}-${{ github.ref_name }}-${{ github.run_number }}
 
 jobs:
   android:
@@ -47,6 +63,15 @@ jobs:
 
       - run: flutter pub get
 
+      - name: Resolve build arguments
+        run: |
+          ARGS="-t lib/main_${APP_ENV}.dart --dart-define-from-file=env/${APP_ENV}.json --build-number=${{ github.run_number }}"
+          if [ -n "$API_URL_OVERRIDE" ]; then
+            ARGS="$ARGS --dart-define=API_URL=$API_URL_OVERRIDE"
+          fi
+          echo "Building $APP_ENV: $ARGS"
+          echo "BUILD_ARGS=$ARGS" >> "$GITHUB_ENV"
+
       # Optional real release key. Without these secrets the APK is signed
       # with the debug key (fine for testing / sideloading, not for Play Store).
       - name: Set up release keystore
@@ -69,13 +94,13 @@ jobs:
           EOF
 
       - name: Build APK
-        run: flutter build apk --release --flavor prod $BUILD_ARGS
+        run: flutter build apk --release --flavor "$APP_ENV" $BUILD_ARGS
 
       - name: Rename APK
         run: |
           mkdir -p ../dist
-          cp build/app/outputs/flutter-apk/app-prod-release.apk \
-             ../dist/only-dev-${{ github.ref_name }}-${{ github.run_number }}.apk
+          cp "build/app/outputs/flutter-apk/app-${APP_ENV}-release.apk" \
+             "../dist/${ARTIFACT_NAME}.apk"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -101,6 +126,15 @@ jobs:
 
       - run: flutter pub get
 
+      - name: Resolve build arguments
+        run: |
+          ARGS="-t lib/main_${APP_ENV}.dart --dart-define-from-file=env/${APP_ENV}.json --build-number=${{ github.run_number }}"
+          if [ -n "$API_URL_OVERRIDE" ]; then
+            ARGS="$ARGS --dart-define=API_URL=$API_URL_OVERRIDE"
+          fi
+          echo "Building $APP_ENV: $ARGS"
+          echo "BUILD_ARGS=$ARGS" >> "$GITHUB_ENV"
+
       - name: Install CocoaPods
         working-directory: only_dev_app/ios
         run: pod install --repo-update
@@ -115,7 +149,7 @@ jobs:
         run: |
           mkdir -p ../dist Payload
           cp -R build/ios/iphoneos/Runner.app Payload/
-          zip -qry ../dist/only-dev-${{ github.ref_name }}-${{ github.run_number }}-unsigned.ipa Payload
+          zip -qry "../dist/${ARTIFACT_NAME}-unsigned.ipa" Payload
 
       - uses: actions/upload-artifact@v4
         with:
