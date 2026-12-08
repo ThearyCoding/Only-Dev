@@ -8,6 +8,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:only_dev_app/core/providers/app_providers.dart';
 import 'package:only_dev_app/data/repositories/feed_repository.dart';
 import 'package:only_dev_app/features/feed/model/feed_item.dart';
+import 'package:only_dev_app/utils/configuration_better_player.dart';
 
 class FeedState {
   final bool isLoading;
@@ -334,8 +335,7 @@ class FeedNotifier extends StateNotifier<FeedState> {
   }
 
   /// `.m3u8` playlists (Phase 5 HLS) vs. progressive MP4 files.
-  static bool isHlsUrl(String url) =>
-      Uri.tryParse(url)?.path.toLowerCase().endsWith('.m3u8') ?? false;
+  static bool isHlsUrl(String url) => isHlsVideoUrl(url);
 
   PlayerDataSource _dataSourceFor(FeedItem item) {
     final url = item.lecture.videoUrl;

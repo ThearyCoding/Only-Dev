@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:only_dev_app/data/repositories/course_repository.dart';
 import 'package:only_dev_app/data/repositories/enrollment_repository.dart';
 import 'package:only_dev_app/data/repositories/quiz_repository.dart';
+import 'package:only_dev_app/features/courses/widgets/lesson_video_poster.dart';
 import 'package:only_dev_app/features/courses/widgets/listen_only_cover.dart';
 import 'package:only_dev_app/model/lecture_model.dart';
 import 'package:only_dev_app/model/section_model.dart';
@@ -278,10 +279,19 @@ class CourseContentNotifier extends StateNotifier<CourseContentState> {
       ),
     );
 
+    final videoUrl = lecture.videoUrl.trim();
     final dataSource = PlayerDataSource(
       DataSourceType.network,
-      lecture.videoUrl.trim(),
-      cacheConfiguration: cacheConfiguration(lecture.videoUrl.trim()),
+      videoUrl,
+      videoFormat: isHlsVideoUrl(videoUrl) ? VideoFormat.hls : null,
+      bufferingConfiguration: lessonBufferingConfiguration,
+      // Lesson (or course) image + spinner until the first frame, not black.
+      placeholder: LessonVideoPoster(
+        imageUrl: lecture.thumbnailUrl.isNotEmpty
+            ? lecture.thumbnailUrl
+            : state.courseImageUrl,
+      ),
+      cacheConfiguration: cacheConfiguration(videoUrl),
       notificationConfiguration: NotificationConfiguration(
         showNotification: true,
         title: lecture.title,

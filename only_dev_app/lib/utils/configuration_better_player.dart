@@ -15,7 +15,6 @@ PlayerConfiguration configurationBetterPlayer(
     looping: false,
     handleLifecycle: handleLifecycle,
     overlay: overlay,
-
     fullScreenByDefault: fullScreenByDefault,
     allowedScreenSleep: allowedScreenSleep,
     aspectRatio: 16 / 9,
@@ -23,7 +22,6 @@ PlayerConfiguration configurationBetterPlayer(
     autoDetectFullscreenDeviceOrientation: true,
     autoDetectFullscreenAspectRatio: true,
     fullScreenAspectRatio: 9 / 16,
-    
     deviceOrientationsOnFullScreen: const [DeviceOrientation.portraitUp],
     deviceOrientationsAfterFullScreen: const [DeviceOrientation.portraitUp],
     startAt: Duration(milliseconds: startPosition),
@@ -36,7 +34,6 @@ PlayerConfiguration configurationBetterPlayer(
       enableSubtitles: false,
       controlBarColor: Colors.black.withValues(alpha: 0.5),
       progressBarHandleColor: Colors.red,
-      
     ),
   );
 }
@@ -57,3 +54,19 @@ CacheConfiguration cacheConfiguration(String videoUrl,
       maxCacheFileSize: 50 * 1024 * 1024,
       preCacheSize: 10 * 1024 * 1024);
 }
+
+/// `.m3u8` playlists (server-side HLS) vs. progressive MP4 files.
+bool isHlsVideoUrl(String url) =>
+    Uri.tryParse(url)?.path.toLowerCase().endsWith('.m3u8') ?? false;
+
+/// Buffering for course lessons (Android/ExoPlayer; iOS AVPlayer manages its
+/// own buffer). ExoPlayer's default waits for 2.5 s of video before the first
+/// frame; start after 0.5 s like the Feed, but keep a larger buffer ahead
+/// (up to 50 s) because lessons are long and watched to the end.
+const BufferingConfiguration lessonBufferingConfiguration =
+    BufferingConfiguration(
+  minBufferMs: 15000,
+  maxBufferMs: 50000,
+  bufferForPlaybackMs: 500,
+  bufferForPlaybackAfterRebufferMs: 2000,
+);
