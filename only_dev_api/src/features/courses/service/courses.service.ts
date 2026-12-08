@@ -19,6 +19,7 @@ import {
 } from '../dto/course.dto.js';
 import { Enrollment, EnrollmentDocument } from '../../enrollments/schemas/enrollment.schema.js';
 import { RedisService } from '../../../common/redis/redis.service.js';
+import { CourseColorService } from './course-color.service.js';
 import { Subject } from 'rxjs';
 
 @Injectable()
@@ -36,6 +37,7 @@ export class CoursesService {
     @InjectModel(Enrollment.name) private enrollmentModel: Model<EnrollmentDocument>,
     private readonly redisService: RedisService,
     @Optional() private readonly auditService?: AuditService,
+    @Optional() private readonly courseColorService?: CourseColorService,
   ) {}
 
   private slugify(text: string): string {
@@ -303,6 +305,7 @@ export class CoursesService {
 
     const saved = await course.save();
     await this.redisService.delByPattern('catalog:courses:*');
+    this.courseColorService?.refreshInBackground(saved._id.toString());
     return saved;
   }
 
@@ -322,8 +325,12 @@ export class CoursesService {
       throw new ForbiddenException('You do not have permission to edit this course');
     }
 
+    const thumbnailChanged =
+      dto.thumbnailUrl !== undefined && dto.thumbnailUrl !== course.thumbnailUrl;
     Object.assign(course, dto);
+    if (thumbnailChanged) course.dominantColor = undefined;
     const updated = await course.save();
+    if (thumbnailChanged) this.courseColorService?.refreshInBackground(courseId);
 
     await this.redisService.delByPattern('catalog:courses:*');
     await this.auditService?.log({

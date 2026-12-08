@@ -35,7 +35,8 @@
     "videos:backfill-hls": "cross-env NODE_ENV=development nest build && node dist/features/media/cli/backfill-hls.cli.js",
     "videos:cleanup-hls": "cross-env NODE_ENV=development nest build && node dist/features/media/cli/cleanup-hls.cli.js",
     "media:rewrite-host": "node scripts/rewrite-media-host.mjs",
-    "videos:load-test": "node scripts/load-test-videos.mjs"
+    "videos:load-test": "node scripts/load-test-videos.mjs",
+    "courses:backfill-colors": "cross-env NODE_ENV=development nest build && node dist/features/courses/cli/backfill-colors.cli.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1152.0",
@@ -59,7 +60,8 @@
     "passport": "^0.7.0",
     "passport-jwt": "^4.0.1",
     "reflect-metadata": "^0.2.2",
-    "rxjs": "^7.8.1"
+    "rxjs": "^7.8.1",
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
     "@nestjs/cli": "^12.0.0",

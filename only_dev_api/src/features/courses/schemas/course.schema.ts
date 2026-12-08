@@ -23,6 +23,10 @@ export class Course {
   @Prop({ default: '' })
   blurHash?: string;
 
+  /** Thumbnail's dominant color as `#rrggbb`, computed by CourseColorService. */
+  @Prop({ default: null })
+  dominantColor?: string;
+
   @Prop({
     required: true,
     enum: ['beginner', 'intermediate', 'advanced', 'all_levels'],
