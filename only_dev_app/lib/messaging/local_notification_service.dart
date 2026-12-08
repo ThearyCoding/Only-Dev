@@ -8,13 +8,21 @@ class LocalNotificationService {
   static final FlutterLocalNotificationsPlugin _notificationsPlugin =
       FlutterLocalNotificationsPlugin();
   static late GoRouter _router;
+  static Future<void>? _initFuture;
 
-  static void initialize(GoRouter router) {
+  /// Safe to call more than once (MyApp and FirebaseMessagingService both
+  /// call it): the plugin is set up a single time.
+  ///
+  /// It does not ask for the notification permission. That is done once by
+  /// `FirebaseMessaging.requestPermission` (Android 13+ and iOS); asking here
+  /// as well made two requests overlap and fail with
+  /// `PlatformException(permissionRequestInProgress)`.
+  static Future<void> initialize(GoRouter router) {
     _router = router;
-    initNotification();
+    return _initFuture ??= _initNotification();
   }
 
-  static Future<void> initNotification() async {
+  static Future<void> _initNotification() async {
     const AndroidInitializationSettings androidInitializationSettings =
         AndroidInitializationSettings('@mipmap/launcher_icon');
 
@@ -39,11 +47,6 @@ class LocalNotificationService {
         }
       },
     );
-
-    await _notificationsPlugin
-        .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin>()
-        ?.requestNotificationsPermission();
   }
 
   static Future<void> showNotification({

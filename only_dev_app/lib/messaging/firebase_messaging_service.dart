@@ -51,7 +51,7 @@ class FirebaseMessagingService {
     try {
       await initializeFirebase();
       FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
-      LocalNotificationService.initialize(AppRoutes.router);
+      await LocalNotificationService.initialize(AppRoutes.router);
 
       final message = await FirebaseMessaging.instance.getInitialMessage();
       if (message != null && message.data.isNotEmpty) {
