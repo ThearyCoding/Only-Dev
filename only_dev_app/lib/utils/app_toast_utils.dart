@@ -5,10 +5,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:toastify_flutter/toastify_flutter.dart';
 import '../core/global_navigation.dart';
 
-/// A unified toast utility class powered by `toastify_flutter`.
+/// A unified toast utility class using `toastify_flutter`'s toast widget.
 ///
 /// Can be invoked with or without an explicit [BuildContext].
-/// When [context] is omitted, it automatically uses `navigatorKey.currentContext`.
+/// When [context] is omitted (or has no overlay), the toast is drawn in the
+/// root Navigator's overlay.
 class AppToastUtils {
   AppToastUtils._();
 
@@ -26,7 +27,8 @@ class AppToastUtils {
     final Color defaultColor;
     if (style == ToastStyle.fillColored) {
       // Vibrant filled backgrounds: white text (or dark for yellow warning)
-      defaultColor = (type == ToastType.warning) ? const Color(0xFF1E293B) : Colors.white;
+      defaultColor =
+          (type == ToastType.warning) ? const Color(0xFF1E293B) : Colors.white;
     } else {
       // Flat, simple, minimal, and flatColored styles have white or light pastel backgrounds
       defaultColor = const Color(0xFF1E293B);
@@ -37,6 +39,86 @@ class AppToastUtils {
       fontSize: 14,
       fontWeight: FontWeight.w500,
     ).merge(customStyle);
+  }
+
+  static OverlayEntry? _currentEntry;
+  static Timer? _dismissTimer;
+
+  /// Finds the overlay to draw the toast in.
+  ///
+  /// `navigatorKey.currentContext` is the Navigator's own context, which sits
+  /// ABOVE the Navigator's Overlay, so `Overlay.of` on it throws "No Overlay
+  /// widget found" (toastify_flutter calls it in a post-frame callback, outside
+  /// any try/catch). Use the caller's context when it has an overlay, else
+  /// the Navigator's overlay directly.
+  static OverlayState? _resolveOverlay(BuildContext? context) {
+    if (context != null && context.mounted) {
+      final overlay = Overlay.maybeOf(context, rootOverlay: true);
+      if (overlay != null) return overlay;
+    }
+    return navigatorKey.currentState?.overlay;
+  }
+
+  /// Removes the toast on screen, if any.
+  static void dismiss() {
+    _dismissTimer?.cancel();
+    _dismissTimer = null;
+    _currentEntry?.remove();
+    _currentEntry = null;
+  }
+
+  /// Shows one toast at a time; a new toast replaces the one on screen.
+  static void _show(
+    ToastType type,
+    String message, {
+    BuildContext? context,
+    required int duration,
+    required ToastPosition position,
+    required ToastStyle style,
+    required ToastAlignment alignment,
+    TextStyle? textStyle,
+    required TextAlign textAlign,
+    required bool onClose,
+    required Curve animationCurve,
+  }) {
+    final resolvedTextStyle = _resolveTextStyle(
+      style: style,
+      type: type,
+      customStyle: textStyle,
+    );
+
+    // After the current frame, so it is safe to call during build.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final overlay = _resolveOverlay(context);
+      if (overlay == null || !overlay.mounted) return;
+
+      dismiss();
+      final entry = OverlayEntry(
+        builder: (_) => Positioned(
+          top: position == ToastPosition.top ? 50.0 : null,
+          bottom: position == ToastPosition.bottom ? 40.0 : null,
+          left: 0.0,
+          right: 0.0,
+          child: SlideOutToast(
+            message: message,
+            duration: duration,
+            position: position,
+            alignment: alignment,
+            style: style,
+            type: type,
+            textStyle: resolvedTextStyle,
+            textAlign: textAlign,
+            onClose: onClose ? dismiss : null,
+            animationCurve: animationCurve,
+          ),
+        ),
+      );
+      _currentEntry = entry;
+      overlay.insert(entry);
+      _dismissTimer = Timer(Duration(seconds: duration), () {
+        if (identical(_currentEntry, entry)) dismiss();
+      });
+    });
   }
 
   /// Displays a success toast notification.
@@ -52,29 +134,19 @@ class AppToastUtils {
     bool onClose = true,
     Curve animationCurve = Curves.easeInOut,
   }) {
-    final ctx = context ?? navigatorKey.currentContext;
-    if (ctx == null) return;
-
-    final resolvedTextStyle = _resolveTextStyle(
+    _show(
+      ToastType.success,
+      message,
+      context: context,
+      duration: duration,
+      position: position,
       style: style,
-      type: ToastType.success,
-      customStyle: textStyle,
+      alignment: alignment,
+      textStyle: textStyle,
+      textAlign: textAlign,
+      onClose: onClose,
+      animationCurve: animationCurve,
     );
-
-    try {
-      ToastifyFlutter.success(
-        ctx,
-        message: message,
-        duration: duration,
-        position: position,
-        style: style,
-        alignment: alignment,
-        textStyle: resolvedTextStyle,
-        textAlign: textAlign,
-        onClose: onClose,
-        animationCurve: animationCurve,
-      );
-    } catch (_) {}
   }
 
   /// Displays an error toast notification.
@@ -90,29 +162,19 @@ class AppToastUtils {
     bool onClose = true,
     Curve animationCurve = Curves.easeInOut,
   }) {
-    final ctx = context ?? navigatorKey.currentContext;
-    if (ctx == null) return;
-
-    final resolvedTextStyle = _resolveTextStyle(
+    _show(
+      ToastType.error,
+      message,
+      context: context,
+      duration: duration,
+      position: position,
       style: style,
-      type: ToastType.error,
-      customStyle: textStyle,
+      alignment: alignment,
+      textStyle: textStyle,
+      textAlign: textAlign,
+      onClose: onClose,
+      animationCurve: animationCurve,
     );
-
-    try {
-      ToastifyFlutter.error(
-        ctx,
-        message: message,
-        duration: duration,
-        position: position,
-        style: style,
-        alignment: alignment,
-        textStyle: resolvedTextStyle,
-        textAlign: textAlign,
-        onClose: onClose,
-        animationCurve: animationCurve,
-      );
-    } catch (_) {}
   }
 
   /// Displays a warning toast notification.
@@ -128,29 +190,19 @@ class AppToastUtils {
     bool onClose = true,
     Curve animationCurve = Curves.easeInOut,
   }) {
-    final ctx = context ?? navigatorKey.currentContext;
-    if (ctx == null) return;
-
-    final resolvedTextStyle = _resolveTextStyle(
+    _show(
+      ToastType.warning,
+      message,
+      context: context,
+      duration: duration,
+      position: position,
       style: style,
-      type: ToastType.warning,
-      customStyle: textStyle,
+      alignment: alignment,
+      textStyle: textStyle,
+      textAlign: textAlign,
+      onClose: onClose,
+      animationCurve: animationCurve,
     );
-
-    try {
-      ToastifyFlutter.warning(
-        ctx,
-        message: message,
-        duration: duration,
-        position: position,
-        style: style,
-        alignment: alignment,
-        textStyle: resolvedTextStyle,
-        textAlign: textAlign,
-        onClose: onClose,
-        animationCurve: animationCurve,
-      );
-    } catch (_) {}
   }
 
   /// Displays an informational toast notification.
@@ -166,29 +218,19 @@ class AppToastUtils {
     bool onClose = true,
     Curve animationCurve = Curves.easeInOut,
   }) {
-    final ctx = context ?? navigatorKey.currentContext;
-    if (ctx == null) return;
-
-    final resolvedTextStyle = _resolveTextStyle(
+    _show(
+      ToastType.info,
+      message,
+      context: context,
+      duration: duration,
+      position: position,
       style: style,
-      type: ToastType.info,
-      customStyle: textStyle,
+      alignment: alignment,
+      textStyle: textStyle,
+      textAlign: textAlign,
+      onClose: onClose,
+      animationCurve: animationCurve,
     );
-
-    try {
-      ToastifyFlutter.info(
-        ctx,
-        message: message,
-        duration: duration,
-        position: position,
-        style: style,
-        alignment: alignment,
-        textStyle: resolvedTextStyle,
-        textAlign: textAlign,
-        onClose: onClose,
-        animationCurve: animationCurve,
-      );
-    } catch (_) {}
   }
 
   /// Displays a toast notification with smart classification based on message keywords and icon.
@@ -358,7 +400,5 @@ class AppToastUtils {
   }
 
   /// Closes the currently displayed toast, if any.
-  static void close() {
-    ToastifyFlutter.close();
-  }
+  static void close() => dismiss();
 }
