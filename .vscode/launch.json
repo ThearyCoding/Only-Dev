@@ -5,47 +5,6 @@
       "name": "Only Dev [DEV]",
       "request": "launch",
       "type": "dart",
-      "program": "only_dev_app/lib/main_dev.dart"
-    },
-    {
-      "name": "Only Dev [DEV → Render]",
-      "request": "launch",
-      "type": "dart",
-      "program": "only_dev_app/lib/main_dev.dart",
-      "toolArgs": [
-        "--dart-define=API_URL=https://only-dev-api.onrender.com/api/v1"
-      ]
-    },
-    {
-      "name": "Only Dev [UAT]",
-      "request": "launch",
-      "type": "dart",
-      "program": "only_dev_app/lib/main_uat.dart"
-    },
-    {
-      "name": "Only Dev [PROD]",
-      "request": "launch",
-      "type": "dart",
-      "program": "only_dev_app/lib/main_prod.dart"
-    },
-    {
-      "name": "Only Dev [DEV] (Profile)",
-      "request": "launch",
-      "type": "dart",
-      "program": "only_dev_app/lib/main_dev.dart",
-      "flutterMode": "profile"
-    },
-    {
-      "name": "Only Dev [PROD] (Release)",
-      "request": "launch",
-      "type": "dart",
-      "program": "only_dev_app/lib/main_prod.dart",
-      "flutterMode": "release"
-    },
-    {
-      "name": "Only Dev [DEV] (Android)",
-      "request": "launch",
-      "type": "dart",
       "program": "only_dev_app/lib/main_dev.dart",
       "args": [
         "--flavor",
@@ -53,7 +12,7 @@
       ]
     },
     {
-      "name": "Only Dev [DEV → Render] (Android)",
+      "name": "Only Dev [DEV → Render]",
       "request": "launch",
       "type": "dart",
       "program": "only_dev_app/lib/main_dev.dart",
@@ -66,7 +25,7 @@
       ]
     },
     {
-      "name": "Only Dev [UAT] (Android)",
+      "name": "Only Dev [UAT]",
       "request": "launch",
       "type": "dart",
       "program": "only_dev_app/lib/main_uat.dart",
@@ -76,7 +35,7 @@
       ]
     },
     {
-      "name": "Only Dev [PROD] (Android)",
+      "name": "Only Dev [PROD]",
       "request": "launch",
       "type": "dart",
       "program": "only_dev_app/lib/main_prod.dart",
@@ -84,6 +43,28 @@
         "--flavor",
         "prod"
       ]
+    },
+    {
+      "name": "Only Dev [DEV] (Profile)",
+      "request": "launch",
+      "type": "dart",
+      "program": "only_dev_app/lib/main_dev.dart",
+      "args": [
+        "--flavor",
+        "dev"
+      ],
+      "flutterMode": "profile"
+    },
+    {
+      "name": "Only Dev [PROD] (Release)",
+      "request": "launch",
+      "type": "dart",
+      "program": "only_dev_app/lib/main_prod.dart",
+      "args": [
+        "--flavor",
+        "prod"
+      ],
+      "flutterMode": "release"
     }
   ]
 }

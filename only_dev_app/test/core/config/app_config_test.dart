@@ -77,6 +77,24 @@ void main() {
       expect(prodOptions.appId, isNotEmpty);
     });
 
+    test('each environment has its own Android and iOS Firebase app', () {
+      final android = {
+        DefaultFirebaseOptions.devAndroid.appId,
+        DefaultFirebaseOptions.uatAndroid.appId,
+        DefaultFirebaseOptions.prodAndroid.appId,
+      };
+      final ios = {
+        DefaultFirebaseOptions.devIos.appId,
+        DefaultFirebaseOptions.uatIos.appId,
+        DefaultFirebaseOptions.prodIos.appId,
+      };
+      expect(android, hasLength(3));
+      expect(ios, hasLength(3));
+      expect(DefaultFirebaseOptions.devIos.iosBundleId, 'com.onlydev.app.dev');
+      expect(DefaultFirebaseOptions.uatIos.iosBundleId, 'com.onlydev.app.uat');
+      expect(DefaultFirebaseOptions.prodIos.iosBundleId, 'com.onlydev.app');
+    });
+
     test('DefaultFirebaseOptions.currentPlatform reflects active AppConfig', () {
       AppConfig.initialize(AppConfig.uat);
       expect(DefaultFirebaseOptions.currentPlatform.projectId, 'only-dev-project');

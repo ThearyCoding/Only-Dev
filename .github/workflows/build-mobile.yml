@@ -5,9 +5,9 @@ name: Build Mobile (APK + IPA)
 # pick an environment (dev / uat / prod), or push a tag like v1.0.0 to build
 # prod and also publish a GitHub Release.
 #
-# Android: --flavor <env> (app id com.onlydev.app[.dev|.uat], so all three can
-# be installed side by side). iOS has no flavor schemes yet, so it only uses
-# lib/main_<env>.dart + env/<env>.json.
+# Both platforms build --flavor <env> with lib/main_<env>.dart + env/<env>.json.
+# App / bundle id is com.onlydev.app[.dev|.uat], so all three can be installed
+# side by side. iOS flavors = schemes dev/uat/prod + Debug|Profile|Release-<env>.
 on:
   workflow_dispatch:
     inputs:
@@ -143,7 +143,7 @@ jobs:
       # signing. The .ipa must be re-signed (e.g. Sideloadly / AltStore /
       # Xcode) before it can be installed on a device.
       - name: Build iOS app (no codesign)
-        run: flutter build ios --release --no-codesign $BUILD_ARGS
+        run: flutter build ios --release --no-codesign --flavor "$APP_ENV" $BUILD_ARGS
 
       - name: Package IPA
         run: |

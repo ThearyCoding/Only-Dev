@@ -48,8 +48,9 @@ flutter test
 # Run static analysis
 flutter analyze lib/
 
-# Run app on simulator / device
-flutter run
+# Run app on simulator / device. --flavor is REQUIRED (dev | uat | prod):
+# Android has productFlavors, iOS has schemes dev/uat/prod + Debug|Profile|Release-<env>.
+flutter run --flavor dev -t lib/main_dev.dart --dart-define-from-file=env/dev.json
 ```
 
 ---

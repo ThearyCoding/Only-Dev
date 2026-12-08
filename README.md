@@ -53,5 +53,5 @@ Cross-platform **Flutter** client.
 ```bash
 cd only_dev_app
 flutter pub get
-flutter run
+flutter run --flavor dev -t lib/main_dev.dart --dart-define-from-file=env/dev.json
 ```

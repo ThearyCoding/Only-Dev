@@ -98,10 +98,10 @@ The monorepo supports isolated environments across both backend and mobile clien
 - **Flutter Mobile Client (`only_dev_app`)**:
   - Centralized configuration in [`lib/core/config/app_config.dart`](file:///Users/theary.chorn/Documents/Only-Dev/only_dev_app/lib/core/config/app_config.dart).
   - Explicit entrypoints:
-    - Development: `flutter run -t lib/main_dev.dart`
-    - UAT: `flutter run -t lib/main_uat.dart`
-    - Production: `flutter run -t lib/main_prod.dart`
-  - Or compile-time define: `flutter run --dart-define=ENV=dev|uat|prod` (or `--dart-define-from-file=env/<env>.json`).
+    - Development: `flutter run --flavor dev -t lib/main_dev.dart`
+    - UAT: `flutter run --flavor uat -t lib/main_uat.dart`
+    - Production: `flutter run --flavor prod -t lib/main_prod.dart`
+  - `--flavor` is required on Android and iOS (app / bundle id `com.onlydev.app[.dev|.uat]`). Add `--dart-define-from-file=env/<env>.json` for the API URL.
   - Ready-to-run VS Code debug configurations available in [`.vscode/launch.json`](file:///Users/theary.chorn/Documents/Only-Dev/.vscode/launch.json).
 
 ---

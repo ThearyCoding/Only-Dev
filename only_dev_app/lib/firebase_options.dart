@@ -68,7 +68,7 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions devAndroid = FirebaseOptions(
     apiKey: 'AIzaSyDXfbLs8v7Z_lLLQv95w9_ST0We-iaILcA',
-    appId: '1:644837978602:android:11ea53d6dc0a62e5efc293',
+    appId: '1:644837978602:android:a4937963e9d75949efc293',
     messagingSenderId: '644837978602',
     projectId: 'only-dev-project',
     storageBucket: 'only-dev-project.firebasestorage.app',
@@ -76,7 +76,7 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions devIos = FirebaseOptions(
     apiKey: 'AIzaSyDRYoOCpF3FltsdWuhL866f1E0Am4azdIg',
-    appId: '1:644837978602:ios:c06abae348714568efc293',
+    appId: '1:644837978602:ios:276bc342d8eb55a5efc293',
     messagingSenderId: '644837978602',
     projectId: 'only-dev-project',
     storageBucket: 'only-dev-project.firebasestorage.app',
@@ -93,7 +93,7 @@ class DefaultFirebaseOptions {
   );
 
   // ===========================================================================
-  // 2. UAT FIREBASE OPTIONS (onlydev-uat / com.onlydev.app.uat)
+  // 2. UAT FIREBASE OPTIONS (only-dev-project / com.onlydev.app.uat)
   // ===========================================================================
   static const FirebaseOptions uatWeb = FirebaseOptions(
     apiKey: 'AIzaSyCM-wz416RsuoAaJws-RNSoJJmz3QLV_DY',
@@ -106,7 +106,7 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions uatAndroid = FirebaseOptions(
     apiKey: 'AIzaSyDXfbLs8v7Z_lLLQv95w9_ST0We-iaILcA',
-    appId: '1:644837978602:android:11ea53d6dc0a62e5efc293',
+    appId: '1:644837978602:android:bb4b6dc4793fb5d8efc293',
     messagingSenderId: '644837978602',
     projectId: 'only-dev-project',
     storageBucket: 'only-dev-project.firebasestorage.app',
@@ -114,7 +114,7 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions uatIos = FirebaseOptions(
     apiKey: 'AIzaSyDRYoOCpF3FltsdWuhL866f1E0Am4azdIg',
-    appId: '1:644837978602:ios:c06abae348714568efc293',
+    appId: '1:644837978602:ios:db19eb32d239201eefc293',
     messagingSenderId: '644837978602',
     projectId: 'only-dev-project',
     storageBucket: 'only-dev-project.firebasestorage.app',
