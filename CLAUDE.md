@@ -73,7 +73,7 @@ flutter run --flavor dev -t lib/main_dev.dart --dart-define-from-file=env/dev.js
   - Mux Adaptive HLS Stream: `https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8`
 - **Video & Media Pipeline**:
   - Local patched package: `only_dev_app/packages/better_player` = upstream 1.39.0 + Only Dev patches (double-tap seek, long-press 2x, scrub preview, dark overflow sheet, feed `overlayBuilder`, pool preload recycling). See `packages/better_player/ONLY_DEV_PATCHES.md` before upgrading.
-  - Local patched Android plugin: `only_dev_app/packages/better_player_android` = upstream 1.14.0 + `BufferingConfiguration` actually applied to ExoPlayer + background-audio foreground service / wake lock (see its `ONLY_DEV_PATCHES.md`).
+  - Local patched Android plugin: `only_dev_app/packages/better_player_android` = upstream 1.14.0 + `BufferingConfiguration` actually applied to ExoPlayer + background-audio foreground service / wake lock + textures registered on the visible engine, not Firebase's background engine (was: black video on Android) (see its `ONLY_DEV_PATCHES.md`).
   - Local patched iOS plugin: `only_dev_app/packages/better_player_ios` = upstream 1.16.0 + background audio (detaches `AVPlayerLayer` in background; needs `UIBackgroundModes: audio`).
   - Lesson background audio + "Listen only": `CourseContentNotifier` (`showNotification: true`, `toggleListenOnly()` drops HLS to the lowest level), cover in `lib/features/courses/widgets/listen_only_cover.dart`.
   - TikTok-style Feed tab: `lib/features/feed/` (uses `BetterPlayerFeed` + `BetterPlayerPool`), fed by one paged request `GET /api/v1/feed?cursor=&limit=` (`only_dev_api/src/features/feed/`, Redis `feed:sequence`, 60 s). Speed-up history and measurements: `docs/video_fast_start_plan.md`.

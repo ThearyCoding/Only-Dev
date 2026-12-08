@@ -10,14 +10,26 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.MethodChannel.MethodCallHandler
 import io.flutter.plugin.common.MethodChannel.Result
+import io.flutter.view.TextureRegistry
 import pl.hasoft.better_player.BetterPlayerCache.releaseCache
 
 class BetterPlayerPlugin : FlutterPlugin, ActivityAware, MethodCallHandler {
     private var activity: Activity? = null
     private var channel: MethodChannel? = null
+    private var engineTextureRegistry: TextureRegistry? = null
 
     override fun onAttachedToEngine(binding: FlutterPluginBinding) {
-        BetterPlayerApi.textureRegistry = binding.textureRegistry
+        // Only Dev patch: the registry is a static shared by every engine.
+        // Upstream let the LAST engine win, so a headless engine started after
+        // the UI one (firebase_messaging's background isolate, WorkManager...)
+        // took it over: every video then rendered into a texture of that
+        // invisible engine and stayed black (audio and clock still ran).
+        // Keep the first engine's registry here; the engine that owns the
+        // Activity claims it in onAttachedToActivity.
+        engineTextureRegistry = binding.textureRegistry
+        if (BetterPlayerApi.textureRegistry == null) {
+            BetterPlayerApi.textureRegistry = binding.textureRegistry
+        }
         channel = MethodChannel(binding.binaryMessenger, "better_player_android")
         channel?.setMethodCallHandler(this)
     }
@@ -26,6 +38,7 @@ class BetterPlayerPlugin : FlutterPlugin, ActivityAware, MethodCallHandler {
         if (BetterPlayerApi.textureRegistry === binding.textureRegistry) {
             BetterPlayerApi.textureRegistry = null
         }
+        engineTextureRegistry = null
         channel?.setMethodCallHandler(null)
         channel = null
         BetterPlayerApi.disposePlayers(binding.textureRegistry)
@@ -35,6 +48,12 @@ class BetterPlayerPlugin : FlutterPlugin, ActivityAware, MethodCallHandler {
     override fun onAttachedToActivity(binding: ActivityPluginBinding) {
         activity = binding.activity
         BetterPlayerApi.activity = binding.activity
+        claimTextureRegistry()
+    }
+
+    /** The engine showing the Activity is the one whose textures are visible. */
+    private fun claimTextureRegistry() {
+        engineTextureRegistry?.let { BetterPlayerApi.textureRegistry = it }
     }
 
     override fun onDetachedFromActivityForConfigChanges() {
@@ -45,6 +64,7 @@ class BetterPlayerPlugin : FlutterPlugin, ActivityAware, MethodCallHandler {
     override fun onReattachedToActivityForConfigChanges(binding: ActivityPluginBinding) {
         activity = binding.activity
         BetterPlayerApi.activity = binding.activity
+        claimTextureRegistry()
     }
 
     override fun onDetachedFromActivity() {
