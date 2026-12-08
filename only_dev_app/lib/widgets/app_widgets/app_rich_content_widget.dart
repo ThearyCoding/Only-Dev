@@ -76,8 +76,7 @@ class _AppRichContentWidgetState extends State<AppRichContentWidget> {
       (m) => '**${m.group(1) ?? ''}**',
     );
     text = text.replaceAllMapped(
-      RegExp(r'<(?:i|em)>(.*?)</(?:i|em)>',
-          caseSensitive: false, dotAll: true),
+      RegExp(r'<(?:i|em)>(.*?)</(?:i|em)>', caseSensitive: false, dotAll: true),
       (m) => '*${m.group(1) ?? ''}*',
     );
     text = text.replaceAllMapped(
@@ -208,7 +207,9 @@ class _AppRichContentWidgetState extends State<AppRichContentWidget> {
   List<String> _splitMarkdownRow(String row) {
     var trimmed = row.trim();
     if (trimmed.startsWith('|')) trimmed = trimmed.substring(1);
-    if (trimmed.endsWith('|')) trimmed = trimmed.substring(0, trimmed.length - 1);
+    if (trimmed.endsWith('|')) {
+      trimmed = trimmed.substring(0, trimmed.length - 1);
+    }
     return trimmed.split('|').map((cell) => cell.trim()).toList();
   }
 
@@ -238,7 +239,8 @@ class _AppRichContentWidgetState extends State<AppRichContentWidget> {
 
       final token = match.group(0)!;
       if (token.startsWith('[')) {
-        final linkMatch = RegExp(r'^\[([^\]]+)\]\(([^)]+)\)$').firstMatch(token);
+        final linkMatch =
+            RegExp(r'^\[([^\]]+)\]\(([^)]+)\)$').firstMatch(token);
         if (linkMatch != null) {
           final label = linkMatch.group(1)!;
           final url = linkMatch.group(2)!;

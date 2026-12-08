@@ -26,7 +26,7 @@ class _BaseViewState<T extends BaseViewModel> extends State<BaseView<T>> {
   @override
   void initState() {
     super.initState();
-    _model = locator<T>();
+    _model = createViewModel<T>();
     if (widget.onModelReady != null) {
       widget.onModelReady!(_model);
     }

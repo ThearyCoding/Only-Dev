@@ -88,5 +88,5 @@ class DevicesNotifier extends StateNotifier<DevicesState> {
 
 final devicesProvider =
     StateNotifierProvider.autoDispose<DevicesNotifier, DevicesState>((ref) {
-  return DevicesNotifier(locator<DeviceRepository>());
+  return DevicesNotifier(inject(deviceRepositoryProvider));
 });

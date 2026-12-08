@@ -2,7 +2,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:only_dev_app/features/gamification/widgets/learning_streak_card.dart';
-import 'package:flutter_easyloading/flutter_easyloading.dart';
+import 'package:only_dev_app/widgets/loadings_widget/app_loading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
@@ -52,7 +52,7 @@ class _UserInformationScreenState extends ConsumerState<UserInformationScreen> {
     try {
       final File? croppedFile = await ImageUtils.pickImage();
       if (croppedFile != null) {
-        EasyLoading.show(status: 'Updating profile avatar...');
+        AppLoading.show(status: 'Updating profile avatar...');
         await ref.read(userProfileProvider.notifier).uploadAvatar(croppedFile);
 
         if (!mounted) return;
@@ -60,14 +60,14 @@ class _UserInformationScreenState extends ConsumerState<UserInformationScreen> {
         if (updatedUser != null) {
           ref.read(userNotifierProvider).setUserData(updatedUser);
         }
-        EasyLoading.showSuccess('Avatar updated successfully!');
+        AppLoading.showSuccess('Avatar updated successfully!');
       }
     } catch (e) {
-      EasyLoading.dismiss();
+      AppLoading.dismiss();
       if (kDebugMode) {
         print('Error uploading avatar: $e');
       }
-      EasyLoading.showError('Failed to upload avatar');
+      AppLoading.showError('Failed to upload avatar');
     }
   }
 
@@ -84,12 +84,12 @@ class _UserInformationScreenState extends ConsumerState<UserInformationScreen> {
     );
 
     if (confirm == true && mounted) {
-      EasyLoading.show(status: 'Signing out...');
+      AppLoading.show(status: 'Signing out...');
       try {
         final userProvider = ref.read(userNotifierProvider);
         await userProvider.handleUserLogout();
       } finally {
-        EasyLoading.dismiss();
+        AppLoading.dismiss();
       }
     }
   }

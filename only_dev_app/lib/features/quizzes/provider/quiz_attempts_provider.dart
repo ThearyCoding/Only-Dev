@@ -34,7 +34,7 @@ class QuizAttemptsNotifier extends StateNotifier<QuizAttemptsState> {
     loadMyAttempts();
   }
 
-  final DioClient _dio = locator<DioClient>();
+  final DioClient _dio = inject(dioClientProvider);
 
   Future<void> loadMyAttempts() async {
     state = state.copyWith(isLoading: true, clearError: true);

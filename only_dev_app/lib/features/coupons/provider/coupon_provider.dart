@@ -33,7 +33,7 @@ class CouponState {
 class CouponNotifier extends StateNotifier<CouponState> {
   CouponNotifier() : super(const CouponState());
 
-  final DioClient _dio = locator<DioClient>();
+  final DioClient _dio = inject(dioClientProvider);
 
   Future<CouponValidationModel?> validate({
     required String code,

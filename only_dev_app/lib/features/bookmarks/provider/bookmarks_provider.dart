@@ -36,7 +36,7 @@ class BookmarksNotifier extends StateNotifier<BookmarksState> {
     loadBookmarks();
   }
 
-  final DioClient _dio = locator<DioClient>();
+  final DioClient _dio = inject(dioClientProvider);
 
   Future<void> loadBookmarks() async {
     state = state.copyWith(isLoading: true, clearError: true);

@@ -1,12 +1,11 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:palette_generator/palette_generator.dart';
+import 'package:only_dev_app/utils/generate_color.dart';
 import 'package:only_dev_app/core/viewmodel/base_viewmodel.dart';
 import 'package:only_dev_app/data/models/models.dart';
 import 'package:only_dev_app/data/repositories/course_repository.dart';
 import 'package:only_dev_app/data/repositories/enrollment_repository.dart';
 import 'package:only_dev_app/service/api/api_error_interceptor.dart';
 import 'package:only_dev_app/utils/app_toast_utils.dart';
-import 'package:only_dev_app/widgets/app_widgets/app_image_widget.dart';
 
 class CourseDetailViewModel extends BaseViewModel {
   final CourseRepository _courseRepository;
@@ -43,7 +42,7 @@ class CourseDetailViewModel extends BaseViewModel {
     if (initialCourse != null) {
       _course = initialCourse;
       _isEnrolled = initialCourse.isEnrolled;
-      _extractDominantColor(initialCourse.imageUrl);
+      _dominantColor = GenerateColor.fromHex(initialCourse.dominantColor);
     }
 
     setBusy(true);
@@ -62,7 +61,7 @@ class CourseDetailViewModel extends BaseViewModel {
 
       if (_course != null) {
         _totalLectures = _course!.totalLessons ?? 0;
-        _extractDominantColor(_course!.imageUrl);
+        _dominantColor = GenerateColor.fromHex(_course!.dominantColor);
         if (_course!.sections != null && _course!.sections!.isNotEmpty) {
           for (final sec in _course!.sections!) {
             final firstWithVid = sec.lectures.where((l) => l.videoUrl.isNotEmpty).firstOrNull;
@@ -91,23 +90,6 @@ class CourseDetailViewModel extends BaseViewModel {
     if (_showTitleInAppBar == show || isDisposed) return;
     _showTitleInAppBar = show;
     notifyListeners();
-  }
-
-  Future<void> _extractDominantColor(String imageUrl) async {
-    final imageProvider = AppImageWidget.safeNetworkImageProvider(imageUrl);
-    if (imageProvider == null) return;
-    try {
-      final paletteGenerator = await PaletteGenerator.fromImageProvider(
-        imageProvider,
-        maximumColorCount: 20,
-      );
-      if (!isDisposed) {
-        _dominantColor = paletteGenerator.dominantColor?.color ?? Colors.blueGrey;
-        notifyListeners();
-      }
-    } catch (_) {
-      _dominantColor = Colors.blueGrey;
-    }
   }
 
   Future<bool> enrollInCourse({String? couponCode}) async {

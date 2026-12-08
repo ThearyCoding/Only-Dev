@@ -90,7 +90,7 @@ class CourseReviewsNotifier extends StateNotifier<CourseReviewsState> {
 final courseReviewsProvider = StateNotifierProvider.autoDispose
     .family<CourseReviewsNotifier, CourseReviewsState, String>((ref, courseId) {
   return CourseReviewsNotifier(
-    dioClient: locator<DioClient>(),
+    dioClient: inject(dioClientProvider),
     courseId: courseId,
   );
 });

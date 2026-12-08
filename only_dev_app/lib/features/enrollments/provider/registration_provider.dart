@@ -9,11 +9,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class RegistrationProvider extends ChangeNotifier {
   final EnrollmentRepository _enrollmentRepository =
-      locator<EnrollmentRepository>();
+      inject(enrollmentRepositoryProvider);
   List<RegistrationModel> registeredCourses = [];
   Map<String, int> totalLecturesMap = {};
   Map<String, int> watchedLecturesMap = {};
-  final User? user = locator<FirebaseAuth>().currentUser;
+  final User? user = inject(firebaseAuthProvider).currentUser;
   bool hasShownDialog = false;
   bool isLoading = true;
   bool isCancelled = false;
@@ -26,8 +26,8 @@ class RegistrationProvider extends ChangeNotifier {
     final uid = user?.uid;
     String? jwt;
     try {
-      final prefs = locator.isRegistered<SharedPreferences>()
-          ? locator<SharedPreferences>()
+      final prefs = isAvailable(sharedPreferencesProvider)
+          ? inject(sharedPreferencesProvider)
           : await SharedPreferences.getInstance();
       jwt = prefs.getString('jwt_access_token');
     } catch (_) {}

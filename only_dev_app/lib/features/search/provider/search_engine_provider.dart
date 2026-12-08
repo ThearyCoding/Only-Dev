@@ -5,7 +5,7 @@ import 'package:only_dev_app/di/dependency_injection.dart';
 import 'package:only_dev_app/model/courses_model.dart';
 
 class SearchEngineProvider with ChangeNotifier {
-  final CourseRepository _courseRepository = locator<CourseRepository>();
+  final CourseRepository _courseRepository = inject(courseRepositoryProvider);
 
   String _txtSearch = '';
   List<CourseModel> _courses = [];

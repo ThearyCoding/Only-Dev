@@ -1,19 +1,17 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:only_dev_app/di/dependency_injection.dart';
 import 'package:only_dev_app/routes/app_routes.dart';
-import 'package:only_dev_app/service/api/dio_client.dart';
 
 class AuthGuard {
   /// Checks whether a user has an active session (JWT access token or Firebase auth).
   static bool isAuthenticated() {
     try {
-      final token = locator.isRegistered<DioClient>()
-          ? locator<DioClient>().authInterceptor.token
+      final token = isAvailable(dioClientProvider)
+          ? inject(dioClientProvider).authInterceptor.token
           : null;
-      final firebaseUser = locator.isRegistered<FirebaseAuth>()
-          ? locator<FirebaseAuth>().currentUser
+      final firebaseUser = isAvailable(firebaseAuthProvider)
+          ? inject(firebaseAuthProvider).currentUser
           : null;
       return (token != null && token.isNotEmpty) || firebaseUser != null;
     } catch (_) {

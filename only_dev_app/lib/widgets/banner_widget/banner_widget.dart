@@ -1,4 +1,3 @@
-import 'package:carousel_slider/carousel_slider.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,12 +6,14 @@ import 'package:only_dev_app/model/banner_model.dart';
 import 'package:only_dev_app/routes/app_routes.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../app_widgets/app_auto_carousel.dart';
 import '../app_widgets/app_image_widget.dart';
 
 class BannerWidget extends ConsumerWidget {
   const BannerWidget({super.key});
 
-  Future<void> _handleBannerTap(BuildContext context, BannerModel banner) async {
+  Future<void> _handleBannerTap(
+      BuildContext context, BannerModel banner) async {
     switch (banner.actionType) {
       case 'course':
         if (banner.targetId.isNotEmpty) {
@@ -108,38 +109,31 @@ class BannerWidget extends ConsumerWidget {
             height = 140.0;
           }
 
-          return CarouselSlider(
-            options: CarouselOptions(
-              viewportFraction: 1,
-              height: height,
-              autoPlay: true,
-              enlargeCenterPage: true,
-              padEnds: false,
-            ),
-            items: bannerController.banners.map((banner) {
-              return Builder(
-                builder: (BuildContext context) {
-                  return GestureDetector(
-                    onTap: () => _handleBannerTap(context, banner),
-                    child: Container(
-                      width: constraints.maxWidth,
-                      margin: const EdgeInsets.symmetric(horizontal: 2.0),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: AppImageWidget(
-                        imageUrl: banner.imageUrl,
-                        width: constraints.maxWidth,
-                        height: height,
-                        fit: BoxFit.cover,
-                        borderRadius: BorderRadius.circular(10),
-                        fallbackIcon: Icons.campaign_outlined,
-                      ),
-                    ),
-                  );
-                },
+          final banners = bannerController.banners;
+          return AppAutoCarousel(
+            height: height,
+            itemCount: banners.length,
+            itemBuilder: (context, index) {
+              final banner = banners[index];
+              return GestureDetector(
+                onTap: () => _handleBannerTap(context, banner),
+                child: Container(
+                  width: constraints.maxWidth,
+                  margin: const EdgeInsets.symmetric(horizontal: 2.0),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: AppImageWidget(
+                    imageUrl: banner.imageUrl,
+                    width: constraints.maxWidth,
+                    height: height,
+                    fit: BoxFit.cover,
+                    borderRadius: BorderRadius.circular(10),
+                    fallbackIcon: Icons.campaign_outlined,
+                  ),
+                ),
               );
-            }).toList(),
+            },
           );
         },
       );

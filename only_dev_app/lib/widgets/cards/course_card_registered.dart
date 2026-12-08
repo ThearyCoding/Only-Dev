@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
-import 'package:zoom_tap_animation/zoom_tap_animation.dart';
+import 'package:only_dev_app/widgets/app_widgets/app_zoom_tap.dart';
 
 import '../../model/courses_model.dart';
 import '../../routes/app_routes.dart';
@@ -34,7 +34,7 @@ class CourseCardRegistered extends StatelessWidget {
     final totalLessons = course.totalLessons ?? 0;
     final doneLessons = (totalLessons * percent / 100).round();
 
-    return ZoomTapAnimation(
+    return AppZoomTap(
       onTap: () {
         context.push(RoutesPath.topicScreen, extra: {
           'categoryId': course.categoryId,

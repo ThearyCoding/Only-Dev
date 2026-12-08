@@ -9,8 +9,8 @@ import 'package:only_dev_app/service/shared/shared_preferences_service.dart';
 import 'package:only_dev_app/utils/app_toast_utils.dart';
 
 class LectureProvider with ChangeNotifier {
-  final QuizRepository _quizRepository = locator<QuizRepository>();
-  final CourseRepository _courseRepository = locator<CourseRepository>();
+  final QuizRepository _quizRepository = inject(quizRepositoryProvider);
+  final CourseRepository _courseRepository = inject(courseRepositoryProvider);
   int _selectedVideoIndex = 0;
   String _selectedLectureId = '';
   String _videoTitle = '';
@@ -21,7 +21,7 @@ class LectureProvider with ChangeNotifier {
   int _totalQuestions = 0;
   bool _isLoading = false;
   bool _hasFetchedQuestions = false;
-  User? user = locator<FirebaseAuth>().currentUser;
+  User? user = inject(firebaseAuthProvider).currentUser;
   List<Section> sections = [];
   int? lastWatchedSectionIndex;
   int? lastWatchedLectureIndex;

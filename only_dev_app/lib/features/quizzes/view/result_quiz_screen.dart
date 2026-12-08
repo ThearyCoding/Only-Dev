@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:fl_chart/fl_chart.dart';
+import 'package:only_dev_app/widgets/app_widgets/app_donut_chart.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:only_dev_app/core/app_style.dart';
@@ -42,13 +42,13 @@ class ResultQuizScreen extends ConsumerWidget {
         totalQuestions > 0 ? (localCorrectCount / totalQuestions) * 100 : 0.0;
 
     // Use backend-evaluated metrics when available
-    final double scorePercent = (submission?['score_percent'] ??
-            submission?['scorePercent'] as num?)
-        ?.toDouble() ??
-        localPercentage;
+    final double scorePercent =
+        (submission?['score_percent'] ?? submission?['scorePercent'] as num?)
+                ?.toDouble() ??
+            localPercentage;
     final int passingScore = (submission?['passing_score_percent'] ??
-            submission?['passingScorePercent'] ??
-            quizProvider.passingScorePercent) as int;
+        submission?['passingScorePercent'] ??
+        quizProvider.passingScorePercent) as int;
     final bool isPassed = submission?['is_passed'] ??
         submission?['isPassed'] ??
         (scorePercent >= passingScore);
@@ -64,15 +64,16 @@ class ResultQuizScreen extends ConsumerWidget {
     final answersList = submission?['answers'] as List?;
     if (answersList != null && answersList.isNotEmpty) {
       correctCount = answersList
-          .where((a) => a is Map && (a['is_correct'] == true || a['isCorrect'] == true))
+          .where((a) =>
+              a is Map && (a['is_correct'] == true || a['isCorrect'] == true))
           .length;
     }
 
-    final quizTitle = quizProvider.title.isNotEmpty
-        ? quizProvider.title
-        : 'Quiz Results';
+    final quizTitle =
+        quizProvider.title.isNotEmpty ? quizProvider.title : 'Quiz Results';
 
-    final String formattedDate = DateFormat('MMMM d, yyyy · hh:mm a').format(DateTime.now());
+    final String formattedDate =
+        DateFormat('MMMM d, yyyy · hh:mm a').format(DateTime.now());
     final String formattedDuration = timeTaken >= 60
         ? '${timeTaken ~/ 60}m ${timeTaken % 60}s'
         : '${timeTaken}s';
@@ -125,7 +126,8 @@ class ResultQuizScreen extends ConsumerWidget {
                                     horizontal: 10, vertical: 4),
                                 decoration: BoxDecoration(
                                   color: isPassed
-                                      ? AppStyle.primaryColor.withValues(alpha: 0.12)
+                                      ? AppStyle.primaryColor
+                                          .withValues(alpha: 0.12)
                                       : AppStyle.error.withValues(alpha: 0.12),
                                   borderRadius: BorderRadius.circular(8),
                                 ),
@@ -270,29 +272,14 @@ class ResultQuizScreen extends ConsumerWidget {
     final double clampedCorrect = correctPercentage.clamp(0.0, 100.0);
     final double clampedWrong = 100.0 - clampedCorrect;
 
-    return SizedBox(
-      height: 100,
-      width: 100,
-      child: PieChart(
-        PieChartData(
-          sections: [
-            PieChartSectionData(
-              color: AppStyle.primaryColor,
-              value: clampedCorrect > 0 ? clampedCorrect : 0.001,
-              title: '',
-              radius: 12,
-            ),
-            PieChartSectionData(
-              color: AppStyle.error,
-              value: clampedWrong > 0 ? clampedWrong : 0.001,
-              title: '',
-              radius: 12,
-            ),
-          ],
-          sectionsSpace: 2,
-          centerSpaceRadius: 32,
-        ),
-      ),
+    return AppDonutChart(
+      size: 100,
+      thickness: 12,
+      gap: 2,
+      segments: [
+        DonutSegment(value: clampedCorrect, color: AppStyle.primaryColor),
+        DonutSegment(value: clampedWrong, color: AppStyle.error),
+      ],
     );
   }
 

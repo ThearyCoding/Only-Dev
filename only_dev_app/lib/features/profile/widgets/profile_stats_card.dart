@@ -3,7 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:only_dev_app/theme/app_palette.dart';
 import 'package:only_dev_app/model/user_model.dart';
 import 'package:only_dev_app/routes/app_routes.dart';
-import 'package:zoom_tap_animation/zoom_tap_animation.dart';
+import 'package:only_dev_app/widgets/app_widgets/app_zoom_tap.dart';
 
 class ProfileStatsCard extends StatelessWidget {
   final UserModel user;
@@ -36,7 +36,7 @@ class ProfileStatsCard extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: ZoomTapAnimation(
+            child: AppZoomTap(
               onTap: () => context.push(RoutesPath.myCoursesScreen),
               child: _buildStatItem(
                 context,

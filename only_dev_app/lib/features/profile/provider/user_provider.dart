@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:developer';
 import 'dart:io';
-import 'package:only_dev_app/data/repositories/storage_repository.dart';
 import 'package:only_dev_app/data/repositories/user_repository.dart';
 import 'package:only_dev_app/di/dependency_injection.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -12,7 +11,6 @@ import 'package:only_dev_app/messaging/firebase_messaging_service.dart';
 import 'package:only_dev_app/routes/app_routes.dart';
 import 'package:only_dev_app/model/user_model.dart';
 import 'package:only_dev_app/features/auth/provider/auth_provider.dart';
-import 'package:only_dev_app/service/api/dio_client.dart';
 
 class UserProvider with ChangeNotifier {
   final FirebaseAuth? _customAuth;
@@ -20,14 +18,14 @@ class UserProvider with ChangeNotifier {
 
   FirebaseAuth get _auth =>
       _customAuth ??
-      (locator.isRegistered<FirebaseAuth>()
-          ? locator<FirebaseAuth>()
+      (isAvailable(firebaseAuthProvider)
+          ? inject(firebaseAuthProvider)
           : FirebaseAuth.instance);
 
   UserRepository? get _userRepository =>
       _customUserRepository ??
-      (locator.isRegistered<UserRepository>()
-          ? locator<UserRepository>()
+      (isAvailable(userRepositoryProvider)
+          ? inject(userRepositoryProvider)
           : null);
 
   UserModel? _user;
@@ -65,7 +63,7 @@ class UserProvider with ChangeNotifier {
   })  : _customAuth = auth,
         _customUserRepository = userRepository {
     if (checkAuthImmediately &&
-        (locator.isRegistered<FirebaseAuth>() || auth != null)) {
+        (isAvailable(firebaseAuthProvider) || auth != null)) {
       _checkAuthState();
     }
   }
@@ -138,7 +136,7 @@ class UserProvider with ChangeNotifier {
     _isLoading = true;
     notifyListeners();
     try {
-      final storageRepo = locator<StorageRepository>();
+      final storageRepo = inject(storageRepositoryProvider);
       final downloadUrl = await storageRepo.uploadFile(imageFile, folder: 'user_images');
       await updateProfile(avatarUrl: downloadUrl);
       return downloadUrl;
@@ -153,9 +151,9 @@ class UserProvider with ChangeNotifier {
 
   Future<void> _checkAuthState() async {
     final User? firebaseUser =
-        locator.isRegistered<FirebaseAuth>() ? _auth.currentUser : null;
-    final token = locator.isRegistered<DioClient>()
-        ? locator<DioClient>().authInterceptor.token
+        isAvailable(firebaseAuthProvider) ? _auth.currentUser : null;
+    final token = isAvailable(dioClientProvider)
+        ? inject(dioClientProvider).authInterceptor.token
         : null;
     final hasBackendToken = token != null && token.isNotEmpty;
     final context = navigatorKey.currentContext;
@@ -197,7 +195,7 @@ class UserProvider with ChangeNotifier {
 
     // Clear backend JWT tokens
     try {
-      await locator<DioClient>().authInterceptor.clearTokens();
+      await inject(dioClientProvider).authInterceptor.clearTokens();
     } catch (e) {
       log('Error clearing tokens: $e');
     }

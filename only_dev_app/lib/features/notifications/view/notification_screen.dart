@@ -10,8 +10,8 @@ import 'package:only_dev_app/features/posts/view/post_editor_screen.dart';
 import 'package:only_dev_app/generated/l10n.dart';
 import 'package:only_dev_app/model/notification_model.dart';
 import 'package:only_dev_app/utils/app_toast_utils.dart';
-import 'package:only_dev_app/widgets/loadings-widget/build_notification_shimmer_loading.dart';
-import 'package:only_dev_app/widgets/notification-widget/notification_widget.dart';
+import 'package:only_dev_app/widgets/loadings_widget/build_notification_shimmer_loading.dart';
+import 'package:only_dev_app/widgets/notification_widget/notification_widget.dart';
 
 class NotificationsScreen extends ConsumerStatefulWidget {
   const NotificationsScreen({super.key});

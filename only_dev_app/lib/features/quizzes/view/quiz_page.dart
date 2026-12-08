@@ -1,13 +1,13 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
+import 'package:only_dev_app/widgets/app_widgets/app_staggered_entrance.dart';
 import 'package:go_router/go_router.dart';
 import 'package:only_dev_app/core/app_style.dart';
 import 'package:only_dev_app/core/providers/app_providers.dart';
 import 'package:only_dev_app/routes/app_routes.dart';
 import 'package:only_dev_app/utils/show_dialog_infor_utils.dart';
-import 'package:only_dev_app/widgets/loadings-widget/build_quiz_loading_shimmer.dart';
+import 'package:only_dev_app/widgets/loadings_widget/build_quiz_loading_shimmer.dart';
 
 class QuizPage extends ConsumerStatefulWidget {
   final String courseId;
@@ -141,10 +141,9 @@ class _QuizPageState extends ConsumerState<QuizPage> {
                       itemCount: quizProvider.questions.length,
                       itemBuilder: (context, index) {
                         final question = quizProvider.questions[index];
-                        final questionText = (question['question'] ??
-                                question['prompt'] ??
-                                '')
-                            .toString();
+                        final questionText =
+                            (question['question'] ?? question['prompt'] ?? '')
+                                .toString();
                         final options = List<String>.from(
                             (question['options'] as List?) ?? []);
 
@@ -179,130 +178,99 @@ class _QuizPageState extends ConsumerState<QuizPage> {
                                 ),
                               ),
                               const SizedBox(height: 16),
-                              AnimationLimiter(
-                                child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: List.generate(
-                                    options.length,
-                                    (optionIndex) {
-                                      final option = options[optionIndex];
-                                      final isSelected =
-                                          quizProvider.selectedAnswer == option;
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: List.generate(
+                                  options.length,
+                                  (optionIndex) {
+                                    final option = options[optionIndex];
+                                    final isSelected =
+                                        quizProvider.selectedAnswer == option;
 
-                                      return AnimationConfiguration
-                                          .staggeredList(
-                                        position: optionIndex,
-                                        duration: const Duration(
-                                            milliseconds: 300),
-                                        child: SlideAnimation(
-                                          verticalOffset: 30.0,
-                                          child: FadeInAnimation(
-                                            child: Padding(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                      vertical: 6.0),
-                                              child: Material(
+                                    return AppStaggeredEntrance(
+                                      index: optionIndex,
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                            vertical: 6.0),
+                                        child: Material(
+                                          borderRadius:
+                                              BorderRadius.circular(12),
+                                          color: Colors.transparent,
+                                          child: InkWell(
+                                            borderRadius:
+                                                BorderRadius.circular(12),
+                                            onTap: quizProvider.isSubmitting
+                                                ? null
+                                                : () {
+                                                    quizProvider
+                                                            .selectedAnswer =
+                                                        option;
+                                                  },
+                                            splashColor: AppStyle.primaryColor
+                                                .withValues(alpha: 0.15),
+                                            child: Container(
+                                              padding: const EdgeInsets.all(16),
+                                              decoration: BoxDecoration(
                                                 borderRadius:
                                                     BorderRadius.circular(12),
-                                                color: Colors.transparent,
-                                                child: InkWell(
-                                                  borderRadius:
-                                                      BorderRadius.circular(
-                                                          12),
-                                                  onTap: quizProvider
-                                                          .isSubmitting
-                                                      ? null
-                                                      : () {
-                                                          quizProvider
-                                                                  .selectedAnswer =
-                                                              option;
-                                                        },
-                                                  splashColor: AppStyle
-                                                      .primaryColor
-                                                      .withValues(alpha: 0.15),
-                                                  child: Container(
-                                                    padding:
-                                                        const EdgeInsets.all(
-                                                            16),
+                                                color: isSelected
+                                                    ? AppStyle.primaryColor
+                                                        .withValues(alpha: 0.08)
+                                                    : Colors.transparent,
+                                                border: Border.all(
+                                                  color: isSelected
+                                                      ? AppStyle.primaryColor
+                                                      : Colors.grey.shade400,
+                                                  width: isSelected ? 2 : 1,
+                                                ),
+                                              ),
+                                              child: Row(
+                                                children: [
+                                                  Container(
+                                                    width: 24,
+                                                    height: 24,
                                                     decoration: BoxDecoration(
-                                                      borderRadius:
-                                                          BorderRadius
-                                                              .circular(12),
-                                                      color: isSelected
-                                                          ? AppStyle.primaryColor
-                                                              .withValues(
-                                                                  alpha: 0.08)
-                                                          : Colors
-                                                              .transparent,
+                                                      shape: BoxShape.circle,
                                                       border: Border.all(
                                                         color: isSelected
                                                             ? AppStyle
                                                                 .primaryColor
-                                                            : Colors
-                                                                .grey.shade400,
-                                                        width:
-                                                            isSelected ? 2 : 1,
+                                                            : Colors.grey,
+                                                        width: 2,
+                                                      ),
+                                                      color: isSelected
+                                                          ? AppStyle
+                                                              .primaryColor
+                                                          : Colors.transparent,
+                                                    ),
+                                                    child: isSelected
+                                                        ? const Icon(
+                                                            Icons.check,
+                                                            size: 16,
+                                                            color: Colors.white,
+                                                          )
+                                                        : null,
+                                                  ),
+                                                  const SizedBox(width: 12),
+                                                  Expanded(
+                                                    child: Text(
+                                                      option,
+                                                      style: TextStyle(
+                                                        fontSize: 16,
+                                                        fontWeight: isSelected
+                                                            ? FontWeight.w600
+                                                            : FontWeight.normal,
                                                       ),
                                                     ),
-                                                    child: Row(
-                                                      children: [
-                                                        Container(
-                                                          width: 24,
-                                                          height: 24,
-                                                          decoration:
-                                                              BoxDecoration(
-                                                            shape:
-                                                                BoxShape.circle,
-                                                            border: Border.all(
-                                                              color: isSelected
-                                                                  ? AppStyle
-                                                                      .primaryColor
-                                                                  : Colors.grey,
-                                                              width: 2,
-                                                            ),
-                                                            color: isSelected
-                                                                ? AppStyle
-                                                                    .primaryColor
-                                                                : Colors
-                                                                    .transparent,
-                                                          ),
-                                                          child: isSelected
-                                                              ? const Icon(
-                                                                  Icons.check,
-                                                                  size: 16,
-                                                                  color: Colors
-                                                                      .white,
-                                                                )
-                                                              : null,
-                                                        ),
-                                                        const SizedBox(
-                                                            width: 12),
-                                                        Expanded(
-                                                          child: Text(
-                                                            option,
-                                                            style: TextStyle(
-                                                              fontSize: 16,
-                                                              fontWeight:
-                                                                  isSelected
-                                                                      ? FontWeight
-                                                                          .w600
-                                                                      : FontWeight
-                                                                          .normal,
-                                                            ),
-                                                          ),
-                                                        ),
-                                                      ],
-                                                    ),
                                                   ),
-                                                ),
+                                                ],
                                               ),
                                             ),
                                           ),
                                         ),
-                                      );
-                                    },
-                                  ),
+                                      ),
+                                    );
+                                  },
                                 ),
                               ),
                             ],

@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:sliding_up_panel/sliding_up_panel.dart';
+import 'package:only_dev_app/widgets/app_widgets/app_sliding_panel.dart';
 
 import 'package:only_dev_app/core/providers/app_providers.dart';
 import 'package:only_dev_app/features/courses/widgets/course_curriculum_tab_widget.dart';
@@ -31,7 +31,8 @@ class CourseContentScreen extends ConsumerStatefulWidget {
 class _CourseContentScreenState extends ConsumerState<CourseContentScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
-  final PanelController _panelController = PanelController();
+  final AppSlidingPanelController _panelController =
+      AppSlidingPanelController();
   final PageStorageBucket _bucket = PageStorageBucket();
 
   late CourseContentParams _params;
@@ -124,9 +125,8 @@ class _CourseContentScreenState extends ConsumerState<CourseContentScreen>
           ),
         ],
       ),
-      body: SlidingUpPanel(
+      body: AppSlidingPanel(
         controller: _panelController,
-        minHeight: 0,
         maxHeight: 600,
         color: Theme.of(context).scaffoldBackgroundColor,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),

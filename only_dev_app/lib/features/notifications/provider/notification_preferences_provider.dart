@@ -35,7 +35,7 @@ class NotificationPreferencesNotifier
     loadPreferences();
   }
 
-  final DioClient _dio = locator<DioClient>();
+  final DioClient _dio = inject(dioClientProvider);
 
   Future<void> loadPreferences() async {
     state = state.copyWith(isLoading: true);

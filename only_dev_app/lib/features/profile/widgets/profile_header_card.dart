@@ -4,7 +4,7 @@ import 'package:only_dev_app/theme/app_palette.dart';
 import 'package:only_dev_app/model/user_model.dart';
 import 'package:only_dev_app/routes/app_routes.dart';
 import 'package:only_dev_app/widgets/app_widgets/app_image_widget.dart';
-import 'package:zoom_tap_animation/zoom_tap_animation.dart';
+import 'package:only_dev_app/widgets/app_widgets/app_zoom_tap.dart';
 
 class ProfileHeaderCard extends StatelessWidget {
   final UserModel user;
@@ -82,7 +82,7 @@ class ProfileHeaderCard extends StatelessWidget {
               Positioned(
                 bottom: 2,
                 right: 2,
-                child: ZoomTapAnimation(
+                child: AppZoomTap(
                   onTap: onCameraTap,
                   child: Container(
                     width: 32,
@@ -162,7 +162,7 @@ class ProfileHeaderCard extends StatelessWidget {
 
           // Headline / Bio Pill
           const SizedBox(height: 12),
-          ZoomTapAnimation(
+          AppZoomTap(
             onTap: () => context.push(RoutesPath.editProfileInformation),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),

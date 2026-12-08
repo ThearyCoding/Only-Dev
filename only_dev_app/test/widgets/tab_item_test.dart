@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:only_dev_app/widgets/tabs-widget/tab_item.dart';
+import 'package:only_dev_app/widgets/tabs_widget/tab_item.dart';
 
 void main() {
   Widget host() => MaterialApp(

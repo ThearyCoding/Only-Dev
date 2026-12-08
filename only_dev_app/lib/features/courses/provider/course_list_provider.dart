@@ -10,8 +10,8 @@ import 'package:only_dev_app/model/courses_model.dart';
 import 'package:only_dev_app/utils/app_toast_utils.dart';
 
 class CourseListProvider with ChangeNotifier {
-  final CourseRepository _courseRepository = locator<CourseRepository>();
-  final HomeRepository _homeRepository = locator<HomeRepository>();
+  final CourseRepository _courseRepository = inject(courseRepositoryProvider);
+  final HomeRepository _homeRepository = inject(homeRepositoryProvider);
 
   List<CourseModel> courses = [];
   int _page = 1;
@@ -24,7 +24,7 @@ class CourseListProvider with ChangeNotifier {
   Map<String, int> quizCounts = {};
   Map<String, bool> categoryLoadingMap = {};
   List<CourseModel> courseByCategoryId = [];
-  User? user = locator<FirebaseAuth>().currentUser;
+  User? user = inject(firebaseAuthProvider).currentUser;
   List<CategoryModel> categories = [];
   String selectedCategory = 'all';
   final int limit = 5;

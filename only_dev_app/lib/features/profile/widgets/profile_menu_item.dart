@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:only_dev_app/theme/app_palette.dart';
-import 'package:zoom_tap_animation/zoom_tap_animation.dart';
+import 'package:only_dev_app/widgets/app_widgets/app_zoom_tap.dart';
 
 class ProfileMenuItem extends StatelessWidget {
   final IconData icon;
@@ -27,7 +27,7 @@ class ProfileMenuItem extends StatelessWidget {
     final iconColor = isDestructive ? palette.danger : palette.icon;
     final iconTile = isDestructive ? palette.dangerSoft : palette.iconTile;
 
-    return ZoomTapAnimation(
+    return AppZoomTap(
       beginDuration: const Duration(milliseconds: 20),
       endDuration: const Duration(milliseconds: 100),
       onTap: onTap,

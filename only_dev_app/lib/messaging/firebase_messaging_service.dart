@@ -4,8 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:uuid/uuid.dart';
-import '../data/repositories/device_repository.dart';
+import 'package:only_dev_app/utils/uuid_utils.dart';
 import '../di/dependency_injection.dart';
 import '../firebase_options.dart';
 import '../routes/app_routes.dart';
@@ -19,7 +18,7 @@ class FirebaseMessagingService {
   static Future<String> _getOrCreateDeviceId(SharedPreferences prefs) async {
     final existing = prefs.getString(_deviceIdKey);
     if (existing != null && existing.isNotEmpty) return existing;
-    final generated = const Uuid().v4();
+    final generated = generateUuidV4();
     await prefs.setString(_deviceIdKey, generated);
     return generated;
   }
@@ -108,7 +107,7 @@ class FirebaseMessagingService {
       if (token != null && token.isNotEmpty) {
         final lastSynced = prefs.getString(_lastSyncedTokenKey);
         if (lastSynced != token) {
-          await locator<DeviceRepository>().registerDevice(
+          await inject(deviceRepositoryProvider).registerDevice(
             deviceId: deviceId,
             fcmToken: token,
             platform: platform,
@@ -128,7 +127,7 @@ class FirebaseMessagingService {
             return;
           }
           final currentDeviceId = await _getOrCreateDeviceId(currentPrefs);
-          await locator<DeviceRepository>().registerDevice(
+          await inject(deviceRepositoryProvider).registerDevice(
             deviceId: currentDeviceId,
             fcmToken: newToken,
             platform: platform,
@@ -152,7 +151,7 @@ class FirebaseMessagingService {
       final prefs = await SharedPreferences.getInstance();
       final deviceId = prefs.getString(_deviceIdKey);
       if (deviceId != null && deviceId.isNotEmpty) {
-        await locator<DeviceRepository>().unregisterDevice(deviceId);
+        await inject(deviceRepositoryProvider).unregisterDevice(deviceId);
         await prefs.remove(_lastSyncedTokenKey);
       }
     } catch (e) {

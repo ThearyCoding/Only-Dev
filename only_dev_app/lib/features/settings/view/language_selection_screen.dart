@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:only_dev_app/core/providers/app_providers.dart';
 import 'package:only_dev_app/generated/l10n.dart';
-import 'package:only_dev_app/widgets/app-bar-widget/app_bar_widget.dart';
+import 'package:only_dev_app/widgets/app_bar_widget/app_bar_widget.dart';
 
 class LanguageSelectionScreen extends ConsumerWidget {
   const LanguageSelectionScreen({super.key});

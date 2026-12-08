@@ -8,9 +8,9 @@ import 'package:only_dev_app/model/courses_model.dart';
 import 'package:only_dev_app/data/repositories/quiz_repository.dart';
 
 class CourseProvider extends ChangeNotifier {
-  final HomeRepository _homeRepository = locator<HomeRepository>();
-  final CourseRepository _courseRepository = locator<CourseRepository>();
-  final QuizRepository _quizRepository = locator<QuizRepository>();
+  final HomeRepository _homeRepository = inject(homeRepositoryProvider);
+  final CourseRepository _courseRepository = inject(courseRepositoryProvider);
+  final QuizRepository _quizRepository = inject(quizRepositoryProvider);
   List<CourseModel> _courses = [];
   final List<CourseModel> _courseByCategoryId = [];
   final Map<String, int> _quizCounts = {};

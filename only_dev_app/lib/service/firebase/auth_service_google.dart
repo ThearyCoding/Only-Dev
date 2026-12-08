@@ -2,24 +2,24 @@ import 'dart:developer';
 import '../../di/dependency_injection.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_easyloading/flutter_easyloading.dart';
+import 'package:only_dev_app/widgets/loadings_widget/app_loading.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../utils/app_toast_utils.dart';
 
 class AuthServiceGoogle {
-  final FirebaseAuth _auth = locator<FirebaseAuth>();
+  final FirebaseAuth _auth = inject(firebaseAuthProvider);
   final GoogleSignIn _googleSignIn = GoogleSignIn();
   Future<User?> signInWithGoogle() async {
     try {
-      EasyLoading.show();
+      AppLoading.show();
       await _googleSignIn.signOut();
 
       final GoogleSignInAccount? googleSignInAccount =
           await _googleSignIn.signIn();
       if (googleSignInAccount == null) {
         log('User canceled sign-in.');
-        EasyLoading.dismiss();
+        AppLoading.dismiss();
         return null;
       }
 
@@ -36,14 +36,14 @@ class AuthServiceGoogle {
 
       return authResult.user;
     } on PlatformException catch (error) {
-      EasyLoading.dismiss();
+      AppLoading.dismiss();
       log("PlatformException occurred: ${error.message}");
       AppToastUtils.error('A network error occurred. Please try again.');
     } on FirebaseAuthException catch (error) {
-      EasyLoading.dismiss();
+      AppLoading.dismiss();
       AppToastUtils.showFirebaseError(error);
     } finally {
-      EasyLoading.dismiss();
+      AppLoading.dismiss();
     }
     return null;
   }

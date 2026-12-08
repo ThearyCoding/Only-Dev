@@ -4,7 +4,7 @@ import 'package:better_player/better_player.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_cache_manager/flutter_cache_manager.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:only_dev_app/core/providers/app_providers.dart';
 import 'package:only_dev_app/data/repositories/feed_repository.dart';
 import 'package:only_dev_app/features/feed/model/feed_item.dart';
@@ -67,9 +67,25 @@ class FeedNotifier extends StateNotifier<FeedState> {
   /// their first frame instantly even before the player is ready.
   static const int posterPrefetchAhead = 4;
 
-  /// Warms the same disk cache `AppImageWidget` (CachedNetworkImage) reads.
-  static Future<void> _defaultPrefetchPoster(String url) async {
-    await DefaultCacheManager().downloadFile(url);
+  /// Warms the same caches `AppImageWidget` (CachedNetworkImage) reads: the
+  /// provider downloads to its disk cache and decodes into the image cache.
+  static Future<void> _defaultPrefetchPoster(String url) {
+    final completer = Completer<void>();
+    final stream =
+        CachedNetworkImageProvider(url).resolve(ImageConfiguration.empty);
+    late final ImageStreamListener listener;
+    listener = ImageStreamListener(
+      (_, __) {
+        stream.removeListener(listener);
+        if (!completer.isCompleted) completer.complete();
+      },
+      onError: (Object error, StackTrace? stack) {
+        stream.removeListener(listener);
+        if (!completer.isCompleted) completer.completeError(error, stack);
+      },
+    );
+    stream.addListener(listener);
+    return completer.future;
   }
 
   /// Phase 4 (docs/video_fast_start_plan.md): keep the next two videos

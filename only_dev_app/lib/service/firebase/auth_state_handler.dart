@@ -6,17 +6,14 @@ import 'package:go_router/go_router.dart';
 import 'package:only_dev_app/core/providers/app_providers.dart';
 import 'package:only_dev_app/features/auth/view/login_with_social_media_or_sign_up_with_email.dart';
 import '../../routes/app_routes.dart';
-import 'package:only_dev_app/data/repositories/user_repository.dart';
-import 'package:only_dev_app/di/dependency_injection.dart';
 import 'package:only_dev_app/features/home/view/main_screen.dart';
-import 'package:only_dev_app/service/api/dio_client.dart';
 
 class AuthStateHandler extends ConsumerWidget {
   const AuthStateHandler({super.key});
 
   Future<bool> _checkInfoComplete(User currentUser) async {
     try {
-      final profile = await locator<UserRepository>().getMyProfile();
+      final profile = await inject(userRepositoryProvider).getMyProfile();
       return profile.fullName.trim().isNotEmpty && profile.fullName != 'Unknown';
     } catch (_) {
       return (currentUser.displayName?.isNotEmpty ?? false);
@@ -66,7 +63,7 @@ class AuthStateHandler extends ConsumerWidget {
               );
             }
           } else {
-            final token = locator<DioClient>().authInterceptor.token;
+            final token = inject(dioClientProvider).authInterceptor.token;
             if (authProvider.isLoggedIn && token != null && token.isNotEmpty) {
               return const MainPage();
             }
@@ -77,7 +74,7 @@ class AuthStateHandler extends ConsumerWidget {
             child: CircularProgressIndicator.adaptive(),
           );
         }
-        final token = locator<DioClient>().authInterceptor.token;
+        final token = inject(dioClientProvider).authInterceptor.token;
         if (authProvider.isLoggedIn && token != null && token.isNotEmpty) {
           return const MainPage();
         }

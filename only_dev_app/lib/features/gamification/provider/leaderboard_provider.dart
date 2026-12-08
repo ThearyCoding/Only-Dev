@@ -34,7 +34,7 @@ class LeaderboardNotifier extends StateNotifier<LeaderboardState> {
     loadLeaderboard();
   }
 
-  final DioClient _dio = locator<DioClient>();
+  final DioClient _dio = inject(dioClientProvider);
 
   Future<void> loadLeaderboard() async {
     state = state.copyWith(isLoading: true, clearError: true);

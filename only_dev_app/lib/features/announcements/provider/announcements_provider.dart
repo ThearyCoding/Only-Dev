@@ -35,7 +35,7 @@ class AnnouncementsNotifier extends StateNotifier<AnnouncementsState> {
   }
 
   final String courseId;
-  final DioClient _dio = locator<DioClient>();
+  final DioClient _dio = inject(dioClientProvider);
 
   Future<void> loadAnnouncements() async {
     state = state.copyWith(isLoading: true, clearError: true);

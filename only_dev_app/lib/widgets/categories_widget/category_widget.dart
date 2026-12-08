@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:only_dev_app/features/courses/provider/categories_provider.dart';
 import '../../routes/app_routes.dart';
 import '../cards/category_card.dart';
-import '../loadings-widget/build_categories_shimmer_widget.dart';
+import '../loadings_widget/build_categories_shimmer_widget.dart';
 
 class CategoryWidget extends StatefulWidget {
   final CategoriesProvider categoriesProvider;

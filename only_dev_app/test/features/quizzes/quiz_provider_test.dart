@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:only_dev_app/data/repositories/quiz_repository.dart';
@@ -95,23 +96,14 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     prefs = await SharedPreferences.getInstance();
 
-    if (locator.isRegistered<SharedPreferences>()) {
-      locator.unregister<SharedPreferences>();
-    }
-    locator.registerSingleton<SharedPreferences>(prefs);
-
     fakeQuizRepository = FakeQuizRepository();
-    if (locator.isRegistered<QuizRepository>()) {
-      locator.unregister<QuizRepository>();
-    }
-    locator.registerSingleton<QuizRepository>(fakeQuizRepository);
+    appContainer = ProviderContainer(overrides: [
+      sharedPreferencesProvider.overrideWithValue(prefs),
+      quizRepositoryProvider.overrideWithValue(fakeQuizRepository),
+    ]);
   });
 
-  tearDown(() {
-    if (locator.isRegistered<QuizRepository>()) {
-      locator.unregister<QuizRepository>();
-    }
-  });
+  tearDown(() => appContainer.dispose());
 
   group('QuizProvider Unit Tests', () {
     test('Initial state is idle with default countdown timer and indices', () {

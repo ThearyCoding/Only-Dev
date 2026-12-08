@@ -199,7 +199,7 @@ class AppRoutes {
         GoRoute(
           path: RoutesPath.completeInfo,
           builder: (context, state) {
-            final user = (state.extra as User?) ?? locator<FirebaseAuth>().currentUser;
+            final user = (state.extra as User?) ?? inject(firebaseAuthProvider).currentUser;
             if (user != null) {
               return CompleteInformations(user: user);
             } else {

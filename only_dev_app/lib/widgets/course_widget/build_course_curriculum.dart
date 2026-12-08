@@ -1,4 +1,4 @@
-import 'package:expandable/expandable.dart';
+import 'package:only_dev_app/widgets/app_widgets/app_expandable.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:only_dev_app/core/app_style.dart';
 import 'package:only_dev_app/features/courses/provider/lecture_provider.dart';
@@ -86,185 +86,203 @@ class BuildCourseCurriculum extends StatelessWidget {
                         : Colors.grey.shade200,
                   ),
                 ),
-                child: ExpandableNotifier(
+                child: AppExpandable(
                   initialExpanded: index == 0,
-                  child: ExpandablePanel(
-                    theme: ExpandableThemeData(
-                      hasIcon: true,
-                      headerAlignment: ExpandablePanelHeaderAlignment.center,
-                      tapHeaderToExpand: true,
-                      tapBodyToCollapse: false,
-                      iconPadding: const EdgeInsets.only(right: 14),
-                      iconColor: isDarkMode
-                          ? Colors.white70
-                          : const Color(0xFF64748B),
-                    ),
-                    header: Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Container(
-                            width: 28,
-                            height: 28,
-                            decoration: BoxDecoration(
-                              color: primaryColor.withValues(alpha: 0.12),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Center(
-                              child: Text(
-                                '${index + 1}',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 13,
-                                  color: primaryColor,
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  sectionTitle,
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 15,
-                                    color: isDarkMode
-                                        ? Colors.white
-                                        : const Color(0xFF0F172A),
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  '${section.lectures.length} lectures${sectionDuration > 0 ? " • ${TimeUtils.formatDuration(sectionDuration)}" : ""}',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: isDarkMode
-                                        ? Colors.white54
-                                        : const Color(0xFF64748B),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    collapsed: const SizedBox.shrink(),
-                    expanded: section.lectures.isEmpty
-                        ? Padding(
-                            padding: const EdgeInsets.only(
-                                left: 54, right: 14, bottom: 14),
-                            child: Text(
-                              'No lessons available yet in this section',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontStyle: FontStyle.italic,
-                                color:
-                                    isDarkMode ? Colors.white38 : Colors.grey,
-                              ),
-                            ),
-                          )
-                        : ListView.separated(
-                            padding: const EdgeInsets.only(bottom: 8),
-                            separatorBuilder: (_, __) => Divider(
-                              height: 1,
-                              thickness: 1,
-                              color: isDarkMode
-                                  ? Colors.white.withValues(alpha: 0.05)
-                                  : Colors.grey.shade100,
-                            ),
-                            itemCount: section.lectures.length,
-                            shrinkWrap: true,
-                            physics: const NeverScrollableScrollPhysics(),
-                            itemBuilder: (context, lIdx) {
-                              final lecture = section.lectures[lIdx];
-                              final isPreview = lIdx == 0;
-                              return Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 14.0,
-                                  vertical: 10,
-                                ),
+                  builder: (context, isExpanded, toggle) => Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      InkWell(
+                        onTap: toggle,
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Padding(
+                                padding: const EdgeInsets.all(14),
                                 child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Container(
-                                      width: 24,
-                                      height: 24,
+                                      width: 28,
+                                      height: 28,
                                       decoration: BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        color: isPreview
-                                            ? primaryColor
-                                                .withValues(alpha: 0.12)
-                                            : Colors.grey
-                                                .withValues(alpha: 0.12),
+                                        color: primaryColor.withValues(
+                                            alpha: 0.12),
+                                        borderRadius: BorderRadius.circular(8),
                                       ),
-                                      child: Icon(
-                                        isPreview
-                                            ? Icons.play_arrow_rounded
-                                            : Icons.lock_outline_rounded,
-                                        size: 14,
-                                        color: isPreview
-                                            ? primaryColor
-                                            : (isDarkMode
-                                                ? Colors.white38
-                                                : Colors.grey),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Text(
-                                        lecture.title,
-                                        style: TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w500,
-                                          color: isDarkMode
-                                              ? Colors.white.withValues(alpha: 0.87)
-                                              : const Color(0xFF334155),
-                                        ),
-                                      ),
-                                    ),
-                                    if (isPreview)
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 6,
-                                          vertical: 2,
-                                        ),
-                                        margin:
-                                            const EdgeInsets.only(right: 8),
-                                        decoration: BoxDecoration(
-                                          color: primaryColor
-                                              .withValues(alpha: 0.12),
-                                          borderRadius:
-                                              BorderRadius.circular(4),
-                                        ),
-                                        child: const Text(
-                                          'Preview',
-                                          style: TextStyle(
-                                            fontSize: 10,
+                                      child: Center(
+                                        child: Text(
+                                          '${index + 1}',
+                                          style: const TextStyle(
                                             fontWeight: FontWeight.bold,
+                                            fontSize: 13,
                                             color: primaryColor,
                                           ),
                                         ),
                                       ),
-                                    if (lecture.videoDuration > 0)
-                                      Text(
-                                        TimeUtils.formatDuration(
-                                            lecture.videoDuration),
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          color: isDarkMode
-                                              ? Colors.white38
-                                              : Colors.grey.shade500,
-                                        ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            sectionTitle,
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.w600,
+                                              fontSize: 15,
+                                              color: isDarkMode
+                                                  ? Colors.white
+                                                  : const Color(0xFF0F172A),
+                                            ),
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            '${section.lectures.length} lectures${sectionDuration > 0 ? " • ${TimeUtils.formatDuration(sectionDuration)}" : ""}',
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              color: isDarkMode
+                                                  ? Colors.white54
+                                                  : const Color(0xFF64748B),
+                                            ),
+                                          ),
+                                        ],
                                       ),
+                                    ),
                                   ],
                                 ),
-                              );
-                            },
-                          ),
+                              ),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.only(right: 14),
+                              child: AppExpandIcon(
+                                isExpanded: isExpanded,
+                                color: isDarkMode
+                                    ? Colors.white70
+                                    : const Color(0xFF64748B),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      AppExpandableBody(
+                        isExpanded: isExpanded,
+                        collapsed: const SizedBox.shrink(),
+                        expanded: section.lectures.isEmpty
+                            ? Padding(
+                                padding: const EdgeInsets.only(
+                                    left: 54, right: 14, bottom: 14),
+                                child: Text(
+                                  'No lessons available yet in this section',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontStyle: FontStyle.italic,
+                                    color: isDarkMode
+                                        ? Colors.white38
+                                        : Colors.grey,
+                                  ),
+                                ),
+                              )
+                            : ListView.separated(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                separatorBuilder: (_, __) => Divider(
+                                  height: 1,
+                                  thickness: 1,
+                                  color: isDarkMode
+                                      ? Colors.white.withValues(alpha: 0.05)
+                                      : Colors.grey.shade100,
+                                ),
+                                itemCount: section.lectures.length,
+                                shrinkWrap: true,
+                                physics: const NeverScrollableScrollPhysics(),
+                                itemBuilder: (context, lIdx) {
+                                  final lecture = section.lectures[lIdx];
+                                  final isPreview = lIdx == 0;
+                                  return Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14.0,
+                                      vertical: 10,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Container(
+                                          width: 24,
+                                          height: 24,
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            color: isPreview
+                                                ? primaryColor.withValues(
+                                                    alpha: 0.12)
+                                                : Colors.grey
+                                                    .withValues(alpha: 0.12),
+                                          ),
+                                          child: Icon(
+                                            isPreview
+                                                ? Icons.play_arrow_rounded
+                                                : Icons.lock_outline_rounded,
+                                            size: 14,
+                                            color: isPreview
+                                                ? primaryColor
+                                                : (isDarkMode
+                                                    ? Colors.white38
+                                                    : Colors.grey),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 12),
+                                        Expanded(
+                                          child: Text(
+                                            lecture.title,
+                                            style: TextStyle(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w500,
+                                              color: isDarkMode
+                                                  ? Colors.white
+                                                      .withValues(alpha: 0.87)
+                                                  : const Color(0xFF334155),
+                                            ),
+                                          ),
+                                        ),
+                                        if (isPreview)
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 6,
+                                              vertical: 2,
+                                            ),
+                                            margin:
+                                                const EdgeInsets.only(right: 8),
+                                            decoration: BoxDecoration(
+                                              color: primaryColor.withValues(
+                                                  alpha: 0.12),
+                                              borderRadius:
+                                                  BorderRadius.circular(4),
+                                            ),
+                                            child: const Text(
+                                              'Preview',
+                                              style: TextStyle(
+                                                fontSize: 10,
+                                                fontWeight: FontWeight.bold,
+                                                color: primaryColor,
+                                              ),
+                                            ),
+                                          ),
+                                        if (lecture.videoDuration > 0)
+                                          Text(
+                                            TimeUtils.formatDuration(
+                                                lecture.videoDuration),
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              color: isDarkMode
+                                                  ? Colors.white38
+                                                  : Colors.grey.shade500,
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  );
+                                },
+                              ),
+                      ),
+                    ],
                   ),
                 ),
               );

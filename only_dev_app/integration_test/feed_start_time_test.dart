@@ -19,7 +19,6 @@ import 'package:only_dev_app/di/dependency_injection.dart';
 import 'package:only_dev_app/features/feed/provider/feed_provider.dart';
 import 'package:only_dev_app/firebase_options.dart';
 import 'package:only_dev_app/my_app.dart';
-import 'package:only_dev_app/utils/easy_loading_configure_utils.dart';
 
 void mark(String m) => debugPrint('BASELINE $m');
 
@@ -60,9 +59,10 @@ void main() {
     AppConfig.initialize(AppConfig.dev);
     await Firebase.initializeApp(
         options: DefaultFirebaseOptions.currentPlatform);
-    await setupLocator();
-    configEasyLoading();
-    await tester.pumpWidget(const ProviderScope(child: MyApp()));
+    final container = await createAppContainer();
+    await tester.pumpWidget(
+      UncontrolledProviderScope(container: container, child: const MyApp()),
+    );
     await wait(tester, 4000);
 
     // ---- Cold start: tap Feed tab -> first video playing ----

@@ -82,26 +82,15 @@ class MockEnrollmentRepo implements EnrollmentRepository {
 
 void main() {
   setUp(() {
-    if (locator.isRegistered<CourseDetailViewModel>()) {
-      locator.unregister<CourseDetailViewModel>();
-    }
-    if (locator.isRegistered<DioClient>()) {
-      locator.unregister<DioClient>();
-    }
-    locator.registerSingleton<DioClient>(_FakeDioClient());
-    locator.registerFactory<CourseDetailViewModel>(
-      () => CourseDetailViewModel(MockCourseRepo(), MockEnrollmentRepo()),
-    );
+    appContainer = ProviderContainer(overrides: [
+      dioClientProvider.overrideWithValue(_FakeDioClient()),
+      courseDetailViewModelFactoryProvider.overrideWithValue(
+        () => CourseDetailViewModel(MockCourseRepo(), MockEnrollmentRepo()),
+      ),
+    ]);
   });
 
-  tearDown(() {
-    if (locator.isRegistered<CourseDetailViewModel>()) {
-      locator.unregister<CourseDetailViewModel>();
-    }
-    if (locator.isRegistered<DioClient>()) {
-      locator.unregister<DioClient>();
-    }
-  });
+  tearDown(() => appContainer.dispose());
 
   testWidgets('CourseDetailView renders hero, content, and sticky bottom bar correctly', (tester) async {
     tester.view.physicalSize = const Size(1320, 2868);

@@ -45,16 +45,13 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
 
-    if (locator.isRegistered<SharedPreferences>()) {
-      locator.unregister<SharedPreferences>();
-    }
-    locator.registerSingleton<SharedPreferences>(prefs);
-
-    if (locator.isRegistered<QuizRepository>()) {
-      locator.unregister<QuizRepository>();
-    }
-    locator.registerSingleton<QuizRepository>(StubQuizRepository());
+    appContainer = ProviderContainer(overrides: [
+      sharedPreferencesProvider.overrideWithValue(prefs),
+      quizRepositoryProvider.overrideWithValue(StubQuizRepository()),
+    ]);
   });
+
+  tearDown(() => appContainer.dispose());
 
   Widget createSubject({Map<String, dynamic>? submission}) {
     return ProviderScope(

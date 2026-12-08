@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:numeral/numeral.dart';
+import 'package:only_dev_app/utils/number_format_utils.dart';
 import 'package:only_dev_app/core/providers/app_providers.dart';
 import 'package:only_dev_app/utils/time_utils.dart';
 import 'package:only_dev_app/widgets/app_widgets/app_rich_content_widget.dart';
@@ -25,7 +25,7 @@ class CourseDescriptionSheet extends ConsumerWidget {
       return const SizedBox.shrink();
     }
 
-    final formattedViews = lecture.views.numeral(digits: 1);
+    final formattedViews = formatCompactNumber(lecture.views);
     final formattedDate = TimeUtils.formatTimestamp(lecture.createdAt);
 
     return Container(

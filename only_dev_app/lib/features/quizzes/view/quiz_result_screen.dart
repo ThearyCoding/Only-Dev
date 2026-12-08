@@ -5,9 +5,9 @@ import 'package:only_dev_app/core/app_style.dart';
 import 'package:only_dev_app/core/providers/app_providers.dart';
 import 'package:only_dev_app/routes/app_routes.dart';
 import '/../utils/show_dialog_infor_utils.dart';
-import '/../widgets/check-box-widget/custom_checkbox.dart';
+import '/../widgets/check_box_widget/custom_checkbox.dart';
 import 'package:only_dev_app/widgets/buttons/custom_btn_for_quiz.dart';
-import 'package:only_dev_app/widgets/other-widget/custom_underline_painter.dart';
+import 'package:only_dev_app/widgets/other_widget/custom_underline_painter.dart';
 
 class ResultPage extends ConsumerWidget {
   final List<Map<String, dynamic>> questions;

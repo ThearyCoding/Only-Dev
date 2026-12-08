@@ -61,7 +61,7 @@ class BundlesNotifier extends StateNotifier<BundlesState> {
     loadBundles();
   }
 
-  final DioClient _dio = locator<DioClient>();
+  final DioClient _dio = inject(dioClientProvider);
 
   Future<void> loadBundles() async {
     state = state.copyWith(isLoading: true, clearError: true);

@@ -5,8 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:only_dev_app/core/providers/app_providers.dart';
 import 'package:only_dev_app/generated/l10n.dart';
 import 'package:only_dev_app/routes/app_routes.dart';
-import 'package:only_dev_app/widgets/app-bar-widget/app_bar_widget.dart';
-import 'package:only_dev_app/widgets/list-widget/custom_list_tile_widget.dart';
+import 'package:only_dev_app/widgets/app_bar_widget/app_bar_widget.dart';
+import 'package:only_dev_app/widgets/list_widget/custom_list_tile_widget.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});

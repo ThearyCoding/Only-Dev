@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:tab_indicator_styler/tab_indicator_styler.dart';
 
 import 'package:only_dev_app/core/viewmodel/base_view.dart';
 import 'package:only_dev_app/data/models/models.dart';
@@ -76,14 +75,11 @@ class _MyCoursesViewState extends State<MyCoursesView>
                 : Colors.transparent;
           }),
           controller: _tabController,
-          indicator: RectangularIndicator(
-            bottomLeftRadius: 10,
-            bottomRightRadius: 10,
-            topLeftRadius: 10,
-            topRightRadius: 10,
-            verticalPadding: 5,
-            horizontalPadding: 5,
+          indicatorPadding:
+              const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
+          indicator: BoxDecoration(
             color: palette.accentSoft,
+            borderRadius: BorderRadius.circular(10),
           ),
           tabs: [
             Tab(text: localization.ongoing),
@@ -154,35 +150,35 @@ class _MyCoursesViewState extends State<MyCoursesView>
               ),
             )
           : BaseView<EnrollmentsViewModel>(
-        onModelReady: (model) {
-          model.fetchMyEnrollments();
-          model.loadDownloadedVideos();
-        },
-        builder: (context, model, child) {
-          return TabBarView(
-            controller: _tabController,
-            children: [
-              _buildEnrollmentList(
-                context,
-                enrollments: model.ongoingEnrollments,
-                isLoading: model.isBusy,
-                onRefresh: model.fetchMyEnrollments,
-                emptyIcon: Icons.play_circle_outline_rounded,
-                emptyMessage: localization.noRegisteredCoursesFound,
-              ),
-              _buildDownloadedList(context, model),
-              _buildEnrollmentList(
-                context,
-                enrollments: model.completedEnrollments,
-                isLoading: model.isBusy,
-                onRefresh: model.fetchMyEnrollments,
-                emptyIcon: Icons.emoji_events_outlined,
-                emptyMessage: localization.noCompletedCoursesFound,
-              ),
-            ],
-          );
-        },
-      ),
+              onModelReady: (model) {
+                model.fetchMyEnrollments();
+                model.loadDownloadedVideos();
+              },
+              builder: (context, model, child) {
+                return TabBarView(
+                  controller: _tabController,
+                  children: [
+                    _buildEnrollmentList(
+                      context,
+                      enrollments: model.ongoingEnrollments,
+                      isLoading: model.isBusy,
+                      onRefresh: model.fetchMyEnrollments,
+                      emptyIcon: Icons.play_circle_outline_rounded,
+                      emptyMessage: localization.noRegisteredCoursesFound,
+                    ),
+                    _buildDownloadedList(context, model),
+                    _buildEnrollmentList(
+                      context,
+                      enrollments: model.completedEnrollments,
+                      isLoading: model.isBusy,
+                      onRefresh: model.fetchMyEnrollments,
+                      emptyIcon: Icons.emoji_events_outlined,
+                      emptyMessage: localization.noCompletedCoursesFound,
+                    ),
+                  ],
+                );
+              },
+            ),
     );
   }
 
@@ -216,8 +212,8 @@ class _MyCoursesViewState extends State<MyCoursesView>
                       categoryId: '',
                       adminId: '',
                     );
-                final isCompleted = enrollment.isCompleted ||
-                    enrollment.percentComplete >= 100;
+                final isCompleted =
+                    enrollment.isCompleted || enrollment.percentComplete >= 100;
 
                 return CourseCardRegistered(
                   course: course,

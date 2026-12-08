@@ -8,7 +8,7 @@ import 'package:only_dev_app/data/models/models.dart';
 import 'package:only_dev_app/generated/l10n.dart';
 import 'package:only_dev_app/utils/app_toast_utils.dart';
 import 'package:only_dev_app/widgets/cards/build_course_card_widget_ui_v2.dart';
-import 'package:only_dev_app/widgets/loadings-widget/build_shimmer_course_card_v2.dart';
+import 'package:only_dev_app/widgets/loadings_widget/build_shimmer_course_card_v2.dart';
 import '../viewmodel/courses_viewmodel.dart';
 
 class CoursesView extends StatefulWidget {

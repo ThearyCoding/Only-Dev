@@ -96,7 +96,8 @@ flutter run
 3. **Layered Separation of Concerns**:
    - **Never call services or repositories directly in UI widgets**. UI widgets only display state and forward user events to Riverpod notifiers or ViewModels.
 4. **Networking (`DioClient`)**:
-   - All network calls must use `locator<DioClient>()`.
+   - All network calls must use the shared `DioClient` from `dioClientProvider` (`ref.read(dioClientProvider)`, or `inject(dioClientProvider)` where there is no `ref`).
+   - Dependency injection is Riverpod only (`lib/di/dependency_injection.dart`; `get_it` was removed). `main` builds one app `ProviderContainer` (`createAppContainer()`) and passes it to `UncontrolledProviderScope`; tests assign `appContainer = ProviderContainer(overrides: [...])`.
    - `AuthInterceptor` automatically attaches `Authorization: Bearer <jwt_access_token>`.
    - Tokens stored in `SharedPreferences`:
      - `jwt_access_token`

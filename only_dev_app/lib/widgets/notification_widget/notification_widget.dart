@@ -7,7 +7,7 @@ import '../../utils/app_toast_utils.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:zoom_tap_animation/zoom_tap_animation.dart';
+import 'package:only_dev_app/widgets/app_widgets/app_zoom_tap.dart';
 import '../../model/notification_model.dart';
 
 class NotificationItem extends ConsumerWidget {
@@ -28,7 +28,7 @@ class NotificationItem extends ConsumerWidget {
             ? Colors.orange.shade400.withValues(alpha: 0.3)
             : Colors.green.shade400);
 
-    return ZoomTapAnimation(
+    return AppZoomTap(
       onTap: () async {
         navigation(context);
         await ref

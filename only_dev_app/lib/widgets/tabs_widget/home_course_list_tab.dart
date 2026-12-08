@@ -5,7 +5,7 @@ import 'package:only_dev_app/generated/l10n.dart';
 import 'package:only_dev_app/model/courses_model.dart';
 import 'package:only_dev_app/model/user_model.dart';
 import 'package:only_dev_app/widgets/cards/build_course_card_widget_ui_v2.dart';
-import 'package:only_dev_app/widgets/loadings-widget/build_shimmer_course_card_v2.dart';
+import 'package:only_dev_app/widgets/loadings_widget/build_shimmer_course_card_v2.dart';
 
 enum HomeCourseTabType { all, recent, popular }
 

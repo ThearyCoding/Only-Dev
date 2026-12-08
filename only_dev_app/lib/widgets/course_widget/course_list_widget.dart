@@ -4,7 +4,7 @@ import '../../generated/l10n.dart';
 import '../../model/user_model.dart';
 import 'package:only_dev_app/features/courses/provider/course_list_provider.dart';
 import 'package:only_dev_app/features/enrollments/provider/enrollment_provider.dart';
-import 'package:only_dev_app/widgets/loadings-widget/build_shimmer_course_card_v2.dart';
+import 'package:only_dev_app/widgets/loadings_widget/build_shimmer_course_card_v2.dart';
 import '../cards/build_course_card_widget_ui_v2.dart';
 
 class CourseListWidget extends StatefulWidget {

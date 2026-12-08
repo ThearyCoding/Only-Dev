@@ -36,7 +36,7 @@ class InstructorProfileNotifier extends StateNotifier<InstructorProfileState> {
   }
 
   final String instructorId;
-  final DioClient _dio = locator<DioClient>();
+  final DioClient _dio = inject(dioClientProvider);
 
   Future<void> loadProfile() async {
     state = state.copyWith(isLoading: true, clearError: true);

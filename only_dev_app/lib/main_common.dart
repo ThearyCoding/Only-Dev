@@ -7,7 +7,6 @@ import 'core/config/app_config.dart';
 import 'di/dependency_injection.dart';
 import 'messaging/firebase_messaging_service.dart';
 import 'my_app.dart';
-import 'utils/easy_loading_configure_utils.dart';
 
 /// Shared application bootstrap for all environments
 Future<void> mainCommon(AppConfig config) async {
@@ -20,10 +19,9 @@ Future<void> mainCommon(AppConfig config) async {
   ]);
 
   await FirebaseMessagingService.initializeFirebase();
-  await setupLocator();
-  configEasyLoading();
+  final container = await createAppContainer();
 
-  runApp(const ProviderScope(child: MyApp()));
+  runApp(UncontrolledProviderScope(container: container, child: const MyApp()));
 
   // Push setup (permission prompt, initial message) runs after the first
   // frame so it can never block startup.

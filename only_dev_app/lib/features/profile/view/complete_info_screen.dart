@@ -1,21 +1,18 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_easyloading/flutter_easyloading.dart';
+import 'package:only_dev_app/widgets/loadings_widget/app_loading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:only_dev_app/widgets/app_widgets/app_image_widget.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:go_router/go_router.dart';
-import 'package:loading_btn/loading_btn.dart';
-import 'package:random_avatar/random_avatar.dart';
 
 import 'package:only_dev_app/core/providers/app_providers.dart';
 import 'package:only_dev_app/routes/app_routes.dart';
 import 'package:only_dev_app/utils/date_picker_utils.dart';
 import 'package:only_dev_app/utils/image_picker_utils.dart';
 import 'package:only_dev_app/widgets/buttons/app_button_widget.dart';
-import 'package:only_dev_app/widgets/check-box-widget/custom_check_box_widget_02.dart';
-import 'package:only_dev_app/widgets/other-widget/custom_date_picker_widget.dart';
+import 'package:only_dev_app/widgets/check_box_widget/custom_check_box_widget_02.dart';
+import 'package:only_dev_app/widgets/other_widget/custom_date_picker_widget.dart';
 import 'package:only_dev_app/widgets/app_widgets/app_textfield_widget.dart';
 
 class CompleteInformations extends ConsumerStatefulWidget {
@@ -37,7 +34,6 @@ class _CompleteInformationsState extends ConsumerState<CompleteInformations> {
   String? firstName;
   String? lastName;
   bool signedInWithGoogle = false;
-  String svg = '';
 
   @override
   void initState() {
@@ -107,22 +103,15 @@ class _CompleteInformationsState extends ConsumerState<CompleteInformations> {
     _onTextChanged();
   }
 
-  void randomAvatar() {
-    svg = RandomAvatarString(
-      DateTime.now().toIso8601String(),
-      trBackground: false,
-    );
-  }
-
   Future<void> _pickImage() async {
     final croppedFile = await ImageUtils.pickImage();
     if (croppedFile != null) {
       try {
-        EasyLoading.show(status: 'Preparing to upload...');
+        AppLoading.show(status: 'Preparing to upload...');
         await ref.read(completeInfoProvider.notifier).uploadAvatar(croppedFile);
-        EasyLoading.dismiss();
+        AppLoading.dismiss();
       } catch (e) {
-        EasyLoading.dismiss();
+        AppLoading.dismiss();
         if (kDebugMode) {
           print('Error uploading image: $e');
         }
@@ -192,15 +181,6 @@ class _CompleteInformationsState extends ConsumerState<CompleteInformations> {
                     AppImageWidget.circle(
                       imageUrl: formState.photoUrl,
                       size: 150,
-                      fallbackWidget: svg.isNotEmpty
-                          ? SvgPicture.string(
-                              svg,
-                              width: 150,
-                              height: 150,
-                              placeholderBuilder: (BuildContext context) =>
-                                  const CircularProgressIndicator(),
-                            )
-                          : null,
                     ),
                     Positioned(
                       top: 0,

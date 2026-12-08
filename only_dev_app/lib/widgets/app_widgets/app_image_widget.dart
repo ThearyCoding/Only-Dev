@@ -25,7 +25,8 @@ class AppImageWidget extends StatelessWidget {
   final String? fallbackAsset;
   final IconData fallbackIcon;
   final Widget Function(BuildContext context, String url)? placeholder;
-  final Widget Function(BuildContext context, String url, dynamic error)? errorWidget;
+  final Widget Function(BuildContext context, String url, dynamic error)?
+      errorWidget;
 
   const AppImageWidget({
     super.key,
@@ -107,8 +108,10 @@ class AppImageWidget extends StatelessWidget {
         width: width,
         height: height,
         fit: fit,
-        placeholder: placeholder ?? (ctx, url) => _buildPlaceholder(ctx, isDark),
-        errorWidget: errorWidget ?? (ctx, url, err) => _buildFallback(ctx, isDark),
+        placeholder:
+            placeholder ?? (ctx, url) => _buildPlaceholder(ctx, isDark),
+        errorWidget:
+            errorWidget ?? (ctx, url, err) => _buildFallback(ctx, isDark),
       );
     }
 
@@ -119,7 +122,8 @@ class AppImageWidget extends StatelessWidget {
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           border: border,
-          color: backgroundColor ?? (isDark ? Colors.grey[850] : Colors.grey[200]),
+          color:
+              backgroundColor ?? (isDark ? Colors.grey[850] : Colors.grey[200]),
         ),
         clipBehavior: Clip.antiAlias,
         child: content,
@@ -134,7 +138,8 @@ class AppImageWidget extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: effectiveRadius,
         border: border,
-        color: backgroundColor ?? (isDark ? Colors.grey[850] : Colors.grey[200]),
+        color:
+            backgroundColor ?? (isDark ? Colors.grey[850] : Colors.grey[200]),
       ),
       clipBehavior: Clip.antiAlias,
       child: content,
@@ -179,13 +184,15 @@ class AppImageWidget extends StatelessWidget {
     return Container(
       width: width,
       height: height,
-      color: backgroundColor ?? (isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9)),
+      color: backgroundColor ??
+          (isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9)),
       alignment: Alignment.center,
       child: Icon(
         fallbackIcon,
         color: isDark ? Colors.white38 : Colors.grey[400],
         size: (width != null && height != null)
-            ? (width! < height! ? width! * 0.4 : height! * 0.4).clamp(16.0, 48.0)
+            ? (width! < height! ? width! * 0.4 : height! * 0.4)
+                .clamp(16.0, 48.0)
             : 24.0,
       ),
     );
@@ -265,4 +272,3 @@ class AppCircleAvatar extends StatelessWidget {
     );
   }
 }
-

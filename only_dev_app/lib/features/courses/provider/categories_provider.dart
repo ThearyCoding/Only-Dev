@@ -4,7 +4,7 @@ import 'package:only_dev_app/features/home/repository/home_repository.dart';
 import 'package:only_dev_app/model/category_model.dart';
 
 class CategoriesProvider extends ChangeNotifier {
-  final HomeRepository _homeRepository = locator<HomeRepository>();
+  final HomeRepository _homeRepository = inject(homeRepositoryProvider);
 
   List<CategoryModel> _categories = [];
   bool _isLoading = false;

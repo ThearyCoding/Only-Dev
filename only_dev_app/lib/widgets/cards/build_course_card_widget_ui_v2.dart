@@ -2,16 +2,16 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:only_dev_app/core/app_style.dart';
-import 'package:zoom_tap_animation/zoom_tap_animation.dart';
+import 'package:only_dev_app/widgets/app_widgets/app_zoom_tap.dart';
 import '../app_widgets/app_image_widget.dart';
 import '../../routes/app_routes.dart';
-import '../../widgets/other-widget/custom_dotted_border.dart';
+import '../../widgets/other_widget/custom_dotted_border.dart';
 import '../../generated/l10n.dart';
 import '../../model/user_model.dart';
 import '../../model/courses_model.dart';
 import '../../utils/app_toast_utils.dart';
 import '../../utils/time_utils.dart';
-import '../background-widget/animation_colors_gradients.dart';
+import '../background_widget/animation_colors_gradients.dart';
 
 class CourseCardV2 extends StatelessWidget {
   final CourseModel course;
@@ -61,7 +61,7 @@ class CourseCardV2 extends StatelessWidget {
     final localization = AppLocalizations.of(context);
     const buttonColor = AppStyle.primaryColor;
 
-    return ZoomTapAnimation(
+    return AppZoomTap(
       onTap: () => _navigation(context, localization),
       child: Card(
         color: cardColor,

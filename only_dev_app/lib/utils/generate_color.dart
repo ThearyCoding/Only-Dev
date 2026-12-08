@@ -10,6 +10,15 @@ class GenerateColor {
     return Color.fromRGBO(red, green, blue, 1.0);
   }
 
+  /// Parses an API color like `#1e293b` / `1e293b` / `ff1e293b`.
+  /// Invalid or missing values fall back to [generateRandomColor].
+  static Color fromHex(String? hex) {
+    var value = (hex ?? '').trim().replaceFirst('#', '');
+    if (value.length == 6) value = 'ff$value';
+    final parsed = value.length == 8 ? int.tryParse(value, radix: 16) : null;
+    return parsed != null ? Color(parsed) : generateRandomColor();
+  }
+
   // Backward compatibility no-op
   static Future<void> onUserLogin() async {}
 

@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:zoom_tap_animation/zoom_tap_animation.dart';
+import 'package:only_dev_app/widgets/app_widgets/app_zoom_tap.dart';
 
 class CustomListTile extends StatelessWidget {
   final Widget leadingIcon;
@@ -20,7 +20,7 @@ class CustomListTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
-    return ZoomTapAnimation(
+    return AppZoomTap(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),

@@ -8,7 +8,6 @@ import '../../model/section_model.dart';
 import 'package:only_dev_app/features/courses/provider/lecture_provider.dart';
 import '../../utils/configuration_better_player.dart';
 import '../../utils/time_utils.dart';
-import '../../data/repositories/enrollment_repository.dart';
 import '../shared/shared_preferences_service.dart';
 
 class VideoPlayerHelper {
@@ -16,7 +15,7 @@ class VideoPlayerHelper {
   final User? user;
   GlobalKey _betterPlayerKey = GlobalKey();
   final SharedPreferencesService sharedPreferencesService =
-      locator<SharedPreferencesService>();
+      inject(sharedPreferencesServiceProvider);
 
   bool _isDisposed = false;
   Set<String> downloadedVideos;
@@ -332,7 +331,7 @@ class VideoPlayerHelper {
     String lectureId,
   ) async {
     try {
-      await locator<EnrollmentRepository>().updateProgress(
+      await inject(enrollmentRepositoryProvider).updateProgress(
         courseId,
         lectureId,
         markCompleted: true,

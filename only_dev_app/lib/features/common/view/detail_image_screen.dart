@@ -1,10 +1,9 @@
 import 'package:only_dev_app/widgets/app_widgets/app_image_widget.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:flutter_easyloading/flutter_easyloading.dart';
+import 'package:only_dev_app/widgets/loadings_widget/app_loading.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:photo_view/photo_view.dart';
 import 'package:only_dev_app/core/providers/app_providers.dart';
 
 class DetailImageScreen extends ConsumerWidget {
@@ -21,10 +20,11 @@ class DetailImageScreen extends ConsumerWidget {
       body: Stack(
         children: [
           provider != null
-              ? PhotoView(
-                  imageProvider: provider,
-                  backgroundDecoration: const BoxDecoration(
-                    color: Colors.black,
+              ? InteractiveViewer(
+                  minScale: 1,
+                  maxScale: 4,
+                  child: SizedBox.expand(
+                    child: Image(image: provider, fit: BoxFit.contain),
                   ),
                 )
               : const Center(
@@ -61,12 +61,12 @@ class DetailImageScreen extends ConsumerWidget {
             right: 16,
             child: GestureDetector(
               onTap: () async {
-                EasyLoading.show(
+                AppLoading.show(
                     status: 'Please wait there are deletings in progress');
                 await ref
                     .read(userProfileProvider.notifier)
                     .updateProfile(avatarUrl: '');
-                EasyLoading.dismiss();
+                AppLoading.dismiss();
                 if (!context.mounted) return;
                 context.pop();
               },

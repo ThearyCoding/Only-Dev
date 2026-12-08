@@ -19,6 +19,9 @@ class CourseModel {
   final String? description;
   final String? blurHash;
 
+  /// Thumbnail's dominant color (`#rrggbb`), computed by the API.
+  final String? dominantColor;
+
   // New modern LMS fields
   final String? slug;
   final String? level;
@@ -49,6 +52,7 @@ class CourseModel {
     this.status,
     this.description,
     this.blurHash,
+    this.dominantColor,
     this.slug,
     this.level,
     this.tags,
@@ -88,6 +92,7 @@ class CourseModel {
       status: map['status'] as String? ?? '',
       description: map['description'] as String? ?? '',
       blurHash: (map['blur_hash'] ?? map['blurHash']) as String? ?? '',
+      dominantColor: (map['dominant_color'] ?? map['dominantColor'])?.toString(),
       slug: map['slug'] as String?,
       level: map['level'] as String?,
       tags: map['tags'] != null ? List<String>.from(map['tags'] as List) : null,
@@ -131,6 +136,7 @@ class CourseModel {
       'status': status,
       'description': description,
       'blur_hash': blurHash,
+      'dominant_color': dominantColor,
       'slug': slug,
       'level': level,
       'tags': tags,

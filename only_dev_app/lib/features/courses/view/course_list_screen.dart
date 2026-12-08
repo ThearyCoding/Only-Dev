@@ -2,9 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:only_dev_app/core/app_style.dart';
 import 'package:only_dev_app/core/providers/app_providers.dart';
-import 'package:only_dev_app/widgets/course-widget/course_list_widget.dart';
-import 'package:only_dev_app/widgets/loadings-widget/build_shimmer_course_card_v2.dart';
-import 'package:only_dev_app/widgets/loadings-widget/build_tap_shimmer_widget.dart';
+import 'package:only_dev_app/widgets/course_widget/course_list_widget.dart';
+import 'package:only_dev_app/widgets/loadings_widget/build_shimmer_course_card_v2.dart';
+import 'package:only_dev_app/widgets/loadings_widget/build_tap_shimmer_widget.dart';
 
 class CourseListScreen extends ConsumerStatefulWidget {
   const CourseListScreen({super.key});

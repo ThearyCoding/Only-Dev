@@ -9,7 +9,7 @@ import 'package:only_dev_app/utils/app_toast_utils.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class EnrollmentProvider extends ChangeNotifier {
-  final DioClient _dioClient = locator<DioClient>();
+  final DioClient _dioClient = inject(dioClientProvider);
 
   List<EnrollmentModel> enrolledCourses = [];
   bool isLoading = false;
@@ -34,8 +34,8 @@ class EnrollmentProvider extends ChangeNotifier {
   /// Fetch all active course enrollments with progress from NestJS backend
   Future<void> fetchMyEnrollments() async {
     try {
-      final prefs = locator.isRegistered<SharedPreferences>()
-          ? locator<SharedPreferences>()
+      final prefs = isAvailable(sharedPreferencesProvider)
+          ? inject(sharedPreferencesProvider)
           : await SharedPreferences.getInstance();
       final jwt = prefs.getString('jwt_access_token');
       if (jwt == null || jwt.isEmpty) {

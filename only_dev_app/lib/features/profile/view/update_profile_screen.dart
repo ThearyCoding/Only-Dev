@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:only_dev_app/core/providers/app_providers.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:only_dev_app/di/dependency_injection.dart';
 import 'package:only_dev_app/model/user_model.dart';
 import 'package:only_dev_app/widgets/app_widgets/app_textfield_widget.dart';
 import 'package:only_dev_app/utils/custom_validator.dart';
@@ -9,9 +8,8 @@ import 'package:only_dev_app/utils/date_picker_utils.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
-import 'package:loading_btn/loading_btn.dart';
 import 'package:only_dev_app/widgets/buttons/app_button_widget.dart';
-import 'package:only_dev_app/widgets/other-widget/custom_date_picker_widget.dart';
+import 'package:only_dev_app/widgets/other_widget/custom_date_picker_widget.dart';
 
 class EditProfileInformation extends ConsumerStatefulWidget {
   const EditProfileInformation({
@@ -31,7 +29,7 @@ class EditProfileInformationState
   TextEditingController txtfirstname = TextEditingController();
   TextEditingController txtlastname = TextEditingController();
   TextEditingController txtbio = TextEditingController();
-  final User? _auth = locator<FirebaseAuth>().currentUser;
+  final User? _auth = inject(firebaseAuthProvider).currentUser;
   final ValueNotifier<DateTime> _selectedDateNotifier =
       ValueNotifier<DateTime>(DateTime(2006, 1, 5));
   final ValueNotifier<String?> _errorTextFirstNameNotifier =

@@ -13,12 +13,12 @@ import 'package:only_dev_app/routes/app_routes.dart';
 import 'package:only_dev_app/utils/app_toast_utils.dart';
 import 'package:only_dev_app/utils/auth_guard_utils.dart';
 import 'package:only_dev_app/widgets/buttons/app_button_widget.dart';
-import 'package:only_dev_app/widgets/course-widget/build_course_curriculum.dart';
+import 'package:only_dev_app/widgets/course_widget/build_course_curriculum.dart';
 import 'package:only_dev_app/features/bookmarks/provider/bookmarks_provider.dart';
 import 'package:only_dev_app/features/coupons/provider/coupon_provider.dart';
 import 'package:only_dev_app/features/coupons/widgets/promo_code_field.dart';
 import 'package:only_dev_app/features/reviews/widgets/course_reviews_section.dart';
-import 'package:only_dev_app/widgets/loadings-widget/build_course_detail_shimmer.dart';
+import 'package:only_dev_app/widgets/loadings_widget/build_course_detail_shimmer.dart';
 import '../viewmodel/course_detail_viewmodel.dart';
 
 class CourseDetailView extends ConsumerStatefulWidget {

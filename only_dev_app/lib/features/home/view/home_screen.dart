@@ -7,18 +7,17 @@ import 'package:only_dev_app/core/providers/app_providers.dart';
 import 'package:only_dev_app/features/courses/provider/categories_provider.dart';
 import 'package:only_dev_app/features/courses/provider/course_provider.dart';
 import 'package:only_dev_app/features/enrollments/provider/registration_provider.dart';
-import 'package:only_dev_app/widgets/tabs-widget/tab_item.dart';
+import 'package:only_dev_app/widgets/tabs_widget/tab_item.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:go_router/go_router.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 
-import 'package:only_dev_app/di/dependency_injection.dart';
 import 'package:only_dev_app/generated/l10n.dart';
 import 'package:only_dev_app/routes/app_routes.dart';
-import 'package:only_dev_app/widgets/banner-widget/banner_widget.dart';
-import 'package:only_dev_app/widgets/tabs-widget/home_course_list_tab.dart';
-import 'package:only_dev_app/widgets/user-profile/profile_image.dart';
-import 'package:only_dev_app/widgets/categories-widget/category_widget.dart';
+import 'package:only_dev_app/widgets/banner_widget/banner_widget.dart';
+import 'package:only_dev_app/widgets/tabs_widget/home_course_list_tab.dart';
+import 'package:only_dev_app/widgets/user_profile/profile_image.dart';
+import 'package:only_dev_app/widgets/categories_widget/category_widget.dart';
 import 'package:flutter/scheduler.dart';
 
 class HomePage extends ConsumerStatefulWidget {
@@ -35,7 +34,7 @@ class HomePageState extends ConsumerState<HomePage>
   late CourseProvider courseController;
   late RegistrationProvider registrationController;
   late CategoriesProvider categoriesProvider;
-  final User? user = locator<FirebaseAuth>().currentUser;
+  final User? user = inject(firebaseAuthProvider).currentUser;
   late final TabController _tabController;
 
   @override

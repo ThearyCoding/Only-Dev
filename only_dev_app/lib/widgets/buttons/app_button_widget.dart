@@ -1,8 +1,12 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:loading_btn/loading_btn.dart';
+
+/// Loading state passed to [AppButtonWidget.onTap].
+enum ButtonState { idle, busy }
 
 /// Full-width primary button with a loading state.
 ///
+/// [onTap] receives `(startLoading, stopLoading, state)`; the spinner is shown
+/// for as long as the returned future runs, and taps are ignored meanwhile.
 /// Pass [enabled] instead of styling a disabled look yourself: when false the
 /// button stays visible in a theme-aware gray and ignores taps.
 class AppButtonWidget extends StatefulWidget {
@@ -32,7 +36,31 @@ class AppButtonWidget extends StatefulWidget {
 }
 
 class AppButtonWidgetState extends State<AppButtonWidget> {
-  ButtonState btnState = ButtonState.idle;
+  final ValueNotifier<bool> _busy = ValueNotifier(false);
+
+  void _startLoading() {
+    if (mounted) _busy.value = true;
+  }
+
+  void _stopLoading() {
+    if (mounted) _busy.value = false;
+  }
+
+  Future<void> _handleTap() async {
+    if (_busy.value) return;
+    _startLoading();
+    try {
+      await widget.onTap?.call(_startLoading, _stopLoading, ButtonState.idle);
+    } finally {
+      _stopLoading();
+    }
+  }
+
+  @override
+  void dispose() {
+    _busy.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -56,62 +84,44 @@ class AppButtonWidgetState extends State<AppButtonWidget> {
             color: isDark ? Colors.white38 : const Color(0xFF9CA3AF),
           );
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final btnWidth = constraints.maxWidth.isFinite
-            ? constraints.maxWidth
-            : MediaQuery.of(context).size.width;
-
-        return AbsorbPointer(
-          absorbing: !enabled || btnState == ButtonState.busy,
-          child: Semantics(
-            button: true,
-            enabled: enabled,
-            child: SizedBox(
-              width: btnWidth,
-              height: 50,
-              child: LoadingBtn(
-                height: 50,
-                borderRadius: widget.borderRadius,
-                roundLoadingShape: false,
-                animate: true,
-                color: buttonColor,
-                elevation: 0,
-                borderSide: BorderSide.none,
-                width: btnWidth,
-                loader: Container(
-                  padding: const EdgeInsets.all(10),
-                  width: 36,
-                  height: 36,
-                  child: const CircularProgressIndicator(
-                    strokeWidth: 2.5,
-                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+    return ValueListenableBuilder<bool>(
+      valueListenable: _busy,
+      builder: (context, busy, _) {
+        return Semantics(
+          button: true,
+          enabled: enabled && !busy,
+          child: SizedBox(
+            width: double.infinity,
+            height: 50,
+            child: Material(
+              color: buttonColor,
+              borderRadius: BorderRadius.circular(widget.borderRadius),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: enabled && !busy && widget.onTap != null
+                    ? _handleTap
+                    : null,
+                child: Center(
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 200),
+                    child: busy
+                        ? const SizedBox(
+                            key: ValueKey('loader'),
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.5,
+                              valueColor:
+                                  AlwaysStoppedAnimation<Color>(Colors.white),
+                            ),
+                          )
+                        : Text(
+                            widget.btnText,
+                            key: const ValueKey('label'),
+                            style: textStyle,
+                          ),
                   ),
                 ),
-                onTap: btnState == ButtonState.idle
-                    ? (startLoading, stopLoading, btnState) async {
-                        if (mounted) {
-                          setState(() {
-                            this.btnState = ButtonState.busy;
-                          });
-                        }
-
-                        startLoading();
-
-                        if (widget.onTap != null) {
-                          await widget.onTap!(
-                              startLoading, stopLoading, btnState);
-                        }
-
-                        if (mounted) {
-                          stopLoading();
-                          setState(() {
-                            this.btnState = ButtonState.idle;
-                          });
-                        }
-                      }
-                    : null,
-                child: Text(widget.btnText, style: textStyle),
               ),
             ),
           ),

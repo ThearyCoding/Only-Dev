@@ -14,14 +14,14 @@ class AuthenticationProvider with ChangeNotifier {
 
   FirebaseAuth get _auth =>
       _customAuth ??
-      (locator.isRegistered<FirebaseAuth>()
-          ? locator<FirebaseAuth>()
+      (isAvailable(firebaseAuthProvider)
+          ? inject(firebaseAuthProvider)
           : FirebaseAuth.instance);
 
   AuthServiceGoogle get _authServiceGoogle =>
       _customGoogleAuth ??
-      (locator.isRegistered<AuthServiceGoogle>()
-          ? locator<AuthServiceGoogle>()
+      (isAvailable(authServiceGoogleProvider)
+          ? inject(authServiceGoogleProvider)
           : AuthServiceGoogle());
 
   bool _isLoading = false;

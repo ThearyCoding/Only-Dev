@@ -54,19 +54,13 @@ class MockAuthRepo implements AuthRepository {
 
 void main() {
   setUp(() {
-    if (locator.isRegistered<AuthViewModel>()) {
-      locator.unregister<AuthViewModel>();
-    }
-    locator.registerFactory<AuthViewModel>(
-      () => AuthViewModel(MockAuthRepo()),
-    );
+    appContainer = ProviderContainer(overrides: [
+      authViewModelFactoryProvider
+          .overrideWithValue(() => AuthViewModel(MockAuthRepo())),
+    ]);
   });
 
-  tearDown(() {
-    if (locator.isRegistered<AuthViewModel>()) {
-      locator.unregister<AuthViewModel>();
-    }
-  });
+  tearDown(() => appContainer.dispose());
 
   testWidgets('Auth screen renders clean login view, switches to register, and demo autofill works', (tester) async {
     await tester.pumpWidget(

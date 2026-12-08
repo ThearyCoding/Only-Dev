@@ -31,7 +31,7 @@ class CustomizeThemeProvider extends ChangeNotifier {
 
   void _initTheme() {
     try {
-      _prefs = locator<SharedPreferences>();
+      _prefs = inject(sharedPreferencesProvider);
       _currentTheme = getThemeModeFromStorage();
     } catch (_) {
       _currentTheme = ThemeMode.dark;

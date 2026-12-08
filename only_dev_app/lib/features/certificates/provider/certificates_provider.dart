@@ -38,7 +38,7 @@ class CertificatesNotifier extends StateNotifier<CertificatesState> {
     loadMyCertificates();
   }
 
-  final DioClient _dio = locator<DioClient>();
+  final DioClient _dio = inject(dioClientProvider);
 
   Future<void> loadMyCertificates() async {
     state = state.copyWith(isLoading: true, clearError: true);

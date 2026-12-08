@@ -29,7 +29,7 @@ class GamificationNotifier extends StateNotifier<GamificationState> {
     loadProfile();
   }
 
-  final DioClient _dio = locator<DioClient>();
+  final DioClient _dio = inject(dioClientProvider);
 
   Future<void> loadProfile() async {
     state = state.copyWith(isLoading: true);

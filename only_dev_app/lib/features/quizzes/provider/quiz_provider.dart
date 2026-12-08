@@ -11,12 +11,12 @@ import 'package:only_dev_app/di/dependency_injection.dart';
 import 'package:only_dev_app/routes/app_routes.dart';
 
 class QuizProvider with ChangeNotifier {
-  final QuizRepository _quizRepository = locator<QuizRepository>();
-  final SharedPreferences _prefs = locator<SharedPreferences>();
+  final QuizRepository _quizRepository = inject(quizRepositoryProvider);
+  final SharedPreferences _prefs = inject(sharedPreferencesProvider);
   User? get _user {
     try {
-      if (locator.isRegistered<FirebaseAuth>()) {
-        return locator<FirebaseAuth>().currentUser;
+      if (isAvailable(firebaseAuthProvider)) {
+        return inject(firebaseAuthProvider).currentUser;
       }
     } catch (_) {}
     return null;

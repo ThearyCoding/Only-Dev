@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:numeral/numeral.dart';
+import 'package:only_dev_app/utils/number_format_utils.dart';
 import 'package:only_dev_app/core/providers/app_providers.dart';
 import 'package:only_dev_app/utils/time_utils.dart';
 
@@ -27,7 +27,7 @@ class CourseVideoHeaderWidget extends ConsumerWidget {
     final primaryTextColor = isDark ? Colors.white : Colors.black87;
     final secondaryTextColor = isDark ? Colors.white60 : Colors.black54;
 
-    final formattedViews = lecture.views.numeral(digits: 1);
+    final formattedViews = formatCompactNumber(lecture.views);
     final formattedDate = TimeUtils.formatTimestamp(lecture.createdAt);
 
     return Container(

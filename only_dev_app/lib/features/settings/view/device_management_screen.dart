@@ -4,7 +4,7 @@ import 'package:only_dev_app/core/app_style.dart';
 import 'package:only_dev_app/data/models/models.dart';
 import 'package:only_dev_app/features/settings/provider/devices_provider.dart';
 import 'package:only_dev_app/utils/time_utils.dart';
-import 'package:only_dev_app/widgets/app-bar-widget/app_bar_widget.dart';
+import 'package:only_dev_app/widgets/app_bar_widget/app_bar_widget.dart';
 
 class DeviceManagementScreen extends ConsumerStatefulWidget {
   const DeviceManagementScreen({super.key});

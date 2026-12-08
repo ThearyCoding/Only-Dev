@@ -41,7 +41,7 @@ class DiscussionsNotifier extends StateNotifier<DiscussionsState> {
   }
 
   final DiscussionsQueryParams params;
-  final DioClient _dio = locator<DioClient>();
+  final DioClient _dio = inject(dioClientProvider);
 
   Future<void> loadDiscussions() async {
     state = state.copyWith(isLoading: true, clearError: true);

@@ -6,7 +6,7 @@ import 'package:only_dev_app/features/home/repository/home_repository.dart';
 import 'package:only_dev_app/model/banner_model.dart';
 
 class BannersProvider extends ChangeNotifier {
-  final HomeRepository _homeRepository = locator<HomeRepository>();
+  final HomeRepository _homeRepository = inject(homeRepositoryProvider);
   List<BannerModel> _banners = [];
   bool _isLoading = false;
 

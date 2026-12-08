@@ -1,18 +1,12 @@
 import 'dart:io';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../service/api/dio_client.dart';
 import '../../data/repositories/user_repository.dart';
 import '../../data/repositories/storage_repository.dart';
-import '../../data/repositories/course_repository.dart';
-import '../../data/repositories/feed_repository.dart';
-import '../../data/repositories/enrollment_repository.dart';
-import '../../data/repositories/quiz_repository.dart';
 import '../../data/repositories/post_repository.dart';
 import '../../di/dependency_injection.dart';
+export '../../di/dependency_injection.dart';
 import '../../model/user_model.dart';
 import '../../model/post_model.dart';
-import '../../service/shared/shared_preferences_service.dart';
 import '../../features/courses/provider/course_content_notifier.dart';
 export '../../features/courses/provider/course_content_notifier.dart';
 
@@ -34,29 +28,8 @@ import '../../features/settings/provider/language_provider.dart';
 import '../../features/settings/provider/theme_provider.dart';
 
 // ==========================================
-// 1. Core Repository Providers
+// 1. Core Repository Providers: see di/dependency_injection.dart (re-exported)
 // ==========================================
-final userRepositoryProvider =
-    Provider<UserRepository>((ref) => locator<UserRepository>());
-
-final storageRepositoryProvider =
-    Provider<StorageRepository>((ref) => locator<StorageRepository>());
-
-final courseRepositoryProvider =
-    Provider<CourseRepository>((ref) => locator<CourseRepository>());
-
-final feedRepositoryProvider =
-    Provider<FeedRepository>((ref) => locator<FeedRepository>());
-
-final enrollmentRepositoryProvider =
-    Provider<EnrollmentRepository>((ref) => locator<EnrollmentRepository>());
-
-final quizRepositoryProvider =
-    Provider<QuizRepository>((ref) => locator<QuizRepository>());
-
-final postRepositoryProvider =
-    Provider<PostRepository>((ref) => locator<PostRepository>());
-
 final postsListProvider =
     FutureProvider.autoDispose<List<PostModel>>((ref) {
   return ref.watch(postRepositoryProvider).getPosts();
@@ -108,8 +81,8 @@ class UserProfileNotifier extends StateNotifier<UserProfileState> {
   }
 
   Future<void> loadProfile() async {
-    final token = locator<DioClient>().authInterceptor.token;
-    final firebaseUser = locator<FirebaseAuth>().currentUser;
+    final token = inject(dioClientProvider).authInterceptor.token;
+    final firebaseUser = inject(firebaseAuthProvider).currentUser;
     if ((token == null || token.isEmpty) && firebaseUser == null) {
       state = state.copyWith(user: null, isLoading: false, error: null);
       return;
@@ -458,7 +431,7 @@ final courseContentNotifierProvider = StateNotifierProvider.autoDispose
     courseRepository: ref.watch(courseRepositoryProvider),
     enrollmentRepository: ref.watch(enrollmentRepositoryProvider),
     quizRepository: ref.watch(quizRepositoryProvider),
-    sharedPreferencesService: locator<SharedPreferencesService>(),
+    sharedPreferencesService: inject(sharedPreferencesServiceProvider),
     courseId: params.courseId,
     categoryId: params.categoryId,
   );
